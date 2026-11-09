@@ -14,6 +14,13 @@ to (high-dimensional) datasets in economics and finance. We pair the theoretical
 foundations with hands-on empirical implementation in **Python**.
 :::
 
+::: {.callout-note appearance="simple"}
+## Site under active development
+This site is live but still being built up. Lecture notes, slides, exercises, and
+the schedule will keep changing over the coming weeks as the course runs. Check
+**ILIAS** for announcements and news.
+:::
+
 ## At a glance
 
 ::: {.grid}

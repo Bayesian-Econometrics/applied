@@ -13,6 +13,15 @@ website:
   description: "Master-level course on Bayesian inference for economics and finance, University of Freiburg."
   site-url: "https://bayesian-econometrics.github.io/applied-bayesian-econometrics-homepage/"
   page-navigation: true
+  announcement:
+    icon: info-circle
+    dismissable: true
+    position: below-navbar
+    type: primary
+    content: >-
+      **Work in progress.** This site is being built up over the term. Lecture
+      notes, slides, exercises, and the schedule will keep changing in the coming
+      weeks, so check back for updates.
   sidebar:
     title: "Lectures"
     style: floating
