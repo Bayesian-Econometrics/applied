@@ -1,14 +1,14 @@
 /*-- scss:defaults --*/
 
 // Freiburg website theme (pairs with the "cosmo" bootswatch base)
-@import url('https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,500,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400&display=swap');
 
 $fr-blue:  #004a99;   // uni-blau
 $fr-red:   #c1002a;   // uni-rot
 $jet:      #2c2c2c;
 $grey:     #5a6472;
 
-$font-family-sans-serif: "Roboto", -apple-system, "Segoe UI", sans-serif !default;
+$font-family-sans-serif: "Inter", -apple-system, "Segoe UI", sans-serif !default;
 $headings-font-weight: 300;
 
 $body-color: $jet !default;
