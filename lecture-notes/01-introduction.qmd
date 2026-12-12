@@ -25,6 +25,47 @@ format:
 - **Prediction carries uncertainty forward.** We average over plausible parameter values and allow for randomness in the next observations.
 :::
 
+## Why Bayes? Four everyday puzzles
+
+The examples in this section come from the introduction of Chivers (2024),
+*Everything Is Predictable*.
+
+We predict all the time: that the sun rises tomorrow, that the train arrives on
+schedule, that a friend turns up on time. We do so with different degrees of
+confidence and always from incomplete information. Chivers compares life to
+poker rather than chess: we never see all the cards, but we still have to
+decide. This course is about doing that systematically.
+
+**A positive test.** Suppose 1% of the women screened have breast cancer, the
+test detects 80% of cancers, and it wrongly flags 10% of healthy women. Of
+100,000 women, 1,000 have cancer and 800 of them test positive. Of the 99,000
+healthy women, 9,900 also test positive. A positive result therefore means a
+chance of about $800/10{,}700\approx 7\%$, not 80%. In a group where 10% have
+cancer, the same test gives about 47%. The test has not changed; only the
+starting point has.
+
+**A DNA match.** A DNA profile matches by chance about once in three million
+people. If the suspect was found by searching the records of all 65 million
+people in Britain, about 20 people would match, and the probability of having
+the right person is about 5%. If the police already had ten suspects, the same
+match is close to proof. Confusing $P(\text{match}\mid\text{innocent})$ with
+$P(\text{innocent}\mid\text{match})$ is known as the prosecutor's fallacy.
+
+**Antibody tests in 2020.** In April 2020 there were calls for "immunity
+passports" based on antibody tests that were about 95% sensitive and 95%
+specific. With roughly 3% of the British population infected, about two thirds
+of the positive results would have been false.
+
+**What does a probability mean?** "There is a 90% chance that this club wins
+the league" refers to an event that happens once. It cannot be a long-run
+frequency; it is a degree of belief.
+
+The puzzles share one structure. The evidence tells us how probable it is under
+each hypothesis, $P(\text{data}\mid\text{hypothesis})$. We want the reverse,
+$P(\text{hypothesis}\mid\text{data})$. Bayes' theorem connects the two, and it
+needs a starting point: the prior. We define conditional probability properly
+below and then build the machinery with a single coin.
+
 ## Seven heads in ten tosses: is heads more likely than tails? {#sec-motivation}
 
 You toss a coin ten times and get seven heads. Is heads more likely than tails?
@@ -62,60 +103,17 @@ BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
 
 ## Which probabilities explain the observations well? {#sec-intuition}
 
-### What does “given” mean?
+### Conditional and joint probability
 
-Before calculating probabilities for our ten tosses, consider two independent
-tosses of a fair coin. There are four equally likely outcomes:
+For two events $A$ and $B$, the conditional probability of $A$ given $B$ is
+the share of $B$'s probability in which $A$ also occurs:
 
-| Outcome | First toss is heads? | At least one toss is heads? |
-|:--|:--:|:--:|
-| HH | Yes | Yes |
-| HT | Yes | Yes |
-| TH | No | Yes |
-| TT | No | No |
+$$P(A\mid B)=\frac{P(A\cap B)}{P(B)}.$$
 
-The probability that the first toss is heads is **2 out of 4**, or one half.
-
-Now someone tells us: **at least one toss was heads**. This information rules
-out TT. Among the three remaining outcomes, HH and HT have a head first.
-The probability that the first toss was heads is now **2 out of 3**.
-
-That is a **conditional probability**: we calculate the probability after
-restricting attention to the outcomes consistent with the information given.
-Write $A$ for “first toss is heads” and $B$ for “at least one toss is heads”.
-Then
-
-$$P(A\mid B)=\frac23.$$
-
-The bar means “given”. The event on its right tells us which outcomes to keep.
-
-### What is a joint probability?
-
-A **joint probability** is the probability that two stated events both occur.
-In the table, HH and HT satisfy both $A$ and $B$. Out of the original four
-outcomes, their combined probability is
-
-$$P(A\cap B)=\frac24=\frac12.$$
-
-The symbol $\cap$ means “and”. Compare the two calculations:
-
-- **Joint:** both $A$ and $B$ occur — two of the original four outcomes.
-- **Conditional:** $A$ occurs given $B$ — two of the three outcomes left after learning $B$.
-
-Since $B$ occupies three quarters of the original probability, we rescale by
-that amount to obtain the conditional probability:
-
-$$P(A\mid B)=\frac{P(A\cap B)}{P(B)}
-=\frac{2/4}{3/4}=\frac23.$$
-
-Equivalently, multiplying the fraction belonging to $B$ by the fraction of
-$B$ that also belongs to $A$ recovers the joint probability:
-
-$$\underbrace{P(B)}_{3/4}\,
-\underbrace{P(A\mid B)}_{2/3}
-=\underbrace{P(A\cap B)}_{1/2}.$$
-
-This is the multiplication rule we will use again when deriving Bayes' theorem.
+Rearranged, this gives the **multiplication rule**,
+$P(A\cap B)=P(B)\,P(A\mid B)$, which we use below to derive Bayes' theorem.
+In the screening example above, $A$ is "has cancer" and $B$ is "tests
+positive". The test's 80% is $P(B\mid A)$; the 7% we wanted is $P(A\mid B)$.
 
 Return now to our coin with an unknown heads probability. Writing
 $P(\text{observed sequence}\mid\theta=0.7)$ means that we assume a heads
@@ -253,16 +251,11 @@ and check how much it affects the answer.
 
 ### Describe uncertainty with a density
 
-Our unknown heads probability can take any value between zero and one. We
-represent uncertainty about it with a **probability density**, written
-$p(\theta)$. Probabilities are areas under this curve. For example,
+Our unknown heads probability can take any value between zero and one, so we
+describe uncertainty about it with a **probability density** $p(\theta)$.
+Probabilities are areas under this curve, and the total area is one:
 
 $$P(0.4<\theta<0.6)=\int_{0.4}^{0.6}p(\theta)\,d\theta.$$
-
-This is the probability we assign to the heads probability lying between
-0.4 and 0.6. The integral adds the area over that interval. The total area
-between zero and one must be one, because the parameter must lie in this range.
-A taller curve over an interval assigns more probability to that interval.
 
 ### Choose a Beta prior
 
@@ -271,22 +264,14 @@ positive parameters, $a$ and $b$, let us choose where the distribution is
 centred and how widely it spreads. We write
 $\theta\sim\operatorname{Beta}(a,b)$, where $\sim$ means “has distribution”.
 
-Start with its shape, $\theta^{a-1}(1-\theta)^{b-1}$. For $a=b=2$, this is
-$\theta(1-\theta)$: it is largest at one half and falls towards either end.
-Its area is
+Its density is
 
-$$\int_0^1\theta(1-\theta)\,d\theta
-=\left[\frac{\theta^2}{2}-\frac{\theta^3}{3}\right]_0^1=\frac16.$$
+$$p(\theta)=\frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)},$$
 
-To make the area one, divide by $1/6$. The Beta(2,2) density is therefore
-$6\theta(1-\theta)$. This division is called **normalisation**.
-For any positive $a,b$, the same construction gives
-
-$$p(\theta)=\frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)},\qquad
-B(a,b)=\int_0^1\theta^{a-1}(1-\theta)^{b-1}\,d\theta.$$
-
-$B(a,b)$ names the area we divide by; it is the Beta function. We will use
-this known normalising constant when we recognise a Beta density later.
+where the Beta function
+$B(a,b)=\int_0^1\theta^{a-1}(1-\theta)^{b-1}\,d\theta$ is the constant that
+makes the total area one. For $\operatorname{Beta}(2,2)$ it equals $1/6$, so the density is
+$6\theta(1-\theta)$.
 
 The **mean** is the probability-weighted average of the possible parameter
 values. For a density, the weighted sum becomes an integral. For the Beta,
@@ -332,6 +317,29 @@ Choose $\operatorname{Beta}(2,2)$ to express our expectation of a roughly balanc
 coin. Its curve is centred at one half and broad enough to allow a wide range of heads probabilities. Later we will repeat an update with different priors to see how much
 this choice matters.
 
+### Subjective and objective priors
+
+Our $\operatorname{Beta}(2,2)$ is a **subjective** prior: it encodes a
+judgement that a coin is probably roughly balanced. In economics such
+judgements come from theory, earlier studies or experts, and two researchers
+may reasonably choose differently.
+
+An **objective** prior (also called noninformative or reference prior) tries
+to add as little information as possible. For the coin there are two common
+choices:
+
+- The uniform prior $\operatorname{Beta}(1,1)$ gives equal density to every
+  heads probability.
+- Jeffreys' prior $\operatorname{Beta}(\tfrac12,\tfrac12)$ is constructed so
+  that the result does not depend on how we parametrise the problem, for
+  example by $\theta$ or by the odds $\theta/(1-\theta)$.
+
+No prior is free of information: a prior that is uniform in $\theta$ is not
+uniform in the odds. "Objective" therefore means an agreed convention, not the
+absence of assumptions. The update rule is unchanged: with Jeffreys' prior and
+our seven heads in ten tosses, the posterior is
+$\operatorname{Beta}(7.5,\ 3.5)$, with mean 0.68.
+
 ## What should we believe after observing the tosses? {#sec-methodology}
 
 ### Why multiply the prior and likelihood?
@@ -346,7 +354,7 @@ We now want to reverse the direction of conditioning:
 - $p(y\mid\theta)$ describes the observations given a heads probability.
 - $p(\theta\mid y)$ describes the heads probability given our observations.
 
-Use the multiplication rule from the two-toss table. To find the probability
+Use the multiplication rule from above. To find the probability
 of two things happening together, take the probability of the first and
 multiply by the conditional probability of the second.
 
@@ -363,7 +371,7 @@ interval around a proposed value, with width $\Delta$:
 Repeat this across the interval from zero to one. Add the joint probabilities
 to obtain the overall probability of the sequence, $p(y)$. Once we observe that
 sequence, divide each joint probability by $p(y)$, just as we divided by
-$P(B)$ in the table. This gives the posterior probability in each parameter
+$P(B)$ in the definition of conditional probability. This gives the posterior probability in each parameter
 interval:
 
 $$\underbrace{p(\theta\mid y)\Delta}_{\text{probability in the interval after observing }y}
@@ -428,6 +436,19 @@ from scratch because we recognised a density whose integral is known. This is
 **conjugacy**: the posterior belongs to the same family as the prior for the
 specified likelihood. Here it lets us obtain the answer using the known
 properties of the Beta distribution.
+
+Conjugate pairs exist for the other standard likelihoods too; in each, the
+posterior adds the sample information to the prior information.
+
+| Likelihood | Conjugate prior | Posterior |
+|---|---|---|
+| Binomial: $s$ successes in $n$ trials | $\operatorname{Beta}(a,b)$ | $\operatorname{Beta}(a+s,\ b+n-s)$ |
+| Poisson: $s$ events over exposure $n$ | $\operatorname{Gamma}(a,b)$, rate $b$ | $\operatorname{Gamma}(a+s,\ b+n)$ |
+| Normal, known variance $\sigma^2$: mean $\bar y$ of $n$ observations | $N(m,\ v)$ | $N\!\left(\dfrac{m/v+n\bar y/\sigma^2}{1/v+n/\sigma^2},\ \dfrac{1}{1/v+n/\sigma^2}\right)$ |
+| Normal, unknown mean and variance | Normal–Inverse-Gamma | Normal–Inverse-Gamma (Lecture 2) |
+
+Most models later in the course have no conjugate prior; from Lecture 3 on we
+obtain their posteriors by simulation.
 
 With seven heads, three tails and the $\operatorname{Beta}(2,2)$ prior, the
 posterior is $\operatorname{Beta}(9,5)$. Before inspecting the figure, predict
@@ -503,6 +524,12 @@ We can also calculate the probability that heads is more likely than tails
 by adding the posterior area above 0.5. This answers our opening question
 with a probability. We calculate it below alongside the familiar
 frequentist test to show how their interpretations differ.
+
+Which single number to report depends on the cost of being wrong, written as a
+**loss function**. Under quadratic loss $(d-\theta)^2$ the best report $d$ is
+the posterior mean, under absolute loss $|d-\theta|$ the posterior median, and
+under 0–1 loss the posterior mode. For our skewed $\operatorname{Beta}(9,5)$
+posterior these are 0.643, 0.650 and 0.667.
 
 ## How does this differ from frequentist inference?
 
@@ -979,6 +1006,7 @@ a concrete way to assess the prior before updating it.
 
 - **Koop (2003), *Bayesian Econometrics*, Chapter 1:** the basic Bayesian framework and the role of the posterior in inference.
 - **Zellner (1971), *An Introduction to Bayesian Inference in Econometrics*:** textbook background on Bayesian probability and econometric inference.
+- **Chivers (2024), *Everything Is Predictable: How Bayes' Remarkable Theorem Explains the World*, Introduction:** the source of the opening puzzles, written for a general audience.
 
 The empirical series comes from the
 [Kenneth French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html),

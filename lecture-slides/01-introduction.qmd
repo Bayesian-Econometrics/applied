@@ -39,6 +39,42 @@ BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
 - The posterior supplies estimates, uncertainty statements and predictions.
 :::
 
+## Why Bayes? You test positive
+
+A screening test detects 80% of cancers and wrongly flags 10% of healthy
+people. 1% of those screened have cancer.
+
+**You test positive. How likely is it that you have cancer?**
+
+. . .
+
+| Out of 100,000 | Cancer | No cancer |
+|:--|--:|--:|
+| Test positive | 800 | 9,900 |
+| Test negative | 200 | 89,100 |
+
+$P(\text{cancer}\mid\text{positive}) = 800/10{,}700 \approx 7\%$. With 10% prevalence: about 47%.
+
+::: {.aside}
+Examples on this and the next slide: Chivers (2024), *Everything Is Predictable*, Introduction.
+:::
+
+## The same mistake everywhere
+
+- **DNA match**, chance 1 in 3 million: searching 65 million people gives about 20 matches.
+  $P(\text{match}\mid\text{innocent}) \neq P(\text{innocent}\mid\text{match})$.
+- **Antibody tests, 2020**: 95% sensitive and specific, 3% infected, so about two thirds of positives were false.
+- **"90% chance this club wins the league"**: a one-off event, so a degree of belief, not a frequency.
+
+. . .
+
+The evidence gives $P(\text{data}\mid\text{hypothesis})$. We want
+$P(\text{hypothesis}\mid\text{data})$. **Bayes' theorem connects them, and it needs a prior.**
+
+::: {.aside}
+Chivers (2024), *Everything Is Predictable*, Introduction.
+:::
+
 ## Seven heads in ten tosses
 
 **H H T H H T H T H H**
@@ -62,33 +98,18 @@ Same proportion. More observations.
 
 **How can we measure the difference in evidence?**
 
-## Conditional probability: use the information given
+## Conditional probability and the multiplication rule
 
-Two independent tosses of a fair coin give four equally likely outcomes:
+$$P(A\mid B)=\frac{P(A\cap B)}{P(B)}:$$
 
-| Outcome | First toss is heads? | At least one head? |
-|:--|:--:|:--:|
-| HH | Yes | Yes |
-| HT | Yes | Yes |
-| TH | No | Yes |
-| TT | No | No |
+the share of $B$'s probability in which $A$ also occurs.
 
-Given **at least one head**, exclude TT.
+Rearranged: $P(A\cap B)=P(B)\,P(A\mid B)$, the **multiplication rule**.
 
-Two of the three remaining outcomes have heads first: probability **2/3**.
+In the screening example, $A$ = "has cancer", $B$ = "tests positive":
 
-## Joint and conditional probability
-
-Let $A$ mean “heads first” and $B$ mean “at least one head”.
-
-- Both happen in HH and HT: $P(A\cap B)=2/4$.
-- $B$ happens in HH, HT and TH: $P(B)=3/4$.
-
-$$P(A\mid B)=\frac{P(A\cap B)}{P(B)}=\frac{2/4}{3/4}=\frac23.$$
-
-“Given $B$” means measuring probability within $B$.
-
-Multiplying back gives $P(A\cap B)=P(A\mid B)P(B)$.
+- the test's 80% is $P(B\mid A)$,
+- the 7% we wanted is $P(A\mid B)$.
 
 ## Return to the observed ten tosses
 
@@ -200,15 +221,14 @@ The total area from zero to one must equal one.
 
 ## Build a Beta prior
 
-The Beta family starts from the shape $\theta^{a-1}(1-\theta)^{b-1}$, with $a,b>0$.
+The Beta family, with $a,b>0$:
 
-For $a=b=2$, the shape is $\theta(1-\theta)$ and its area is
+$$p(\theta)=\frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)},\qquad
+B(a,b)=\int_0^1\theta^{a-1}(1-\theta)^{b-1}\,d\theta.$$
 
-$$\int_0^1\theta(1-\theta)\,d\theta=\frac12-\frac13=\frac16.$$
+The Beta function $B(a,b)$ makes the total area one.
 
-Divide by this area: the **Beta(2,2) density** is $6\theta(1-\theta)$.
-
-Making the total area equal one is called **normalisation**.
+For $\operatorname{Beta}(2,2)$: $B(2,2)=1/6$, so $p(\theta)=6\theta(1-\theta)$.
 
 ## The two Beta parameters control centre and spread
 
@@ -247,6 +267,17 @@ plt.show()
 ```
 
 Use **Beta(2,2)** for the worked update: centred at one half, with a broad spread.
+
+## Subjective or objective prior?
+
+- **Subjective:** encodes a judgement, from theory, earlier studies or experts. Our Beta(2,2).
+- **Objective:** tries to add as little information as possible.
+    - Uniform: $\operatorname{Beta}(1,1)$.
+    - Jeffreys: $\operatorname{Beta}(\tfrac12,\tfrac12)$, unaffected by how we parametrise, e.g. $\theta$ or the odds.
+
+No prior is free of information: uniform in $\theta$ is not uniform in the odds.
+
+With Jeffreys' prior and our tosses: $\operatorname{Beta}(7.5,\ 3.5)$, mean 0.68.
 
 ## What changes after observing the data?
 
@@ -328,6 +359,19 @@ Add heads to the first parameter and tails to the second.
 
 A prior is **conjugate** when the posterior belongs to the same distribution family.
 
+## Conjugate pairs
+
+| Likelihood | Prior | Posterior |
+|---|---|---|
+| Binomial: $s$ of $n$ | $\operatorname{Beta}(a,b)$ | $\operatorname{Beta}(a+s,\ b+n-s)$ |
+| Poisson: $s$ events, exposure $n$ | $\operatorname{Gamma}(a,b)$ | $\operatorname{Gamma}(a+s,\ b+n)$ |
+| Normal, known $\sigma^2$ | $N(m,v)$ | Normal |
+| Normal, unknown mean and variance | Normal–Inverse-Gamma | Normal–Inverse-Gamma (Lecture 2) |
+
+The posterior adds sample information to prior information.
+
+Most later models have no conjugate prior: from Lecture 3 on we simulate.
+
 ## See what the observations changed
 
 ```{python}
@@ -385,6 +429,18 @@ For an equal-tailed interval:
 - These endpoints are the 2.5% and 97.5% **quantiles**.
 
 The shaded region in the previous plot is this interval.
+
+## Which single number to report?
+
+The answer depends on the cost of being wrong, the **loss function**:
+
+| Loss | Best report | Beta(9,5) |
+|---|---|--:|
+| Quadratic, $(d-\theta)^2$ | posterior mean | 0.643 |
+| Absolute, $\lvert d-\theta\rvert$ | posterior median | 0.650 |
+| 0–1 | posterior mode | 0.667 |
+
+They differ because the posterior is skewed.
 
 ## Is heads more likely than tails?
 
