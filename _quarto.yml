@@ -42,7 +42,7 @@ website:
         href: exercise-sessions/index.qmd
   page-footer:
     left: "Applied Bayesian Econometrics &middot; University of Freiburg"
-    center: "Prof. Dr. Roxana Halbleib &middot; Dr. Christoph Frey"
+    center: "Dr. Christoph Frey"
     right: "Statistik und Ökonometrie"
 
 format:

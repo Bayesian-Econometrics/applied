@@ -17,9 +17,9 @@ format:
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}
 
-- **Gibbs sampling obtains joint posterior draws through conditional distributions.** It is useful when a joint posterior is difficult to draw from but its full conditionals are manageable.
-- **Each update uses the latest values of the other parameters.** The conditional distributions belong to one joint model.
-- **A stationary distribution is not a guarantee that a short run has converged.** Initialisation, mixing and numerical precision must be examined.
+- **Gibbs sampling obtains joint posterior draws through conditional distributions.** It is useful when a joint posterior is difficult to draw from but its full conditionals are manageable
+- **Each update uses the latest values of the other parameters.** The conditional distributions belong to one joint model
+- **A stationary distribution is not a guarantee that a short run has converged.** Initialisation, mixing and numerical precision must be examined
 - **Posterior uncertainty and simulation error remain different.** More iterations improve the approximation; more observations can change the posterior itself.
 :::
 
@@ -300,12 +300,12 @@ For $k$ regression coefficients, update the entire $k$-vector together.
 This uses their Normal conditional covariance instead of ignoring the
 relationships between coefficients.
 
-1. Choose a positive starting variance $\sigma^{2(0)}$.
+1. Choose a positive starting variance $\sigma^{2(0)}$
 2. At sweep $s$, calculate $b$ and $V$ using $\sigma^{2(s-1)}$, then draw
-   $\beta^{(s)}\sim N(b,V)$.
+   $\beta^{(s)}\sim N(b,V)$
 3. Calculate residuals using **$\beta^{(s)}$**, then draw
-   $\sigma^{2(s)}\sim IG(a_0+n/2,d_0+\mathrm{RSS}(\beta^{(s)})/2)$.
-4. Store the pair $(\beta^{(s)},\sigma^{2(s)})$ and repeat.
+   $\sigma^{2(s)}\sim IG(a_0+n/2,d_0+\mathrm{RSS}(\beta^{(s)})/2)$
+4. Store the pair $(\beta^{(s)},\sigma^{2(s)})$ and repeat
 
 Starting values are provisional positions of the algorithm, not new prior
 beliefs. Run several chains from dispersed positions. Set aside an initial
@@ -606,9 +606,9 @@ outcomes conditional on those coefficients.
 
 1. Derive both full conditionals before coding. Which prior causes the
    coefficient covariance to depend on the current variance?
-2. Explain why using conditional means instead of draws is not Gibbs sampling.
-3. Compare the two initialisations and compute a dependence-aware MCSE.
-4. Distinguish a longer chain from a longer economic sample.
+2. Explain why using conditional means instead of draws is not Gibbs sampling
+3. Compare the two initialisations and compute a dependence-aware MCSE
+4. Distinguish a longer chain from a longer economic sample
 
 The [Week 4 lab](../exercise-sessions/04-gibbs-sampling.qmd) first uses the
 scaled NIG case as a benchmark against an exact answer, then changes to the

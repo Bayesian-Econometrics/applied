@@ -17,9 +17,9 @@ format:
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}
 
-- **Bayesian regression learns about both the coefficients and the unexplained variation.** Its posterior describes plausible regression relationships, not just one fitted line.
-- **Prior and sample information add.** Under a Normal–Inverse-Gamma prior, completing the square gives an analytical update that balances prior information and least-squares evidence.
-- **Unknown noise matters for coefficient uncertainty.** Conditional on the variance, coefficients are Normal; averaging over that variance gives a marginal Student-$t$ posterior.
+- **Bayesian regression learns about both the coefficients and the unexplained variation.** Its posterior describes plausible regression relationships, not just one fitted line
+- **Prior and sample information add.** Under a Normal–Inverse-Gamma prior, completing the square gives an analytical update that balances prior information and least-squares evidence
+- **Unknown noise matters for coefficient uncertainty.** Conditional on the variance, coefficients are Normal; averaging over that variance gives a marginal Student-$t$ posterior
 - **Uncertainty about a fitted mean differs from uncertainty about a future observation.** Prediction includes both coefficient uncertainty and new observation noise.
 :::
 
@@ -744,13 +744,13 @@ parameters, and we do not need it to run this week's update.
 1. Explain why the coefficient prior contains $\sigma^2B_0$ rather than simply
    $B_0$. What dependence does that introduce into the joint prior?
 2. Reproduce the three-observation matrix update and verify both expressions
-   for $Q$. State the dimensions of every matrix product.
+   for $Q$. State the dimensions of every matrix product
 3. Explain why $d_1/a_1$ enters the Student-$t$ scale while $d_1/(a_1-1)$ enters
    its variance. What uncertainty produces the Student-$t$ tails?
 4. At a given market return, distinguish an interval for expected bank return
-   from an interval for one new bank return. Identify the extra term in the latter.
+   from an interval for one new bank return. Identify the extra term in the latter
 5. Tighten the beta prior. Explain changes in posterior centre and width
-   separately, without assuming that tighter means better.
+   separately, without assuming that tighter means better
 
 ### The Python exercise: a manual NIG matrix update
 

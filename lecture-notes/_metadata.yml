@@ -24,5 +24,4 @@ execute:
 jupyter: python3
 
 author:
-  - name: Prof. Dr. Roxana Halbleib
   - name: Dr. Christoph Frey

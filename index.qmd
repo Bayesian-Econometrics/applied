@@ -2,7 +2,6 @@
 title: "Applied Bayesian Econometrics"
 subtitle: "Bayesian inference for economics and finance"
 author:
-  - name: Prof. Dr. Roxana Halbleib
   - name: Dr. Christoph Frey
 page-layout: full
 toc: false
@@ -15,10 +14,9 @@ foundations with hands-on empirical implementation in **Python**.
 :::
 
 ::: {.callout-note appearance="simple"}
-## Site under active development
-This site is live but still being built up. Lecture notes, slides, exercises, and
-the schedule will keep changing over the coming weeks as the course runs. Check
-**ILIAS** for announcements and news.
+## Updates during the course
+New chapters, slides and exercises are added as the course progresses.
+Announcements and news are posted on **ILIAS**.
 :::
 
 ## At a glance
@@ -28,7 +26,7 @@ the schedule will keep changing over the coming weeks as the course runs. Check
 ::: {.g-col-12 .g-col-md-4}
 ::: {.fr-card}
 ### Format
-90-minute lecture (2 SWS) and an exercise session (2 SWS) per week. 6 ECTS. Taught in English.
+A 90-minute lecture (2 SWS) and a 90-minute exercise session (2 SWS) on each teaching day, in three one-week blocks. 6 ECTS. Taught in English.
 :::
 :::
 
@@ -69,9 +67,9 @@ The **lecture chapters are the main course material**: explanations, derivations
 figures, and Python examples. Presentation slides accompany classroom teaching;
 links appear on the corresponding chapter when a deck is available.
 
-- [Lectures](lecture-notes/index.qmd) — read the chapters and access available presentation slides.
-- [Exercises](exercise-sessions/index.qmd) — practise derivations, implementation, and interpretation.
-- [Course information](course-information.qmd) — prerequisites, weekly plan, examination, and textbooks.
+- [Lectures](lecture-notes/index.qmd) — read the chapters and access available presentation slides
+- [Exercises](exercise-sessions/index.qmd) — practise derivations, implementation, and interpretation
+- [Course information](course-information.qmd) — prerequisites, weekly plan, examination, and textbooks
 
 ::: {.callout-note}
 ## Course platform

@@ -19,9 +19,9 @@ $p(y\mid\theta_j)p(\theta_j)\Delta$.
 
 ## Core assignment
 
-1. Build 25, 100, and 1,000 midpoint grids on (0,1); avoid singular endpoints.
-2. At each grid point, multiply the likelihood by the prior and normalise by dividing by the sum. Calculate the mean, a 95% equal-tailed interval, and the probability that theta exceeds 0.5.
-3. Compare against the analytic Beta posterior and report approximation error.
+1. Build 25, 100, and 1,000 midpoint grids on (0,1); avoid singular endpoints
+2. At each grid point, multiply the likelihood by the prior and normalise by dividing by the sum. Calculate the mean, a 95% equal-tailed interval, and the probability that theta exceeds 0.5
+3. Compare against the analytic Beta posterior and report approximation error
 
 With many observations these products become too small for the computer to store, and we work with log weights instead. Twelve observations are no problem.
 
@@ -112,13 +112,13 @@ in 500 firm-years of earlier experience.
 
 1. Derive the posterior by multiplying the likelihood kernel
    $\theta^{s}e^{-n\theta}$ by the prior kernel $\theta^{a-1}e^{-b\theta}$.
-   Show that it is $\operatorname{Gamma}(a+s,\ b+n)$.
+   Show that it is $\operatorname{Gamma}(a+s,\ b+n)$
 2. Write the posterior mean as a weighted average of the prior mean $a/b$ and
    the observed rate $s/n$. What are the two weights?
 3. Calculate the posterior mean and a 95% credible interval. Note that
-   `scipy.stats.gamma` uses `scale` = 1 / rate.
+   `scipy.stats.gamma` uses `scale` = 1 / rate
 4. Repeat the calculation on a grid, as in the core assignment, and compare
-   it with the exact answer.
+   it with the exact answer
 
 ::: {.callout-note collapse="true"}
 ## Show the reference implementation
@@ -166,22 +166,22 @@ The following items extend this week's grid-search exercise for the beta-binomia
    $P(\theta > 0.5 \mid y) > 0.9$ break down?
 2. Derive the exact posterior mode $\hat\theta_{\text{mode}} = (y+a-1)/(n+a+b-2)$ for the
    $\text{Beta}(a,b)$ prior used above, then confirm it numerically as the grid point with
-   the largest posterior mass on the 1,000-point grid, and report how close the two values are.
+   the largest posterior mass on the 1,000-point grid, and report how close the two values are
 3. A lender uses the posterior probability $P(\theta > 0.5 \mid y)$ from the core assignment
    as the trigger for continuing to extend credit to a borrower type. Recompute this
    probability for a much smaller sample, $y=3$ successes in $n=4$ trials, under the same
    $\text{Beta}(5,5)$ prior, and discuss whether the lender should treat five extra
-   observations as more or less decision-relevant than the prior.
+   observations as more or less decision-relevant than the prior
 
 ## Going further (optional)
 
 1. Replace the prior by a two-component Beta mixture. Update both component
    parameters and the component probabilities. The probabilities change with
    how well each component predicted the data, an idea we return to in
-   Lecture 9.
+   Lecture 9
 2. Redo the 25, 100 and 1,000-point comparison on a grid that is uniform in
    $\log\!\big(\theta/(1-\theta)\big)$ rather than in $\theta$, keeping
    track of the varying cell width in the normalisation. Does the
    approximation error at 25 points shrink or grow, and why?
 3. Repeat the core assignment with log weights, using
-   `scipy.special.logsumexp`, and check that the answer is unchanged.
+   `scipy.special.logsumexp`, and check that the answer is unchanged

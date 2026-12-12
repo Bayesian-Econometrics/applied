@@ -1,7 +1,6 @@
 ---
 title: "Gibbs sampling"
 subtitle: "Lecture 4 · Joint draws from conditional distributions"
-date: ""
 jupyter: python3
 execute:
   echo: false
@@ -46,16 +45,16 @@ def md_table(df, digits=3):
 ## What you should take away
 
 ::: {.callout-tip icon=false}
-- Gibbs sampling obtains **joint** posterior draws from **full conditional** distributions.
-- Each update uses the **latest** values of the other parameters.
-- Having the right target does not mean a short run has **converged**.
-- More iterations reduce simulation error; more **data** change the posterior.
+- Gibbs sampling obtains **joint** posterior draws from **full conditional** distributions
+- Each update uses the **latest** values of the other parameters
+- Having the right target does not mean a short run has **converged**
+- More iterations reduce simulation error; more **data** change the posterior
 :::
 
 ## Why a new tool?
 
-- Lecture 2: the prior $\beta\mid\sigma^2\sim N(b_0,\sigma^2B_0)$ gave a closed-form joint posterior.
-- Now: $\beta\sim N(b_0,V_0)$ **independently** of $\sigma^2$. A natural choice, but no closed form.
+- Lecture 2: the prior $\beta\mid\sigma^2\sim N(b_0,\sigma^2B_0)$ gave a closed-form joint posterior
+- Now: $\beta\sim N(b_0,V_0)$ **independently** of $\sigma^2$. A natural choice, but no closed form
 
 | | What is easy? |
 |:--|:--|
@@ -68,8 +67,8 @@ def md_table(df, digits=3):
 
 Data $y=(1,2,2,3)$, independent priors $\mu\sim N(0,4)$, $v\sim IG(3,2)$.
 
-- If $v$ were known, update $\mu$ as in Lecture 2.
-- If $\mu$ were known, squared deviations tell us about $v$.
+- If $v$ were known, update $\mu$ as in Lecture 2
+- If $\mu$ were known, squared deviations tell us about $v$
 
 **Gibbs alternates the two questions, drawing, not plugging in point estimates.**
 
@@ -112,8 +111,8 @@ These are **full conditionals**, not competing posteriors.
 
 $$p(\mu\mid y)=\int p(\mu\mid v,y)\,p(v\mid y)\,dv$$
 
-- A conditional at a convenient $v$ would **discard** uncertainty about $v$.
-- Gibbs delivers pairs $(\mu^{(s)},v^{(s)})$. Ignoring the $v$ column gives draws from $p(\mu\mid y)$.
+- A conditional at a convenient $v$ would **discard** uncertainty about $v$
+- Gibbs delivers pairs $(\mu^{(s)},v^{(s)})$. Ignoring the $v$ column gives draws from $p(\mu\mid y)$
 
 ## The path of a Gibbs sampler
 
@@ -168,13 +167,13 @@ Both $b$ and $V$ change with every new variance draw.
 
 ## The sampler
 
-1. Choose a positive starting variance $\sigma^{2(0)}$.
-2. Compute $b,V$ from $\sigma^{2(s-1)}$; draw $\beta^{(s)}\sim N(b,V)$.
-3. Compute residuals at **$\beta^{(s)}$**; draw $\sigma^{2(s)}$ from its Inverse-Gamma.
-4. Store the pair and repeat.
+1. Choose a positive starting variance $\sigma^{2(0)}$
+2. Compute $b,V$ from $\sigma^{2(s-1)}$; draw $\beta^{(s)}\sim N(b,V)$
+3. Compute residuals at **$\beta^{(s)}$**; draw $\sigma^{2(s)}$ from its Inverse-Gamma
+4. Store the pair and repeat
 
-- Every draw is accepted, but successive draws are **dependent**.
-- Run several chains from dispersed starts; discard a warm-up.
+- Every draw is accepted, but successive draws are **dependent**
+- Run several chains from dispersed starts; discard a warm-up
 
 ## Why it targets the posterior
 
@@ -183,9 +182,9 @@ If $(\beta_{\rm old},v)$ already follows the posterior, a conditional update kee
 $$\int p(\beta_{\rm new}\mid v,y)\,p(\beta_{\rm old},v\mid y)\,d\beta_{\rm old}
 =p(\beta_{\rm new},v\mid y).$$
 
-- Each update leaves the posterior **invariant**.
-- Reaching it from an arbitrary start needs extra conditions (ergodicity).
-- Invariance does not prove that a **finite** run is representative.
+- Each update leaves the posterior **invariant**
+- Reaching it from an arbitrary start needs extra conditions (ergodicity)
+- Invariance does not prove that a **finite** run is representative
 
 ## Dependent draws carry less information
 
@@ -212,10 +211,10 @@ At $\rho=0.8$: 10,000 sweeps carry about the information of 2,195 independent dr
 
 $$R^{\rm banks}_t-R_{f,t}=\alpha+\beta_{\rm mkt}\,\text{MKT}_t+\beta_{\rm smb}\,\text{SMB}_t+\beta_{\rm hml}\,\text{HML}_t+\varepsilon_t$$
 
-- Kenneth French data, 2015–2019.
-- Prior: market beta centred at 1, other loadings at 0 (SD 0.5); alpha SD 1% per month.
-- $\sigma^2\sim IG(3,\ 0.0032)$.
-- Two chains of 5,000 sweeps, starting at residual SDs of 2% and 10%.
+- Kenneth French data, 2015–2019
+- Prior: market beta centred at 1, other loadings at 0 (SD 0.5); alpha SD 1% per month
+- $\sigma^2\sim IG(3,\ 0.0032)$
+- Two chains of 5,000 sweeps, starting at residual SDs of 2% and 10%
 
 ```{python}
 ff = pd.read_parquet(DATA / "ff_factors_monthly.parquet")
@@ -298,9 +297,9 @@ print(md_table(pd.DataFrame({"Market beta": [kept[:, 1].std(), pooled_mcse]},
                             index=["Posterior SD", "MCSE of the posterior mean"]), digits=4))
 ```
 
-- **Posterior SD:** economic uncertainty about the coefficient.
-- **MCSE:** numerical uncertainty about the computed mean; it shrinks with more iterations.
-- A smooth histogram can hide a sticky chain: always look at traces and autocorrelation.
+- **Posterior SD:** economic uncertainty about the coefficient
+- **MCSE:** numerical uncertainty about the computed mean; it shrinks with more iterations
+- A smooth histogram can hide a sticky chain: always look at traces and autocorrelation
 
 ## From draws to predictive returns
 
@@ -337,20 +336,20 @@ Keep coefficients and variance from the **same row**.
 1. Which prior makes the coefficient covariance depend on the current variance draw?
 2. Why is plugging in conditional means instead of draws not Gibbs sampling?
 3. What does a second chain from a different start tell you?
-4. Distinguish a longer chain from a longer economic sample.
+4. Distinguish a longer chain from a longer economic sample
 
 ## Exercise session
 
 **The workhorse: a Gibbs sampler for multiple regression**
 
-- First the scaled NIG prior, so the exact Lecture 2 answer is a benchmark.
-- Then the independent prior from today: derive the changed updates first.
-- Trace plots from different starts; posterior uncertainty versus simulation error.
+- First the scaled NIG prior, so the exact Lecture 2 answer is a benchmark
+- Then the independent prior from today: derive the changed updates first
+- Trace plots from different starts; posterior uncertainty versus simulation error
 
 ## Next: Metropolis-Hastings and NUTS
 
-- Gibbs needs conditionals we can sample from.
-- **Lecture 5:** propose a move, then accept or reject it, for any posterior we can evaluate.
+- Gibbs needs conditionals we can sample from
+- **Lecture 5:** propose a move, then accept or reject it, for any posterior we can evaluate
 
 **Reading:** Koop (2003), independent Normal-Gamma prior and Gibbs sampling;
 Robert and Casella (2004), Markov chain simulation.

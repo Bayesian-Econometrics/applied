@@ -16,7 +16,7 @@ and work through the corresponding [exercises](exercise-sessions/index.qmd).
 
 | | |
 |---|---|
-| Coordinators | Prof. Dr. Roxana Halbleib & Dr. Christoph Frey |
+| Lecturer | Dr. Christoph Frey |
 | Department | Statistik und Ökonometrie |
 | Parts | Lecture and exercise session |
 | Credit points | 6 ECTS |
@@ -27,7 +27,7 @@ and work through the corresponding [exercises](exercise-sessions/index.qmd).
 
 : Module overview {.striped}
 
-The module is an elective in the handbooks of M.Sc. VWL and M.Sc. BWL (PNPM).
+The module is an elective in the handbooks of M.Sc. VWL, M.Sc. BWL (PNPM) and M.Sc. in Economics.
 
 ## Prerequisites
 
@@ -55,7 +55,7 @@ After completing the module, students are able to
 - analyse complex, high-dimensional datasets with modern Bayesian techniques,
 - apply Bayesian econometric methods to empirical problems in economics and finance,
 - implement standard Bayesian algorithms and models in original Python code,
-- critically evaluate empirical findings while accounting for uncertainty.
+- critically evaluate empirical findings while accounting for uncertainty
 
 ## Dates and rooms {#dates}
 
@@ -98,9 +98,9 @@ separate and mandatory. Source and updates:
 |:--|---|---|---|---|
 | 1 | Introduction: The Bayesian Paradigm | Subjective probabilities, Bayes' theorem, priors, likelihoods, and posteriors | Koop (2003); Zellner (1971) | Grid search: calculating a posterior for a beta-binomial model using discrete grids |
 | 2 | The Linear Regression Model | Normal-Inverse-Gamma conjugate priors, analytical solutions, and marginal posterior distributions | Koop (2003); Box and Tiao (1973) | Matrix update: manual NIG update for CAPM betas using only algebra |
-| 3 | Monte Carlo Integration and Importance Sampling | Random sampling for approximating integrals, numerical estimation of expected values, and importance weighting | Geweke (1989); Robert (2004) | Vanilla MC: coding an option pricing simulator that incorporates parameter uncertainty |
-| 4 | Gibbs Sampling | MCMC fundamentals, full conditional distributions, and iterative sampling mechanics | Casella (1992); Gelfand (1990) | The workhorse: programming a Gibbs sampler for multiple regression from scratch |
-| 5 | Metropolis-Hastings and NUTS Sampling | Acceptance-rejection algorithms for non-conjugate models, proposal distributions, and Hamiltonian Monte Carlo | Chib (1995); Hoffman (2014) | HMC vs MH: comparing sampling efficiency for a non-conjugate logistic model |
+| 3 | Monte Carlo Integration and Importance Sampling | Random sampling for approximating integrals, numerical estimation of expected values, and importance weighting | Geweke (1989); Robert and Casella (2004) | Vanilla MC: coding an option pricing simulator that incorporates parameter uncertainty |
+| 4 | Gibbs Sampling | MCMC fundamentals, full conditional distributions, and iterative sampling mechanics | Casella and George (1992); Gelfand and Smith (1990) | The workhorse: programming a Gibbs sampler for multiple regression from scratch |
+| 5 | Metropolis-Hastings and NUTS Sampling | Acceptance-rejection algorithms for non-conjugate models, proposal distributions, and Hamiltonian Monte Carlo | Chib and Greenberg (1995); Hoffman and Gelman (2014) | HMC vs MH: comparing sampling efficiency for a non-conjugate logistic model |
 
 : {.striped}
 
@@ -108,8 +108,8 @@ separate and mandatory. Source and updates:
 
 | Week | Lecture | Content | Literature | Exercise (Python) |
 |:--|---|---|---|---|
-| 6 | Minnesota Priors | Minnesota priors and the logic of regularization to prevent overfitting in large models | Banbura (2010); Rubio-Ramirez (2010) | Prior tuning: manual construction of the Minnesota covariance matrix for large systems |
-| 7 | BVARs and Identification | Multivariate systems and sign restrictions to identify structural shocks | Banbura (2010); Rubio-Ramirez (2010) | BVAR lab: estimating a 3-variable system with sign-restricted impulse responses |
+| 6 | Minnesota Priors | Minnesota priors and the logic of regularization to prevent overfitting in large models | Bańbura, Giannone and Reichlin (2010); Giannone, Lenza and Primiceri (2015) | Prior tuning: manual construction of the Minnesota covariance matrix for large systems |
+| 7 | BVARs and Identification | Multivariate systems and sign restrictions to identify structural shocks | Bańbura, Giannone and Reichlin (2010); Rubio-Ramírez, Waggoner and Zha (2010) | BVAR lab: estimating a 3-variable system with sign-restricted impulse responses |
 | 8 | State Space and Time-Varying Parameter Models | The Kalman filter and drifting coefficients in time-varying parameter models | Primiceri (2005); Durbin and Koopman (2012) | TVP filter: coding the Kalman recursions to track drifting market betas over time |
 | 9 | Prediction and Bayesian Model Averaging | Posterior predictive distributions and Bayesian model averaging for robust forecasts | Madigan and Raftery (1994) | Backtesting: calculating log-predictive scores and weighting models via BMA |
 
@@ -120,10 +120,10 @@ separate and mandatory. Source and updates:
 | Week | Lecture | Content | Literature | Exercise (Python) |
 |:--|---|---|---|---|
 | 10 | Causal Inference | Bayesian IV and treatment effects using BART for policy analysis | Imbens and Rubin (2015); Hill (2011) | Policy impact: estimating causal effects with BART and quantifying the uncertainty |
-| 11 | Variable Selection and Big Data | Taming the quadrillion-regressions problem with sparsity versus shrinkage priors | Kozak (2020); Giannone et al. (2015) | SSVS sampler: coding a spike-and-slab algorithm to select relevant finance factors |
-| 12 | Stochastic Volatility | Latent volatility processes and time-varying risk models | Kim et al. (1998); Jacquier (1994) | SV sampler: MCMC implementation for log-volatility using the JPR algorithm |
-| 13 | Portfolio Choice | Expected utility and decision theory under parameter and model uncertainty | Avramov (2010) | Robust allocation: maximizing expected utility using MCMC predictive draws |
-| 14 | Bayesian Machine Learning | Gaussian processes and probabilistic neural nets for non-linear finance | Chipman (2010); Rasmussen (2006) | Non-linear Bayes: comparing BART versus OLS for predicting returns with non-linearities |
+| 11 | Variable Selection and Big Data | Taming the quadrillion-regressions problem with sparsity versus shrinkage priors | Kozak, Nagel and Santosh (2020); Giannone, Lenza and Primiceri (2021) | SSVS sampler: coding a spike-and-slab algorithm to select relevant finance factors |
+| 12 | Stochastic Volatility | Latent volatility processes and time-varying risk models | Kim, Shephard and Chib (1998); Jacquier, Polson and Rossi (1994) | SV sampler: MCMC implementation for log-volatility using the JPR algorithm |
+| 13 | Portfolio Choice | Expected utility and decision theory under parameter and model uncertainty | Avramov and Zhou (2010) | Robust allocation: maximizing expected utility using MCMC predictive draws |
+| 14 | Bayesian Machine Learning | Gaussian processes, BART and Bayesian neural networks for non-linear finance | Chipman, George and McCulloch (2010); Rasmussen and Williams (2006) | Non-linear Bayes: comparing BART versus OLS for predicting returns with non-linearities |
 
 : {.striped}
 
@@ -145,7 +145,7 @@ Permitted aids in the exam:
 
 - a non-programmable calculator,
 - a hard copy of a German–English dictionary (book form), and
-- a one-sided A4 hand-written cheat sheet.
+- a one-sided A4 hand-written cheat sheet
 
 ### Grading
 

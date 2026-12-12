@@ -17,9 +17,9 @@ format:
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}
 
-- **Many Bayesian answers are expectations.** Means, probabilities and expected payoffs can all be written as integrals with respect to a posterior or predictive distribution.
-- **Monte Carlo replaces an expectation by a sample average.** Draw from the relevant distribution, evaluate the quantity of interest, and average. An analytical posterior can still require numerical integration for a complicated quantity.
-- **Simulation error is not posterior uncertainty.** More independent draws improve numerical accuracy; they do not provide more economic data or make the posterior more concentrated.
+- **Many Bayesian answers are expectations.** Means, probabilities and expected payoffs can all be written as integrals with respect to a posterior or predictive distribution
+- **Monte Carlo replaces an expectation by a sample average.** Draw from the relevant distribution, evaluate the quantity of interest, and average. An analytical posterior can still require numerical integration for a complicated quantity
+- **Simulation error is not posterior uncertainty.** More independent draws improve numerical accuracy; they do not provide more economic data or make the posterior more concentrated
 - **Importance sampling changes where we draw, then corrects with weights.** It can estimate posterior expectations from a convenient proposal distribution, even when the posterior normalising constant is unknown.
 :::
 
@@ -560,15 +560,15 @@ expected utility. The payoff changes; the expectation-and-average logic does not
 ### Check your understanding
 
 1. For Beta(11,5), identify the function $g$ for the mean and for the probability
-   above 0.65. Explain why both use the same draws.
+   above 0.65. Explain why both use the same draws
 2. If you quadruple the number of independent draws, what happens to MCSE?
    What happens to the posterior credible interval?
 3. Derive the self-normalised importance estimator from the ratio of kernel
    integrals. Why can the normalising constant be unknown?
 4. Explain why a proposal with zero density on an important part of the target
-   cannot be repaired merely by taking more draws.
+   cannot be repaired merely by taking more draws
 5. Distinguish the posterior interval across conditional option prices from an
-   interval describing numerical error in their average.
+   interval describing numerical error in their average
 
 ### The Python exercise: vanilla Monte Carlo option pricing
 

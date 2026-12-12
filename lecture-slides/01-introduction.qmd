@@ -1,7 +1,6 @@
 ---
 title: "Introduction: the Bayesian paradigm"
 subtitle: "Lecture 1 · Learning from observations"
-date: ""
 jupyter: python3
 execute:
   echo: false
@@ -33,10 +32,10 @@ BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
 ## What you should take away
 
 ::: {.callout-tip icon=false}
-- The observed proportion is evidence about an unknown probability.
-- A **likelihood** describes how well parameter values explain the observations.
-- A **prior** and the likelihood give a **posterior distribution**.
-- The posterior supplies estimates, uncertainty statements and predictions.
+- The observed proportion is evidence about an unknown probability
+- A **likelihood** describes how well parameter values explain the observations
+- A **prior** and the likelihood give a **posterior distribution**
+- The posterior supplies estimates, uncertainty statements and predictions
 :::
 
 ## Why Bayes? You test positive
@@ -61,10 +60,10 @@ Examples on this and the next slide: Chivers (2024), *Everything Is Predictable*
 
 ## The same mistake everywhere
 
-- **DNA match**, chance 1 in 3 million: searching 65 million people gives about 20 matches.
-  $P(\text{match}\mid\text{innocent}) \neq P(\text{innocent}\mid\text{match})$.
-- **Antibody tests, 2020**: 95% sensitive and specific, 3% infected, so about two thirds of positives were false.
-- **"90% chance this club wins the league"**: a one-off event, so a degree of belief, not a frequency.
+- **DNA match**, chance 1 in 3 million: searching 65 million people gives about 20 matches
+  $P(\text{match}\mid\text{innocent}) \neq P(\text{innocent}\mid\text{match})$
+- **Antibody tests, 2020**: 95% sensitive and specific, 3% infected, so about two thirds of positives were false
+- **"90% chance this club wins the league"**: a one-off event, so a degree of belief, not a frequency
 
 . . .
 
@@ -137,7 +136,7 @@ Rearranged: $P(A\cap B)=P(B)\,P(A\mid B)$, the **multiplication rule**.
 In the screening example, $A$ = "has cancer", $B$ = "tests positive":
 
 - the test's 80% is $P(B\mid A)$,
-- the 7% we wanted is $P(A\mid B)$.
+- the 7% we wanted is $P(A\mid B)$
 
 ## Return to the observed ten tosses
 
@@ -167,8 +166,8 @@ Write $y$ for the observed sequence.
 
 $$L(\theta)=p(y\mid\theta)=\theta^7(1-\theta)^3.$$
 
-- Input: a proposed heads probability $\theta$.
-- Output: the probability of our observed sequence under that value.
+- Input: a proposed heads probability $\theta$
+- Output: the probability of our observed sequence under that value
 
 The data stay fixed while we vary $\theta$.
 
@@ -298,10 +297,10 @@ Use **Beta(2,2)** for the worked update: centred at one half, with a broad sprea
 
 ## Subjective or objective prior?
 
-- **Subjective:** encodes a judgement, from theory, earlier studies or experts. Our Beta(2,2).
-- **Objective:** tries to add as little information as possible.
-    - Uniform: $\operatorname{Beta}(1,1)$.
-    - Jeffreys: $\operatorname{Beta}(\tfrac12,\tfrac12)$, unaffected by how we parametrise, e.g. $\theta$ or the odds.
+- **Subjective:** encodes a judgement, from theory, earlier studies or experts. Our Beta(2,2)
+- **Objective:** tries to add as little information as possible
+    - Uniform: $\operatorname{Beta}(1,1)$
+    - Jeffreys: $\operatorname{Beta}(\tfrac12,\tfrac12)$, unaffected by how we parametrise, e.g. $\theta$ or the odds
 
 No prior is free of information: uniform in $\theta$ is not uniform in the odds.
 
@@ -311,8 +310,8 @@ With Jeffreys' prior and our tosses: $\operatorname{Beta}(7.5,\ 3.5)$, mean 0.68
 
 We have:
 
-- Prior density $p(\theta)$: initial uncertainty about the heads probability.
-- Likelihood $p(y\mid\theta)$: probability of the observations at each proposed value.
+- Prior density $p(\theta)$: initial uncertainty about the heads probability
+- Likelihood $p(y\mid\theta)$: probability of the observations at each proposed value
 
 We want the **posterior density** $p(\theta\mid y)$:
 uncertainty about the heads probability **given our observations**.
@@ -452,9 +451,9 @@ A **95% credible interval** contains 95% of posterior probability.
 
 For an equal-tailed interval:
 
-- Choose a lower endpoint with 2.5% of the area below it.
-- Choose an upper endpoint with 2.5% above it.
-- These endpoints are the 2.5% and 97.5% **quantiles**.
+- Choose a lower endpoint with 2.5% of the area below it
+- Choose an upper endpoint with 2.5% above it
+- These endpoints are the 2.5% and 97.5% **quantiles**
 
 The shaded region in the previous plot is this interval.
 
@@ -720,10 +719,10 @@ The stronger prior contributes weight 40 against 12 observations. Its posterior 
 
 For the coin and the market example, we have:
 
-1. Written a model for the observations and obtained its likelihood.
-2. Specified prior information.
-3. Derived a posterior distribution.
-4. Calculated estimates, uncertainty and predictions.
+1. Written a model for the observations and obtained its likelihood
+2. Specified prior information
+3. Derived a posterior distribution
+4. Calculated estimates, uncertainty and predictions
 
 Changing the application changes the model and its assumptions.
 **The updating rule remains Bayes' theorem.**

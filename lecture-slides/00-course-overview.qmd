@@ -1,7 +1,6 @@
 ---
 title: "Course overview"
 subtitle: "Lecture 0 · Organisation, structure and examination"
-date: ""
 ---
 
 ## About me
@@ -9,14 +8,11 @@ date: ""
 **Dr. Christoph Frey**
 
 - Research: empirical asset pricing and quantitative finance, in particular
-  factor models, portfolio construction and volatility estimation.
-- Open source: maintainer of the `tidyfinance` packages for R and Python.
-- Visiting Researcher, Lancaster University Management School.
+  factor models, portfolio construction and volatility estimation
+- Open source: maintainer of the `tidyfinance` packages for R and Python
+- Visiting Researcher, Lancaster University Management School
 - Practice: investment research and Python data infrastructure in an
-  investment firm.
-
-The course is taught together with **Prof. Dr. Roxana Halbleib**
-(Statistik und Ökonometrie).
+  investment firm
 
 ## The course at a glance
 
@@ -54,7 +50,7 @@ After this course you can
 - implement standard Bayesian algorithms in your own Python code,
 - analyse high-dimensional datasets with modern Bayesian techniques,
 - apply Bayesian methods to empirical problems in economics and finance,
-- evaluate empirical findings critically while accounting for uncertainty.
+- evaluate empirical findings critically while accounting for uncertainty
 
 **Prerequisites:** mathematics, statistics, probability theory and regression
 analysis. Python is essential for the exercise sessions.
@@ -99,11 +95,11 @@ Lecture 15: review and questions.
 ## How a teaching day works
 
 - **Lecture, 08:15–09:45:** the chapter on the website is the main material;
-  the slides follow it.
+  the slides follow it
 - **Exercise session, 10:15–11:45:** derive the update, implement it in Python,
-  interpret the result.
-- Each exercise has a reference implementation. Try it yourself first.
-- Optional "going further" tasks for those who want more.
+  interpret the result
+- Each exercise has a reference implementation. Try it yourself first
+- Optional "going further" tasks for those who want more
 
 The full plan, with readings and exercises, is on the
 [course information](../course-information.qmd#weekly-plan) page.
@@ -123,13 +119,13 @@ You do not need to read every book.
 
 ## Examination
 
-- **Written exam, 90 minutes.** The grade is 100% the exam.
+- **Written exam, 90 minutes.** The grade is 100% the exam
 - Permitted aids:
     - a non-programmable calculator,
     - a German–English dictionary in book form,
-    - one A4 page, one side, handwritten cheat sheet.
+    - one A4 page, one side, handwritten cheat sheet
 - The exam tests theory and reasoning about Bayesian methods, not running
-  code under time pressure.
+  code under time pressure
 
 The binding rules are in your programme's examination regulations. Exam
 announcements are posted on ILIAS.
@@ -137,10 +133,10 @@ announcements are posted on ILIAS.
 ## How to prepare
 
 - Work through every exercise yourself during the term, rather than reading
-  the reference solutions.
+  the reference solutions
 - Use the cheat sheet as a revision tool: condensing the course onto one page
-  is itself good preparation.
-- Ask questions early, in the sessions or via ILIAS.
+  is itself good preparation
+- Ask questions early, in the sessions or via ILIAS
 
 ## Next: Lecture 1
 

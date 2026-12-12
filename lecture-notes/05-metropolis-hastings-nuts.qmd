@@ -17,9 +17,9 @@ format:
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}
 
-- **Metropolis–Hastings uses a proposal and a probability correction to target the posterior.** The posterior normalising constant cancels.
-- **Rejected proposals are part of the chain.** Keeping only accepted moves changes the distribution represented by the output.
-- **Hamiltonian Monte Carlo uses gradients to propose longer, coordinated moves.** NUTS adapts trajectory construction; it is not simply a random walk with automatic tuning.
+- **Metropolis–Hastings uses a proposal and a probability correction to target the posterior.** The posterior normalising constant cancels
+- **Rejected proposals are part of the chain.** Keeping only accepted moves changes the distribution represented by the output
+- **Hamiltonian Monte Carlo uses gradients to propose longer, coordinated moves.** NUTS adapts trajectory construction; it is not simply a random walk with automatic tuning
 - **Compare numerical information, not acceptance rates alone.** Mixing, effective sample size, divergences and computation time matter.
 :::
 
@@ -222,12 +222,12 @@ forward acceptance probability. This is why the proposal correction appears.
 
 For a symmetric Normal random walk, the implementation becomes:
 
-1. Set an initial parameter vector and evaluate its log posterior kernel.
-2. Propose $\beta'=\beta+s z$, with $z\sim N(0,I)$.
-3. Calculate $\Delta=\ell(\beta')-\ell(\beta)$.
+1. Set an initial parameter vector and evaluate its log posterior kernel
+2. Propose $\beta'=\beta+s z$, with $z\sim N(0,I)$
+3. Calculate $\Delta=\ell(\beta')-\ell(\beta)$
 4. Draw $u\sim U(0,1)$. Accept if $\log u<\min(0,\Delta)$;
-   otherwise keep the current vector.
-5. Store the current vector and repeat.
+   otherwise keep the current vector
+5. Store the current vector and repeat
 
 Using log densities avoids multiplying very small likelihood contributions.
 The normalising constant cancels because the same posterior appears in the
@@ -726,8 +726,8 @@ automates trajectory construction without changing the statistical model.
 
 1. Why must rejected proposals be stored?
 2. When does the proposal density cancel, and when does it not?
-3. Explain why an acceptance rate near one can coexist with poor mixing.
-4. Distinguish divergences, posterior uncertainty and poor predictive performance.
+3. Explain why an acceptance rate near one can coexist with poor mixing
+4. Distinguish divergences, posterior uncertainty and poor predictive performance
 
 Next we use priors to regularise a large macroeconomic system. Better sampling
 does not itself solve weak information about many coefficients.

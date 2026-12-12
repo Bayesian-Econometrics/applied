@@ -19,9 +19,9 @@ format:
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}
 
-- **The data are observed; the parameter is unknown.** Seven heads in ten tosses is a fact about our sample. The coin's underlying heads probability still needs to be learned.
-- **Bayes' theorem updates prior beliefs using the likelihood.** Parameter values that explain the observations better gain probability relative to those that explain them less well.
-- **The posterior describes remaining uncertainty.** It gives us an estimate, but also intervals and probabilities about the unknown parameter.
+- **The data are observed; the parameter is unknown.** Seven heads in ten tosses is a fact about our sample. The coin's underlying heads probability still needs to be learned
+- **Bayes' theorem updates prior beliefs using the likelihood.** Parameter values that explain the observations better gain probability relative to those that explain them less well
+- **The posterior describes remaining uncertainty.** It gives us an estimate, but also intervals and probabilities about the unknown parameter
 - **Prediction carries uncertainty forward.** We average over plausible parameter values and allow for randomness in the next observations.
 :::
 
@@ -71,24 +71,24 @@ Econometricians do three things: they estimate the parameters of a model,
 compare models, and predict. Bayesian econometrics does all three with the same
 rules of probability, by conditioning on what has been observed:
 
-- **Estimation** uses the posterior $p(\theta\mid y)$: this lecture.
+- **Estimation** uses the posterior $p(\theta\mid y)$: this lecture
 - **Prediction** uses the predictive density $p(y^*\mid y)$ for a new
-  observation $y^*$: this lecture and Lecture 9.
+  observation $y^*$: this lecture and Lecture 9
 - **Model comparison** uses the posterior probability of each model,
-  $p(M_i\mid y)$: Lecture 9.
+  $p(M_i\mid y)$: Lecture 9
 
 This differs from classical (frequentist) econometrics in three ways:
 
 1. **Parameters.** Classical methods treat a parameter as a fixed unknown
    constant. Bayesian methods describe what we know about it with a
    probability distribution. This does not mean that nature draws $\theta$ at
-   random; the distribution expresses our uncertainty about a fixed value.
+   random; the distribution expresses our uncertainty about a fixed value
 2. **What justifies a procedure.** Classical methods are judged by their
    behaviour across hypothetical repeated samples: unbiasedness, consistency,
-   coverage. Bayesian inference conditions on the one sample actually observed.
+   coverage. Bayesian inference conditions on the one sample actually observed
 3. **Probability.** Classical methods read probability as a long-run
    frequency. Bayesian methods also read it as a degree of belief, which is
-   why a prior is needed.
+   why a prior is needed
 
 The three tasks follow Koop's SGPE lecture notes on Bayesian econometrics
 (ECNM11060); the three differences follow Bauwens' lecture slides (CORE,
@@ -358,10 +358,10 @@ to add as little information as possible. For the coin there are two common
 choices:
 
 - The uniform prior $\operatorname{Beta}(1,1)$ gives equal density to every
-  heads probability.
+  heads probability
 - Jeffreys' prior $\operatorname{Beta}(\tfrac12,\tfrac12)$ is constructed so
   that the result does not depend on how we parametrise the problem, for
-  example by $\theta$ or by the odds $\theta/(1-\theta)$.
+  example by $\theta$ or by the odds $\theta/(1-\theta)$
 
 No prior is free of information: a prior that is uniform in $\theta$ is not
 uniform in the odds. "Objective" therefore means an agreed convention, not the
@@ -380,8 +380,8 @@ probability.
 
 We now want to reverse the direction of conditioning:
 
-- $p(y\mid\theta)$ describes the observations given a heads probability.
-- $p(\theta\mid y)$ describes the heads probability given our observations.
+- $p(y\mid\theta)$ describes the observations given a heads probability
+- $p(\theta\mid y)$ describes the heads probability given our observations
 
 Use the multiplication rule from above. To find the probability
 of two things happening together, take the probability of the first and
@@ -391,11 +391,11 @@ Here the two things concern **a value of the heads probability** and **the
 observed sequence**. Because $\theta$ is continuous, first think of a narrow
 interval around a proposed value, with width $\Delta$:
 
-1. The prior probability in that interval is approximately $p(\theta)\Delta$.
+1. The prior probability in that interval is approximately $p(\theta)\Delta$
 2. For values in a sufficiently narrow interval, the probability of our
-   sequence is approximately $p(y\mid\theta)$.
+   sequence is approximately $p(y\mid\theta)$
 3. Their product, $p(y\mid\theta)p(\theta)\Delta$, is approximately the joint
-   probability of a parameter in that interval **and** our sequence.
+   probability of a parameter in that interval **and** our sequence
 
 Repeat this across the interval from zero to one. Add the joint probabilities
 to obtain the overall probability of the sequence, $p(y)$. Once we observe that
@@ -961,13 +961,13 @@ inferential goal stays the same; the calculation changes.**
    the same observed proportion. What do their likelihoods have in common,
    and what differs?
 2. Starting with a Beta(2,2) prior, derive the posterior for seven heads and
-   three tails. Explain the multiplication and the normalisation in words.
+   three tails. Explain the multiplication and the normalisation in words
 3. Why is its posterior mean between 0.5 and 0.7? What would a more concentrated
    prior around 0.5 change?
 4. Explain the difference between a 95% credible interval for the heads
-   probability and a prediction for the number of heads in ten new tosses.
+   probability and a prediction for the number of heads in ten new tosses
 5. Give one reason why the market application could predict poorly even if
-   every line of algebra and code is correct.
+   every line of algebra and code is correct
 
 ### The Python exercise: calculate the posterior on a grid
 

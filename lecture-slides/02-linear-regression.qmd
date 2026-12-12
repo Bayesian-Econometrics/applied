@@ -1,7 +1,6 @@
 ---
 title: "The linear regression model"
 subtitle: "Lecture 2 · Conjugate Bayesian regression"
-date: ""
 jupyter: python3
 execute:
   echo: false
@@ -43,19 +42,19 @@ def md_table(df, digits=3):
 ## What you should take away
 
 ::: {.callout-tip icon=false}
-- Bayesian regression learns about the coefficients **and** the unexplained variation.
-- Under a Normal–Inverse-Gamma prior, prior and sample information **add**.
-- Unknown noise variance turns the coefficient posterior into a **Student-$t$**.
-- A prediction includes coefficient uncertainty **and** new observation noise.
+- Bayesian regression learns about the coefficients **and** the unexplained variation
+- Under a Normal–Inverse-Gamma prior, prior and sample information **add**
+- Unknown noise variance turns the coefficient posterior into a **Student-$t$**
+- A prediction includes coefficient uncertainty **and** new observation noise
 :::
 
 ## The central question
 
 $$y_i=\beta_0+\beta_1x_i+\varepsilon_i$$
 
-- Least squares picks **one** line.
+- Least squares picks **one** line
 - Bayesian regression gives a **distribution** over lines and noise variances:
-  $p(\beta,\sigma^2\mid y,X)$.
+  $p(\beta,\sigma^2\mid y,X)$
 
 **What do the observations tell us about the relationship, and how uncertain is it?**
 
@@ -115,9 +114,9 @@ $$y=X\beta+\varepsilon,\qquad y\mid\beta,\sigma^2,X\sim N_n(X\beta,\sigma^2I_n)$
 $$p(y\mid\beta,\sigma^2,X)=(2\pi\sigma^2)^{-n/2}
 \exp\left[-\frac{(y-X\beta)^\top(y-X\beta)}{2\sigma^2}\right].$$
 
-- Smaller squared residuals give higher likelihood.
-- The factor $(\sigma^2)^{-n/2}$ matters once $\sigma^2$ is unknown.
-- $\sigma^2I_n$ (independent errors, common variance) is an **assumption**.
+- Smaller squared residuals give higher likelihood
+- The factor $(\sigma^2)^{-n/2}$ matters once $\sigma^2$ is unknown
+- $\sigma^2I_n$ (independent errors, common variance) is an **assumption**
 
 ## A prior for both unknowns
 
@@ -128,9 +127,9 @@ $$\beta\mid\sigma^2\sim N_k(b_0,\sigma^2B_0),\qquad \sigma^2\sim IG(a_0,d_0),$$
 $$p(\sigma^2)\propto(\sigma^2)^{-(a_0+1)}\exp(-d_0/\sigma^2),\qquad
 E[\sigma^2]=\frac{d_0}{a_0-1}.$$
 
-- $b_0$: prior centre; $B_0$: coefficient covariance relative to $\sigma^2$.
-- Scaling by $\sigma^2$ makes $\beta$ and $\sigma^2$ **dependent** a priori.
-- That restriction is what makes the closed form possible.
+- $b_0$: prior centre; $B_0$: coefficient covariance relative to $\sigma^2$
+- Scaling by $\sigma^2$ makes $\beta$ and $\sigma^2$ **dependent** a priori
+- That restriction is what makes the closed form possible
 
 ## Multiply and collect the quadratic terms
 
@@ -231,17 +230,17 @@ $$y_*=x_*^\top\beta+\varepsilon_*$$
 $$y_*\mid y,X,x_*\sim t_{2a_1}\left(x_*^\top b_1,\
 \text{scale}=\sqrt{\tfrac{d_1}{a_1}\big(\mathbf{1}+x_*^\top B_1x_*\big)}\right).$$
 
-- $x_*^\top B_1x_*$: uncertainty about the fitted mean.
-- $\mathbf{1}$: new observation noise.
-- Neither is Monte Carlo error.
+- $x_*^\top B_1x_*$: uncertainty about the fitted mean
+- $\mathbf{1}$: new observation noise
+- Neither is Monte Carlo error
 
 ## Application: the market beta of US banks
 
 $$R_t^{\mathrm{banks}}-R_{f,t}=\alpha+\beta_{\mathrm{mkt}}(R_{m,t}-R_{f,t})+\varepsilon_t$$
 
-- Kenneth French data, **January 2015 – December 2019**, 60 months.
+- Kenneth French data, **January 2015 – December 2019**, 60 months
 - $\beta_{\mathrm{mkt}}=1.2$: one point more market excess return goes with 1.2 points more
-  expected bank excess return. An exposure, not a causal effect.
+  expected bank excess return. An exposure, not a causal effect
 
 **Prior:** $\alpha$ centred at 0 (SD 0.01), $\beta$ centred at 1 (SD 0.5),
 $a_0=3$, $d_0=0.0032$, so $E[\sigma^2]=0.04^2$.
@@ -367,14 +366,14 @@ Under the improper reference prior $p(\beta,\sigma^2)\propto1/\sigma^2$:
 $$\beta_j\mid y,X\sim t_{n-k}\left(\hat\beta_j,\ \text{scale}=s\sqrt{[(X^\top X)^{-1}]_{jj}}\right),
 \qquad s^2=\frac{\|y-X\hat\beta\|^2}{n-k}.$$
 
-- Credible intervals then have the **same endpoints** as OLS $t$ confidence intervals.
-- Their interpretation still differs (Lecture 1).
-- With much data and a weak proper prior, posterior centres are close to OLS.
+- Credible intervals then have the **same endpoints** as OLS $t$ confidence intervals
+- Their interpretation still differs (Lecture 1)
+- With much data and a weak proper prior, posterior centres are close to OLS
 
 ## Check your understanding
 
 1. Why does the coefficient prior contain $\sigma^2B_0$ rather than $B_0$?
-2. Verify both expressions for $Q$ in the hand example.
+2. Verify both expressions for $Q$ in the hand example
 3. Why does $d_1/a_1$ enter the $t$ scale but $d_1/(a_1-1)$ the variance?
 4. What is the extra term in a predictive interval for one new bank return?
 5. Tighten the beta prior: what changes in centre and width, and why?
@@ -383,14 +382,14 @@ $$\beta_j\mid y,X\sim t_{n-k}\left(\hat\beta_j,\ \text{scale}=s\sqrt{[(X^\top X)
 
 **Matrix update for a CAPM beta, without simulation**
 
-- Build $X$, choose $b_0,B_0,a_0,d_0$, compute $B_1,b_1,a_1,d_1$.
-- Use the marginal Student-$t$ for $P(\beta_{\mathrm{mkt}}>1\mid y,X)$.
-- Check $Q$ both ways; halve the sample; tighten the prior.
+- Build $X$, choose $b_0,B_0,a_0,d_0$, compute $B_1,b_1,a_1,d_1$
+- Use the marginal Student-$t$ for $P(\beta_{\mathrm{mkt}}>1\mid y,X)$
+- Check $Q$ both ways; halve the sample; tighten the prior
 
 ## Next: Monte Carlo integration
 
-- Some quantities of interest have no convenient formula, even with an exact posterior.
+- Some quantities of interest have no convenient formula, even with an exact posterior
 - **Lecture 3:** approximate expectations by averaging simulated draws, and
-  reweight draws with importance sampling.
+  reweight draws with importance sampling
 
 **Reading:** Koop (2003), Ch. 2–3; Bauwens, Lubrano and Richard (1999), Sections 2.7 and 5.3.

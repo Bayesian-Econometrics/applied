@@ -1,7 +1,6 @@
 ---
 title: "Monte Carlo integration and importance sampling"
 subtitle: "Lecture 3 · Computing posterior expectations"
-date: ""
 jupyter: python3
 execute:
   echo: false
@@ -47,10 +46,10 @@ def md_table(df, digits=3):
 ## What you should take away
 
 ::: {.callout-tip icon=false}
-- Many Bayesian answers are **expectations** under the posterior.
-- Monte Carlo replaces an expectation by a **sample average** of draws.
-- **Simulation error is not posterior uncertainty.** More draws do not add data.
-- **Importance sampling** draws from a convenient proposal and corrects with weights.
+- Many Bayesian answers are **expectations** under the posterior
+- Monte Carlo replaces an expectation by a **sample average** of draws
+- **Simulation error is not posterior uncertainty.** More draws do not add data
+- **Importance sampling** draws from a convenient proposal and corrects with weights
 :::
 
 ## Many Bayesian answers are expectations
@@ -71,8 +70,8 @@ Nine heads in twelve tosses, Beta(2,2) prior: $\theta\mid y\sim\operatorname{Bet
 
 Five illustrative draws: $0.60,\ 0.80,\ 0.70,\ 0.50,\ 0.85$.
 
-- Their mean, 0.69, estimates $E[\theta\mid y]$.
-- Three of five exceed 0.65: estimate $P(\theta>0.65\mid y)\approx 3/5$.
+- Their mean, 0.69, estimates $E[\theta\mid y]$
+- Three of five exceed 0.65: estimate $P(\theta>0.65\mid y)\approx 3/5$
 
 A draw is a plausible **parameter value**, not an extra coin toss.
 
@@ -109,9 +108,9 @@ E_{\mathrm{sim}}[\widehat I_M]=I,\qquad
 
 $$\widehat{\operatorname{MCSE}}=\frac{s_g}{\sqrt M}$$
 
-- The law of large numbers gives $\widehat I_M\to I$.
-- Halving the MCSE needs **four times** as many draws.
-- These formulas assume **independent** draws; MCMC (Lecture 4) needs more care.
+- The law of large numbers gives $\widehat I_M\to I$
+- Halving the MCSE needs **four times** as many draws
+- These formulas assume **independent** draws; MCMC (Lecture 4) needs more care
 
 ## More draws improve the calculation, not our information
 
@@ -140,8 +139,8 @@ $$p(\beta,\sigma^2\mid y,X)=p(\beta\mid\sigma^2,y,X)\,p(\sigma^2\mid y,X).$$
 
 For each $m$: draw $\sigma^{2(m)}\sim IG(a_1,d_1)$, then $\beta^{(m)}\sim N(b_1,\sigma^{2(m)}B_1)$.
 
-- Independent joint draws: no Markov chain, no burn-in.
-- For prediction: draw a parameter, then a future observation given it.
+- Independent joint draws: no Markov chain, no burn-in
+- For prediction: draw a parameter, then a future observation given it
 
 ## Importance sampling
 
@@ -151,8 +150,8 @@ $$I=\int g(\theta)\frac{p(\theta\mid y)}{q(\theta)}q(\theta)\,d\theta
 =E_q\big[g(\theta)\,w(\theta)\big],\qquad
 w(\theta)=\frac{p(\theta\mid y)}{q(\theta)}.$$
 
-- Large weight where $q$ undersamples the posterior, small where it oversamples.
-- $q$ must be **positive wherever the target matters**.
+- Large weight where $q$ undersamples the posterior, small where it oversamples
+- $q$ must be **positive wherever the target matters**
 
 ## When we only know the kernel
 
@@ -162,9 +161,9 @@ $$\widehat I_{\mathrm{SN}}=\sum_{m=1}^M\overline w_m\,g(\theta^{(m)}),\qquad
 \overline w_m=\frac{\widetilde p(\theta^{(m)})/q(\theta^{(m)})}
 {\sum_j\widetilde p(\theta^{(j)})/q(\theta^{(j)})}.$$
 
-- **Self-normalised:** the unknown constant cancels.
-- Biased for finite $M$, consistent as $M\to\infty$.
-- Compute log weights and subtract the maximum before exponentiating.
+- **Self-normalised:** the unknown constant cancels
+- Biased for finite $M$, consistent as $M\to\infty$
+- Compute log weights and subtract the maximum before exponentiating
 
 ## Proposals for Beta(11,5)
 
@@ -224,10 +223,10 @@ A European call pays $(S_T-K)_+$. Its value depends on volatility, which we
 do not know exactly.
 
 - Daily US market excess returns, **October–December 2024**, as mean-zero
-  innovations: $e_i\mid v\sim N(0,\,v/252)$.
+  innovations: $e_i\mid v\sim N(0,\,v/252)$
 - Risk-neutral pricing model:
-  $S_T=S_0\exp\big[(r-v/2)T+\sqrt{vT}\,Z\big]$.
-- Illustrative contract: $S_0=K=100$, $r=0.02$, $T=0.5$.
+  $S_T=S_0\exp\big[(r-v/2)T+\sqrt{vT}\,Z\big]$
+- Illustrative contract: $S_0=K=100$, $r=0.02$, $T=0.5$
 
 Assumption: the variance learned from history is the variance used in pricing.
 
@@ -265,10 +264,10 @@ plt.show()
 
 ## Two ways to the same expectation
 
-- **Vanilla MC:** draw $v^{(m)}$, draw $Z^{(m)}$, average discounted payoffs.
-- **Conditional:** draw $v^{(m)}$, average the Black–Scholes value $C(v^{(m)})$.
+- **Vanilla MC:** draw $v^{(m)}$, draw $Z^{(m)}$, average discounted payoffs
+- **Conditional:** draw $v^{(m)}$, average the Black–Scholes value $C(v^{(m)})$
 - **Plug-in:** $C(E[v\mid e])$, a different question, since
-  $C(E[v])\neq E[C(v)]$ for nonlinear $C$.
+  $C(E[v])\neq E[C(v)]$ for nonlinear $C$
 
 ```{python}
 #| output: asis
@@ -332,20 +331,20 @@ print(f"95% posterior interval for the conditional price: [{lo:.2f}, {hi:.2f}]."
 2. Quadruple the draws: what happens to the MCSE? To the credible interval?
 3. Why can the normalising constant be unknown in self-normalised importance sampling?
 4. Why can't more draws repair a proposal that is zero where the target matters?
-5. Distinguish the interval across conditional prices from the MCSE of their average.
+5. Distinguish the interval across conditional prices from the MCSE of their average
 
 ## Exercise session
 
 **Vanilla Monte Carlo option pricing**
 
-- Draw variance, then terminal price; average discounted payoffs.
-- Replace payoffs by conditional Black–Scholes values; compare MCSEs.
-- Report the posterior interval of conditional prices separately from the MCSE.
+- Draw variance, then terminal price; average discounted payoffs
+- Replace payoffs by conditional Black–Scholes values; compare MCSEs
+- Report the posterior interval of conditional prices separately from the MCSE
 
 ## Next: Gibbs sampling
 
-- Here we could draw directly from the posterior.
-- Often the joint posterior is hard, but each **conditional** is easy.
-- **Lecture 4:** Gibbs sampling, and what dependent draws mean for accuracy.
+- Here we could draw directly from the posterior
+- Often the joint posterior is hard, but each **conditional** is easy
+- **Lecture 4:** Gibbs sampling, and what dependent draws mean for accuracy
 
 **Reading:** Robert and Casella (2004); Koop (2003), posterior simulation.

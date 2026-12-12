@@ -1,11 +1,8 @@
 title: "Applied Bayesian Econometrics"
 author:
-  - name: Prof. Dr. Roxana Halbleib
-    affiliations: University of Freiburg
   - name: Dr. Christoph Frey
     affiliations: University of Freiburg
-date: today
-date-format: "[Spring] YYYY"
+date: "Winter term 2026/27"
 format:
   revealjs:
     theme: ../theme/freiburg_clean.scss
