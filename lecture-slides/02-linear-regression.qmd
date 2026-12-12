@@ -1,0 +1,396 @@
+---
+title: "The linear regression model"
+subtitle: "Lecture 2 · Conjugate Bayesian regression"
+date: ""
+jupyter: python3
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: false
+format:
+  revealjs:
+    slide-level: 2
+    transition: none
+    toc: false
+---
+
+```{python}
+#| label: setup-regression
+#| include: false
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+
+plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 13,
+                     "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.grid": False})
+BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
+
+def md_table(df, digits=3):
+    """Return a pandas DataFrame as a Markdown table for slides."""
+    fmt = lambda v: f"{v:,.{digits}f}" if isinstance(v, (float, np.floating)) else str(v)
+    lines = ["| " + " | ".join([""] + [str(c) for c in df.columns]) + " |",
+             "|:--|" + "--:|" * len(df.columns)]
+    lines += ["| " + " | ".join([str(i)] + [fmt(v) for v in row]) + " |"
+              for i, row in zip(df.index, df.to_numpy())]
+    return "\n".join(lines)
+```
+
+## What you should take away
+
+::: {.callout-tip icon=false}
+- Bayesian regression learns about the coefficients **and** the unexplained variation.
+- Under a Normal–Inverse-Gamma prior, prior and sample information **add**.
+- Unknown noise variance turns the coefficient posterior into a **Student-$t$**.
+- A prediction includes coefficient uncertainty **and** new observation noise.
+:::
+
+## The central question
+
+$$y_i=\beta_0+\beta_1x_i+\varepsilon_i$$
+
+- Least squares picks **one** line.
+- Bayesian regression gives a **distribution** over lines and noise variances:
+  $p(\beta,\sigma^2\mid y,X)$.
+
+**What do the observations tell us about the relationship, and how uncertain is it?**
+
+We condition on $X$ throughout.
+
+## Warm-up: learn one mean
+
+Four measurements $1,2,2,3$, so $\bar y=2$:
+
+$$Y_i\mid\mu\sim N(\mu,\sigma^2),\quad \sigma^2=4\ \text{known},\qquad
+\mu\sim N(m_0,v_0),\quad m_0=0,\ v_0=4.$$
+
+The likelihood is Normal in $\mu$, because
+
+$$\sum_i(y_i-\mu)^2=\sum_i(y_i-\bar y)^2+n(\mu-\bar y)^2.$$
+
+It is centred at $\bar y$ with variance $\sigma^2/n=1$.
+
+## Precision tells us how to combine information
+
+$$\frac1{v_1}=\frac1{v_0}+\frac n{\sigma^2},\qquad
+m_1=v_1\left(\frac{m_0}{v_0}+\frac{n\bar y}{\sigma^2}\right).$$
+
+| Source | Precision |
+|:--|--:|
+| Prior | $1/4$ |
+| Sample | $4/4=1$ |
+| Posterior | $1.25$ |
+
+$v_1=0.8$, $m_1=1.6$: weight 0.2 on the prior mean, 0.8 on the sample mean.
+
+## Prior, likelihood and posterior for a mean
+
+```{python}
+#| out-height: "430px"
+mean_grid = np.linspace(-5, 7, 600)
+fig, ax = plt.subplots()
+ax.plot(mean_grid, stats.norm.pdf(mean_grid, 0, 2), color=GREY,
+        linestyle=":", lw=2, label="Prior")
+ax.plot(mean_grid, stats.norm.pdf(mean_grid, 2, 1), color=BROWN,
+        linestyle="--", lw=2, label="Scaled likelihood")
+ax.plot(mean_grid, stats.norm.pdf(mean_grid, 1.6, np.sqrt(0.8)), color=BLUE,
+        lw=2.5, label="Posterior")
+ax.set(xlabel="Unknown mean", ylabel="Density / scaled likelihood")
+ax.grid(axis="y", alpha=0.3)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=3, frameon=False)
+plt.tight_layout()
+plt.show()
+```
+
+**What happens if the observation variance were larger?**
+
+## The regression likelihood
+
+$$y=X\beta+\varepsilon,\qquad y\mid\beta,\sigma^2,X\sim N_n(X\beta,\sigma^2I_n)$$
+
+$$p(y\mid\beta,\sigma^2,X)=(2\pi\sigma^2)^{-n/2}
+\exp\left[-\frac{(y-X\beta)^\top(y-X\beta)}{2\sigma^2}\right].$$
+
+- Smaller squared residuals give higher likelihood.
+- The factor $(\sigma^2)^{-n/2}$ matters once $\sigma^2$ is unknown.
+- $\sigma^2I_n$ (independent errors, common variance) is an **assumption**.
+
+## A prior for both unknowns
+
+**Normal–Inverse-Gamma (NIG):**
+
+$$\beta\mid\sigma^2\sim N_k(b_0,\sigma^2B_0),\qquad \sigma^2\sim IG(a_0,d_0),$$
+
+$$p(\sigma^2)\propto(\sigma^2)^{-(a_0+1)}\exp(-d_0/\sigma^2),\qquad
+E[\sigma^2]=\frac{d_0}{a_0-1}.$$
+
+- $b_0$: prior centre; $B_0$: coefficient covariance relative to $\sigma^2$.
+- Scaling by $\sigma^2$ makes $\beta$ and $\sigma^2$ **dependent** a priori.
+- That restriction is what makes the closed form possible.
+
+## Multiply and collect the quadratic terms
+
+$$p(\beta,\sigma^2\mid y,X)\propto
+(\sigma^2)^{-[a_0+(n+k)/2+1]}
+\exp\left[-\frac{2d_0+R(\beta)}{2\sigma^2}\right]$$
+
+$$R(\beta)=\underbrace{(y-X\beta)^\top(y-X\beta)}_{\text{misfit to data}}
++\underbrace{(\beta-b_0)^\top P_0(\beta-b_0)}_{\text{departure from prior}},
+\qquad P_0=B_0^{-1}.$$
+
+## Complete the square
+
+$$P_1=P_0+X^\top X,\qquad B_1=P_1^{-1},\qquad
+b_1=P_1^{-1}(P_0b_0+X^\top y)$$
+
+$$R(\beta)=(\beta-b_1)^\top P_1(\beta-b_1)+Q,\qquad
+Q=y^\top y+b_0^\top P_0b_0-b_1^\top P_1b_1.$$
+
+The same expression, rewritten around its new centre: no approximation.
+
+## The conjugate update
+
+::: {.callout-note icon=false}
+$$\begin{aligned}
+B_1&=(B_0^{-1}+X^\top X)^{-1}, & b_1&=B_1(B_0^{-1}b_0+X^\top y),\\
+a_1&=a_0+n/2, & d_1&=d_0+Q/2.
+\end{aligned}$$
+
+$$\beta\mid\sigma^2,y,X\sim N_k(b_1,\sigma^2B_1),\qquad
+\sigma^2\mid y,X\sim IG(a_1,d_1).$$
+:::
+
+The joint posterior is conditional Normal × marginal Inverse-Gamma.
+
+## Read the update
+
+With $\hat\beta=(X^\top X)^{-1}X^\top y$:
+
+$$b_1=(P_0+X^\top X)^{-1}(P_0b_0+X^\top X\hat\beta).$$
+
+A precision-weighted compromise between prior centre and OLS.
+
+$$Q=\underbrace{\|y-Xb_1\|^2}_{\text{residual misfit}}
++\underbrace{(b_1-b_0)^\top P_0(b_1-b_0)}_{\text{prior conflict}}.$$
+
+A prior that conflicts with the data **raises** the variance scale.
+
+## A matrix update by hand
+
+$$X=\begin{pmatrix}1&-1\\1&0\\1&1\end{pmatrix},\
+y=\begin{pmatrix}-1\\2\\3\end{pmatrix},\
+b_0=\begin{pmatrix}0\\1\end{pmatrix},\ B_0=I_2,\ a_0=3,\ d_0=2.$$
+
+$$X^\top X=\begin{pmatrix}3&0\\0&2\end{pmatrix},\
+P_1=\begin{pmatrix}4&0\\0&3\end{pmatrix},\
+b_1=\begin{pmatrix}1\\5/3\end{pmatrix}.$$
+
+OLS gives intercept $4/3$ and slope $2$; both posterior values move toward them.
+
+$$Q=\tfrac{11}{9}+\tfrac{13}{9}=\tfrac83,\qquad a_1=\tfrac92,\qquad d_1=\tfrac{10}3.$$
+
+## Why the coefficient marginal is Student-$t$
+
+Average the conditional Normal over the variance posterior:
+
+$$p(\beta\mid y,X)=\int_0^\infty p(\beta\mid\sigma^2,y,X)\,p(\sigma^2\mid y,X)\,d\sigma^2$$
+
+$$\beta_j\mid y,X\sim t_{2a_1}\left(b_{1j},\ \text{scale}=\sqrt{\tfrac{d_1}{a_1}B_{1,jj}}\right).$$
+
+A mixture of narrow and wide Normals: **heavier tails** than fixing $\sigma^2$.
+
+## Fixing the variance understates uncertainty
+
+```{python}
+#| out-height: "430px"
+hand_a, hand_d = 4.5, 10 / 3
+hand_mean, hand_B = 5 / 3, 1 / 3
+hand_t = stats.t(2 * hand_a, loc=hand_mean, scale=np.sqrt(hand_d / hand_a * hand_B))
+hand_normal = stats.norm(hand_mean, np.sqrt(hand_d / (hand_a - 1) * hand_B))
+slope_grid = np.linspace(-1, 4.5, 600)
+fig, ax = plt.subplots()
+ax.plot(slope_grid, hand_t.pdf(slope_grid), color=BLUE, lw=2,
+        label="Variance integrated out")
+ax.plot(slope_grid, hand_normal.pdf(slope_grid), color=BROWN, linestyle="--",
+        label="Variance fixed at its mean")
+ax.set(xlabel="Slope coefficient (hand example)", ylabel="Density")
+ax.grid(axis="y", alpha=0.3)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
+plt.tight_layout()
+plt.show()
+```
+
+## Two kinds of uncertainty in a prediction
+
+$$y_*=x_*^\top\beta+\varepsilon_*$$
+
+$$y_*\mid y,X,x_*\sim t_{2a_1}\left(x_*^\top b_1,\
+\text{scale}=\sqrt{\tfrac{d_1}{a_1}\big(\mathbf{1}+x_*^\top B_1x_*\big)}\right).$$
+
+- $x_*^\top B_1x_*$: uncertainty about the fitted mean.
+- $\mathbf{1}$: new observation noise.
+- Neither is Monte Carlo error.
+
+## Application: the market beta of US banks
+
+$$R_t^{\mathrm{banks}}-R_{f,t}=\alpha+\beta_{\mathrm{mkt}}(R_{m,t}-R_{f,t})+\varepsilon_t$$
+
+- Kenneth French data, **January 2015 – December 2019**, 60 months.
+- $\beta_{\mathrm{mkt}}=1.2$: one point more market excess return goes with 1.2 points more
+  expected bank excess return. An exposure, not a causal effect.
+
+**Prior:** $\alpha$ centred at 0 (SD 0.01), $\beta$ centred at 1 (SD 0.5),
+$a_0=3$, $d_0=0.0032$, so $E[\sigma^2]=0.04^2$.
+
+## Posterior for alpha and beta
+
+```{python}
+#| output: asis
+DATA = next(p for p in (Path("data"), Path("../data")) if p.exists())
+factors = pd.read_parquet(DATA / "ff_factors_monthly.parquet")
+industries = pd.read_parquet(DATA / "ff_industry49_monthly.parquet")
+panel = pd.merge(factors[["mkt_rf", "rf"]], industries[["banks"]],
+                 left_index=True, right_index=True)
+panel = panel.loc["2015-01-01":"2019-12-31"].dropna()
+y = (panel["banks"] - panel["rf"]).to_numpy()
+X = np.column_stack([np.ones(len(panel)), panel["mkt_rf"].to_numpy()])
+n, k = X.shape
+b0 = np.array([0.0, 1.0])
+a0, d0 = 3.0, 0.0032
+B0 = np.diag(np.array([0.01, 0.5])**2 / (d0 / (a0 - 1)))
+P0 = np.linalg.inv(B0)
+P1 = P0 + X.T @ X
+B1 = np.linalg.solve(P1, np.eye(k))
+b1 = np.linalg.solve(P1, P0 @ b0 + X.T @ y)
+residual = y - X @ b1
+Q = residual @ residual + (b1 - b0) @ P0 @ (b1 - b0)
+a1, d1 = a0 + n / 2, d0 + Q / 2
+scale = np.sqrt(d1 / a1 * np.diag(B1))
+critical = stats.t.ppf(0.975, 2 * a1)
+summary = pd.DataFrame({
+    "Posterior mean": b1,
+    "Posterior SD": np.sqrt(d1 / (a1 - 1) * np.diag(B1)),
+    "2.5%": b1 - critical * scale,
+    "97.5%": b1 + critical * scale,
+}, index=["Monthly alpha", "Market beta"])
+beta_post = stats.t(2 * a1, loc=b1[1], scale=scale[1])
+print(md_table(summary))
+print(f"\n\n$P(\\beta_{{\\mathrm{{mkt}}}}>1\\mid y,X)={beta_post.sf(1):.3f}$")
+```
+
+Four lines of matrix algebra: no simulation needed.
+
+## Mean versus a new observation
+
+```{python}
+#| out-height: "430px"
+market_grid = np.linspace(panel["mkt_rf"].min(), panel["mkt_rf"].max(), 150)
+X_new = np.column_stack([np.ones(len(market_grid)), market_grid])
+fitted_mean = X_new @ b1
+mean_unc = np.sum((X_new @ B1) * X_new, axis=1)
+mean_scale = np.sqrt(d1 / a1 * mean_unc)
+pred_scale = np.sqrt(d1 / a1 * (1 + mean_unc))
+fig, ax = plt.subplots()
+ax.fill_between(100 * market_grid, 100 * (fitted_mean - critical * pred_scale),
+                100 * (fitted_mean + critical * pred_scale), color=BLUE,
+                alpha=0.10, label="95% predictive interval")
+ax.fill_between(100 * market_grid, 100 * (fitted_mean - critical * mean_scale),
+                100 * (fitted_mean + critical * mean_scale), color=BLUE,
+                alpha=0.30, label="95% interval for the mean")
+ax.scatter(100 * panel["mkt_rf"], 100 * y, color=GREY, s=28, alpha=0.65)
+ax.plot(100 * market_grid, 100 * fitted_mean, color=BLUE, lw=2)
+ax.set(xlabel="Market excess return (%)", ylabel="Bank excess return (%)")
+ax.grid(axis="y", alpha=0.3)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
+plt.tight_layout()
+plt.show()
+```
+
+## How much did we learn about beta?
+
+```{python}
+#| out-height: "430px"
+beta_prior = stats.t(2 * a0, loc=b0[1], scale=np.sqrt(d0 / a0 * B0[1, 1]))
+b_ols = np.linalg.lstsq(X, y, rcond=None)[0]
+limits = np.concatenate([beta_prior.ppf([0.005, 0.995]), beta_post.ppf([0.005, 0.995])])
+beta_grid = np.linspace(limits.min(), limits.max(), 600)
+fig, ax = plt.subplots()
+ax.plot(beta_grid, beta_prior.pdf(beta_grid), color=GREY, linestyle=":", lw=2,
+        label="Marginal prior")
+ax.plot(beta_grid, beta_post.pdf(beta_grid), color=BLUE, lw=2, label="Marginal posterior")
+ax.fill_between(beta_grid, 0, beta_post.pdf(beta_grid), where=beta_grid > 1,
+                color=BLUE, alpha=0.2)
+ax.axvline(1, color=BROWN, linestyle="--", label="Beta = 1")
+ax.axvline(b_ols[1], color=GREY, linestyle=":", label="OLS estimate")
+ax.set(xlabel="Market beta", ylabel="Density")
+ax.grid(axis="y", alpha=0.3)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
+plt.tight_layout()
+plt.show()
+```
+
+## How much does the prior matter?
+
+```{python}
+#| out-height: "400px"
+beta_prior_sds = [0.15, 0.5, 1.0]
+fig, ax = plt.subplots()
+for position, beta_sd in enumerate(beta_prior_sds):
+    trial_B0 = np.diag(np.array([0.01, beta_sd])**2 / (d0 / (a0 - 1)))
+    trial_P0 = np.linalg.inv(trial_B0)
+    trial_P1 = trial_P0 + X.T @ X
+    trial_B1 = np.linalg.solve(trial_P1, np.eye(k))
+    trial_b1 = np.linalg.solve(trial_P1, trial_P0 @ b0 + X.T @ y)
+    trial_res = y - X @ trial_b1
+    trial_d1 = d0 + (trial_res @ trial_res
+                     + (trial_b1 - b0) @ trial_P0 @ (trial_b1 - b0)) / 2
+    half = critical * np.sqrt(trial_d1 / a1 * trial_B1[1, 1])
+    ax.errorbar(trial_b1[1], position, xerr=half, fmt="o", color=BLUE, capsize=4)
+ax.axvline(1, color=BROWN, linestyle="--")
+ax.set(yticks=range(3), yticklabels=[f"Prior beta SD: {v}" for v in beta_prior_sds],
+       xlabel="Market beta", ylim=(-0.5, 2.5))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+A narrower interval can reflect a stronger **assumption**, not better evidence.
+
+## Connection to classical regression
+
+Under the improper reference prior $p(\beta,\sigma^2)\propto1/\sigma^2$:
+
+$$\beta_j\mid y,X\sim t_{n-k}\left(\hat\beta_j,\ \text{scale}=s\sqrt{[(X^\top X)^{-1}]_{jj}}\right),
+\qquad s^2=\frac{\|y-X\hat\beta\|^2}{n-k}.$$
+
+- Credible intervals then have the **same endpoints** as OLS $t$ confidence intervals.
+- Their interpretation still differs (Lecture 1).
+- With much data and a weak proper prior, posterior centres are close to OLS.
+
+## Check your understanding
+
+1. Why does the coefficient prior contain $\sigma^2B_0$ rather than $B_0$?
+2. Verify both expressions for $Q$ in the hand example.
+3. Why does $d_1/a_1$ enter the $t$ scale but $d_1/(a_1-1)$ the variance?
+4. What is the extra term in a predictive interval for one new bank return?
+5. Tighten the beta prior: what changes in centre and width, and why?
+
+## Exercise session
+
+**Matrix update for a CAPM beta, without simulation**
+
+- Build $X$, choose $b_0,B_0,a_0,d_0$, compute $B_1,b_1,a_1,d_1$.
+- Use the marginal Student-$t$ for $P(\beta_{\mathrm{mkt}}>1\mid y,X)$.
+- Check $Q$ both ways; halve the sample; tighten the prior.
+
+## Next: Monte Carlo integration
+
+- Some quantities of interest have no convenient formula, even with an exact posterior.
+- **Lecture 3:** approximate expectations by averaging simulated draws, and
+  reweight draws with importance sampling.
+
+**Reading:** Koop (2003), Ch. 2–3; Bauwens, Lubrano and Richard (1999), Sections 2.7 and 5.3.

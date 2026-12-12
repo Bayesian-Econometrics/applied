@@ -1,0 +1,148 @@
+---
+title: "Course overview"
+subtitle: "Lecture 0 · Organisation, structure and examination"
+date: ""
+---
+
+## About me
+
+**Dr. Christoph Frey**
+
+- Research: empirical asset pricing and quantitative finance, in particular
+  factor models, portfolio construction and volatility estimation.
+- Open source: maintainer of the `tidyfinance` packages for R and Python.
+- Visiting Researcher, Lancaster University Management School.
+- Practice: investment research and Python data infrastructure in an
+  investment firm.
+
+The course is taught together with **Prof. Dr. Roxana Halbleib**
+(Statistik und Ökonometrie).
+
+## The course at a glance
+
+| | |
+|:--|:--|
+| Credit points | 6 ECTS |
+| Contact hours | 2 SWS lecture + 2 SWS exercise session |
+| Workload | 180 h: 60 h contact, 120 h independent study |
+| Language | English |
+| Software | Python |
+| Assessment | 90-minute written exam |
+
+Materials are on the course website. **ILIAS** is used for announcements and news.
+
+## Dates, times and registration
+
+Three teaching blocks of five days:
+
+- **Block 1:** 14–18 December 2026 (Lectures 1–5)
+- **Block 2:** 18–22 January 2027 (Lectures 6–10)
+- **Block 3:** 1–5 February 2027 (Lectures 11–15)
+
+Every day: **lecture 08:15–09:45**, **exercise session 10:15–11:45**.
+Rooms change between days: see the table on the
+[course information](../course-information.qmd#dates) page.
+
+Register in HISinOne for lecture **and** exercise session. Exam registration
+is separate and mandatory.
+
+## What you will learn
+
+After this course you can
+
+- explain the foundations of Bayesian inference and subjective probability,
+- implement standard Bayesian algorithms in your own Python code,
+- analyse high-dimensional datasets with modern Bayesian techniques,
+- apply Bayesian methods to empirical problems in economics and finance,
+- evaluate empirical findings critically while accounting for uncertainty.
+
+**Prerequisites:** mathematics, statistics, probability theory and regression
+analysis. Python is essential for the exercise sessions.
+
+## Course structure: three blocks
+
+:::: {.columns}
+
+::: {.column width="33%"}
+**Foundations and computation**
+
+1. The Bayesian paradigm
+2. Linear regression
+3. Monte Carlo and importance sampling
+4. Gibbs sampling
+5. Metropolis-Hastings and NUTS
+:::
+
+::: {.column width="33%"}
+**Macroeconometrics and forecasting**
+
+6. Minnesota priors
+7. BVARs and identification
+8. State space and TVP models
+9. Prediction and model averaging
+:::
+
+::: {.column width="33%"}
+**Finance, causality and machine learning**
+
+10. Causal inference
+11. Variable selection
+12. Stochastic volatility
+13. Portfolio choice
+14. Bayesian machine learning
+:::
+
+::::
+
+Lecture 15: review and questions.
+
+## How a teaching day works
+
+- **Lecture, 08:15–09:45:** the chapter on the website is the main material;
+  the slides follow it.
+- **Exercise session, 10:15–11:45:** derive the update, implement it in Python,
+  interpret the result.
+- Each exercise has a reference implementation. Try it yourself first.
+- Optional "going further" tasks for those who want more.
+
+The full plan, with readings and exercises, is on the
+[course information](../course-information.qmd#weekly-plan) page.
+
+## Reading
+
+Koop's *Bayesian Econometrics* (2003) is the starting point. Each chapter has
+its own reading guide.
+
+- Chan et al., *Bayesian Econometric Methods*, 2019
+- Gelman et al., *Bayesian Data Analysis*, 2013
+- Geweke, *Contemporary Bayesian Econometrics and Statistics*, 2005
+- Koop, *Bayesian Econometrics*, 2003
+- Lambert, *A Student's Guide to Bayesian Statistics*, 2018
+
+You do not need to read every book.
+
+## Examination
+
+- **Written exam, 90 minutes.** The grade is 100% the exam.
+- Permitted aids:
+    - a non-programmable calculator,
+    - a German–English dictionary in book form,
+    - one A4 page, one side, handwritten cheat sheet.
+- The exam tests theory and reasoning about Bayesian methods, not running
+  code under time pressure.
+
+The binding rules are in your programme's examination regulations. Exam
+announcements are posted on ILIAS.
+
+## How to prepare
+
+- Work through every exercise yourself during the term, rather than reading
+  the reference solutions.
+- Use the cheat sheet as a revision tool: condensing the course onto one page
+  is itself good preparation.
+- Ask questions early, in the sessions or via ILIAS.
+
+## Next: Lecture 1
+
+**The Bayesian paradigm**: from a positive test result to posterior
+distributions and predictions.

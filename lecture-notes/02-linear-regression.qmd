@@ -12,7 +12,7 @@ format:
         </style>
 ---
 
-**Chapter text** · [Exercise session](../exercise-sessions/02-linear-regression.qmd)
+**Chapter text** · [Presentation slides](../lecture-slides/02-linear-regression.qmd) · [Exercise session](../exercise-sessions/02-linear-regression.qmd)
 
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}

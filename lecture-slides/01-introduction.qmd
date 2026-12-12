@@ -75,6 +75,34 @@ $P(\text{hypothesis}\mid\text{data})$. **Bayes' theorem connects them, and it ne
 Chivers (2024), *Everything Is Predictable*, Introduction.
 :::
 
+## Three tasks, one set of rules
+
+| Task | Bayesian answer | Lecture |
+|:--|:--|:--|
+| Estimate parameters | posterior $p(\theta\mid y)$ | 1 |
+| Predict | predictive density $p(y^*\mid y)$ | 1, 9 |
+| Compare models | posterior model probability $p(M_i\mid y)$ | 9 |
+
+All three follow from the rules of probability, conditioning on the observed data.
+
+::: {.aside}
+After Koop, SGPE lecture notes ECNM11060.
+:::
+
+## Three differences from classical econometrics
+
+| | Classical | Bayesian |
+|:--|:--|:--|
+| Parameters | fixed unknown constants | uncertainty described by a distribution |
+| A procedure is justified by | behaviour in repeated samples | conditioning on the observed sample |
+| Probability means | long-run frequency | also degree of belief, hence a prior |
+
+A distribution for $\theta$ does not mean nature draws $\theta$ at random.
+
+::: {.aside}
+After Bauwens, lecture slides, CORE (2013).
+:::
+
 ## Seven heads in ten tosses
 
 **H H T H H T H T H H**

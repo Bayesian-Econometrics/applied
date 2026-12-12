@@ -1,0 +1,356 @@
+---
+title: "Gibbs sampling"
+subtitle: "Lecture 4 · Joint draws from conditional distributions"
+date: ""
+jupyter: python3
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: false
+format:
+  revealjs:
+    slide-level: 2
+    transition: none
+    toc: false
+---
+
+```{python}
+#| label: setup-gibbs
+#| include: false
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+
+SEED = 2026
+rng = np.random.default_rng(SEED)
+plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 13,
+                     "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.grid": False})
+BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
+DATA = next(p for p in (Path("data"), Path("../data")) if p.exists())
+
+def md_table(df, digits=3):
+    """Return a pandas DataFrame as a Markdown table for slides."""
+    fmt = lambda v: f"{v:,.{digits}f}" if isinstance(v, (float, np.floating)) else str(v)
+    lines = ["| " + " | ".join([""] + [str(c) for c in df.columns]) + " |",
+             "|:--|" + "--:|" * len(df.columns)]
+    lines += ["| " + " | ".join([str(i)] + [fmt(v) for v in row]) + " |"
+              for i, row in zip(df.index, df.to_numpy())]
+    return "\n".join(lines)
+```
+
+## What you should take away
+
+::: {.callout-tip icon=false}
+- Gibbs sampling obtains **joint** posterior draws from **full conditional** distributions.
+- Each update uses the **latest** values of the other parameters.
+- Having the right target does not mean a short run has **converged**.
+- More iterations reduce simulation error; more **data** change the posterior.
+:::
+
+## Why a new tool?
+
+- Lecture 2: the prior $\beta\mid\sigma^2\sim N(b_0,\sigma^2B_0)$ gave a closed-form joint posterior.
+- Now: $\beta\sim N(b_0,V_0)$ **independently** of $\sigma^2$. A natural choice, but no closed form.
+
+| | What is easy? |
+|:--|:--|
+| Joint conjugacy | drawing from $p(\beta,\sigma^2\mid y)$ directly |
+| Conditional conjugacy | drawing from $p(\beta\mid\sigma^2,y)$ and $p(\sigma^2\mid\beta,y)$ |
+
+**Can we draw from the joint posterior if each conditional is easy?**
+
+## A Normal mean with unknown variance
+
+Data $y=(1,2,2,3)$, independent priors $\mu\sim N(0,4)$, $v\sim IG(3,2)$.
+
+- If $v$ were known, update $\mu$ as in Lecture 2.
+- If $\mu$ were known, squared deviations tell us about $v$.
+
+**Gibbs alternates the two questions, drawing, not plugging in point estimates.**
+
+## One sweep, with numbers
+
+Fix $v=4$. Precisions add:
+
+$$V_\mu=\left(\tfrac14+\tfrac44\right)^{-1}=0.8,\qquad b_\mu=0.8\left(0+\tfrac84\right)=1.6
+\quad\Rightarrow\quad \mu\sim N(1.6,\ 0.8).$$
+
+Suppose the draw is $\mu=1.5$: residual sum of squares $=3$, so
+
+$$v\mid\mu=1.5,y\sim IG\left(3+\tfrac42,\ 2+\tfrac32\right)=IG(5,\ 3.5).$$
+
+Draw $v$ from it (do **not** set it to the mean 0.875), then update $\mu$ again.
+
+## Different variances, different conditionals
+
+```{python}
+#| out-height: "420px"
+mean_grid = np.linspace(-4, 5, 500)
+fig, ax = plt.subplots()
+ax.plot(mean_grid, stats.norm.pdf(mean_grid, 0, 2), color=GREY, linestyle="--")
+ax.text(-3.2, stats.norm.pdf(-3.2, 0, 2) + 0.03, "prior", color=GREY)
+for v, color in zip([1., 4., 9.], [BLUE, BROWN, "#879580"]):
+    cv = 1 / (1 / 4 + 4 / v)
+    cm = cv * 8 / v
+    ax.plot(mean_grid, stats.norm.pdf(mean_grid, cm, np.sqrt(cv)), color=color)
+    ax.text(cm + 0.15, stats.norm.pdf(cm, cm, np.sqrt(cv)), f"v = {v:g}", color=color)
+ax.axvline(2, color=GREY, lw=1, linestyle=":")
+ax.set(xlabel="Unknown mean", ylabel="Density")
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+These are **full conditionals**, not competing posteriors.
+
+## Conditional moves, joint uncertainty
+
+$$p(\mu\mid y)=\int p(\mu\mid v,y)\,p(v\mid y)\,dv$$
+
+- A conditional at a convenient $v$ would **discard** uncertainty about $v$.
+- Gibbs delivers pairs $(\mu^{(s)},v^{(s)})$. Ignoring the $v$ column gives draws from $p(\mu\mid y)$.
+
+## The path of a Gibbs sampler
+
+```{python}
+#| out-height: "430px"
+rho = 0.8
+point = np.array([-2.5, 2.5])
+path = [point.copy()]
+for _ in range(20):
+    point[0] = rng.normal(rho * point[1], np.sqrt(1 - rho**2))
+    path.append(point.copy())
+    point[1] = rng.normal(rho * point[0], np.sqrt(1 - rho**2))
+    path.append(point.copy())
+path = np.array(path)
+grid = np.linspace(-3.5, 3.5, 120)
+xx, zz = np.meshgrid(grid, grid)
+density = stats.multivariate_normal.pdf(np.dstack([xx, zz]), cov=[[1, rho], [rho, 1]])
+fig, ax = plt.subplots(figsize=(7, 5.4))
+ax.contour(xx, zz, density, colors=GREY, alpha=0.5)
+ax.plot(path[:, 0], path[:, 1], color=BLUE, marker=".", lw=1)
+ax.set(xlabel="First coordinate", ylabel="Second coordinate")
+plt.tight_layout()
+plt.show()
+```
+
+Bivariate Normal, $\rho=0.8$: horizontal, then vertical moves from a distant start.
+
+## Regression with an independent prior
+
+$$y=X\beta+\varepsilon,\quad \varepsilon\sim N(0,\sigma^2I),\qquad
+\beta\sim N(b_0,V_0),\quad \sigma^2\sim IG(a_0,d_0).$$
+
+$$p(\beta,\sigma^2\mid y,X)\propto(\sigma^2)^{-(a_0+n/2+1)}
+\exp\left[-\frac{d_0+\|y-X\beta\|^2/2}{\sigma^2}
+-\frac12(\beta-b_0)^\top V_0^{-1}(\beta-b_0)\right].$$
+
+$V_0$ is now an actual prior covariance, in coefficient units.
+
+## The two full conditionals
+
+Hold $\sigma^2$ fixed and complete the square in $\beta$:
+
+$$V=\left(V_0^{-1}+\frac{X^\top X}{\sigma^2}\right)^{-1},\quad
+b=V\left(V_0^{-1}b_0+\frac{X^\top y}{\sigma^2}\right),\quad
+\beta\mid\sigma^2,y\sim N(b,V).$$
+
+Hold $\beta$ fixed and recognise the kernel in $\sigma^2$:
+
+$$\sigma^2\mid\beta,y\sim IG\left(a_0+\frac n2,\ d_0+\frac12\|y-X\beta\|^2\right).$$
+
+Both $b$ and $V$ change with every new variance draw.
+
+## The sampler
+
+1. Choose a positive starting variance $\sigma^{2(0)}$.
+2. Compute $b,V$ from $\sigma^{2(s-1)}$; draw $\beta^{(s)}\sim N(b,V)$.
+3. Compute residuals at **$\beta^{(s)}$**; draw $\sigma^{2(s)}$ from its Inverse-Gamma.
+4. Store the pair and repeat.
+
+- Every draw is accepted, but successive draws are **dependent**.
+- Run several chains from dispersed starts; discard a warm-up.
+
+## Why it targets the posterior
+
+If $(\beta_{\rm old},v)$ already follows the posterior, a conditional update keeps it there:
+
+$$\int p(\beta_{\rm new}\mid v,y)\,p(\beta_{\rm old},v\mid y)\,d\beta_{\rm old}
+=p(\beta_{\rm new},v\mid y).$$
+
+- Each update leaves the posterior **invariant**.
+- Reaching it from an arbitrary start needs extra conditions (ergodicity).
+- Invariance does not prove that a **finite** run is representative.
+
+## Dependent draws carry less information
+
+$$\operatorname{Var}(\bar g)\approx\frac{\operatorname{Var}_p(g)}{M}
+\left(1+2\sum_{\ell\ge1}\rho_g(\ell)\right)$$
+
+```{python}
+#| out-height: "330px"
+lags = np.arange(21)
+fig, ax = plt.subplots(figsize=(9, 4))
+for corr, color in zip([0.2, 0.8, 0.95], [BLUE, BROWN, GREY]):
+    acf = corr ** (2 * lags)
+    ax.plot(lags, acf, marker=".", color=color)
+    ax.text(20.3, acf[-1], f"rho = {corr}", color=color, va="center")
+ax.set(xlabel="Lag in complete sweeps", ylabel="Autocorrelation", ylim=(0, 1.05))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+At $\rho=0.8$: 10,000 sweeps carry about the information of 2,195 independent draws.
+
+## Application: banks on three factors
+
+$$R^{\rm banks}_t-R_{f,t}=\alpha+\beta_{\rm mkt}\,\text{MKT}_t+\beta_{\rm smb}\,\text{SMB}_t+\beta_{\rm hml}\,\text{HML}_t+\varepsilon_t$$
+
+- Kenneth French data, 2015–2019.
+- Prior: market beta centred at 1, other loadings at 0 (SD 0.5); alpha SD 1% per month.
+- $\sigma^2\sim IG(3,\ 0.0032)$.
+- Two chains of 5,000 sweeps, starting at residual SDs of 2% and 10%.
+
+```{python}
+ff = pd.read_parquet(DATA / "ff_factors_monthly.parquet")
+industry = pd.read_parquet(DATA / "ff_industry49_monthly.parquet")
+panel = pd.merge(ff, industry[["banks"]], left_index=True, right_index=True)
+panel = panel.loc["2015":"2019"].dropna()
+y = (panel["banks"] - panel["rf"]).to_numpy()
+X = np.column_stack([np.ones(len(panel)), panel[["mkt_rf", "smb", "hml"]].to_numpy()])
+b0 = np.array([0., 1., 0., 0.])
+V0 = np.diag(np.array([0.01, 0.5, 0.5, 0.5])**2)
+P0 = np.linalg.inv(V0)
+a0, d0 = 3., 0.0032
+N_ITER, BURN = 5000, 1000
+chains = []
+for start in [0.0004, 0.01]:
+    variance = start
+    draws = np.empty((N_ITER, 5))
+    for it in range(N_ITER):
+        V = np.linalg.solve(P0 + X.T @ X / variance, np.eye(4))
+        b = V @ (P0 @ b0 + X.T @ y / variance)
+        beta = rng.multivariate_normal(b, V)
+        resid = y - X @ beta
+        variance = 1 / rng.gamma(a0 + len(y) / 2, 1 / (d0 + resid @ resid / 2))
+        draws[it] = np.r_[beta, variance]
+    chains.append(draws)
+kept = np.concatenate([c[BURN:] for c in chains])
+```
+
+## Do the chains agree?
+
+```{python}
+#| out-height: "430px"
+fig, ax = plt.subplots()
+for chain, color, label in zip(chains, [BLUE, BROWN], ["chain 1", "chain 2"]):
+    ax.plot(chain[:, 1], color=color, alpha=0.6, lw=0.5)
+    ax.text(N_ITER, chain[-1, 1], " " + label, color=color, va="center")
+ax.axvline(BURN, color=GREY, linestyle="--")
+ax.text(BURN, ax.get_ylim()[1], " end of warm-up", color=GREY, va="top")
+ax.set(xlabel="Iteration", ylabel="Market beta")
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+Visual agreement is a useful check, not a proof of convergence.
+
+## What did we learn about the exposures?
+
+```{python}
+#| output: asis
+names = ["Alpha (% per month)", "Market beta", "Size loading", "Value loading"]
+mult = np.array([100, 1, 1, 1])
+summary = pd.DataFrame({
+    "Prior mean": mult * b0,
+    "Posterior mean": mult * kept[:, :4].mean(axis=0),
+    "2.5%": mult * np.quantile(kept[:, :4], 0.025, axis=0),
+    "97.5%": mult * np.quantile(kept[:, :4], 0.975, axis=0),
+}, index=names)
+print(md_table(summary))
+```
+
+```{python}
+#| output: asis
+print(f"$$P(\\beta_{{\\rm mkt}}>1\\mid y)\\approx\\frac1M\\sum_s\\mathbf 1\\{{\\beta_{{\\rm mkt}}^{{(s)}}>1\\}}={np.mean(kept[:, 1] > 1):.3f}$$")
+```
+
+No separate test needed.
+
+## How accurate is the simulation?
+
+```{python}
+#| output: asis
+chain_mcse = []
+for chain in chains:
+    values = chain[BURN:, 1]
+    batch_means = values.reshape(40, -1).mean(axis=1)
+    chain_mcse.append(batch_means.std(ddof=1) / np.sqrt(40))
+pooled_mcse = np.sqrt(np.sum(np.square(chain_mcse))) / len(chains)
+print(md_table(pd.DataFrame({"Market beta": [kept[:, 1].std(), pooled_mcse]},
+                            index=["Posterior SD", "MCSE of the posterior mean"]), digits=4))
+```
+
+- **Posterior SD:** economic uncertainty about the coefficient.
+- **MCSE:** numerical uncertainty about the computed mean; it shrinks with more iterations.
+- A smooth histogram can hide a sticky chain: always look at traces and autocorrelation.
+
+## From draws to predictive returns
+
+For each retained row $s$ and a chosen factor scenario $x_*$:
+
+$$m_*^{(s)}=x_*^\top\beta^{(s)},\qquad
+y_*^{(s)}=m_*^{(s)}+\sqrt{\sigma^{2(s)}}\,z^{(s)}.$$
+
+```{python}
+#| out-height: "340px"
+scen = np.linspace(-0.08, 0.08, 81)
+X_future = np.column_stack([np.ones(81), scen, np.zeros((81, 2))])
+cond_means = kept[:, :4] @ X_future.T
+future = cond_means + np.sqrt(kept[:, 4, None]) * rng.normal(size=cond_means.shape)
+m_lo, m_hi = np.quantile(cond_means, [0.025, 0.975], axis=0)
+p_lo, p_hi = np.quantile(future, [0.025, 0.975], axis=0)
+fig, ax = plt.subplots(figsize=(9, 4))
+ax.fill_between(100 * scen, 100 * p_lo, 100 * p_hi, color=GREY, alpha=0.18,
+                label="95% predictive interval")
+ax.fill_between(100 * scen, 100 * m_lo, 100 * m_hi, color=BLUE, alpha=0.4,
+                label="95% interval for conditional mean")
+ax.plot(100 * scen, 100 * cond_means.mean(axis=0), color=BLUE)
+ax.set(xlabel="Market excess return scenario (%)", ylabel="Bank excess return (%)")
+ax.legend(loc="upper left", frameon=False)
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+Keep coefficients and variance from the **same row**.
+
+## Check your understanding
+
+1. Which prior makes the coefficient covariance depend on the current variance draw?
+2. Why is plugging in conditional means instead of draws not Gibbs sampling?
+3. What does a second chain from a different start tell you?
+4. Distinguish a longer chain from a longer economic sample.
+
+## Exercise session
+
+**The workhorse: a Gibbs sampler for multiple regression**
+
+- First the scaled NIG prior, so the exact Lecture 2 answer is a benchmark.
+- Then the independent prior from today: derive the changed updates first.
+- Trace plots from different starts; posterior uncertainty versus simulation error.
+
+## Next: Metropolis-Hastings and NUTS
+
+- Gibbs needs conditionals we can sample from.
+- **Lecture 5:** propose a move, then accept or reject it, for any posterior we can evaluate.
+
+**Reading:** Koop (2003), independent Normal-Gamma prior and Gibbs sampling;
+Robert and Casella (2004), Markov chain simulation.

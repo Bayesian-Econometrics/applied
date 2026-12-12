@@ -63,8 +63,37 @@ frequency; it is a degree of belief.
 The puzzles share one structure. The evidence tells us how probable it is under
 each hypothesis, $P(\text{data}\mid\text{hypothesis})$. We want the reverse,
 $P(\text{hypothesis}\mid\text{data})$. Bayes' theorem connects the two, and it
-needs a starting point: the prior. We define conditional probability properly
-below and then build the machinery with a single coin.
+needs a starting point: the prior.
+
+## What Bayesian econometrics does
+
+Econometricians do three things: they estimate the parameters of a model,
+compare models, and predict. Bayesian econometrics does all three with the same
+rules of probability, by conditioning on what has been observed:
+
+- **Estimation** uses the posterior $p(\theta\mid y)$: this lecture.
+- **Prediction** uses the predictive density $p(y^*\mid y)$ for a new
+  observation $y^*$: this lecture and Lecture 9.
+- **Model comparison** uses the posterior probability of each model,
+  $p(M_i\mid y)$: Lecture 9.
+
+This differs from classical (frequentist) econometrics in three ways:
+
+1. **Parameters.** Classical methods treat a parameter as a fixed unknown
+   constant. Bayesian methods describe what we know about it with a
+   probability distribution. This does not mean that nature draws $\theta$ at
+   random; the distribution expresses our uncertainty about a fixed value.
+2. **What justifies a procedure.** Classical methods are judged by their
+   behaviour across hypothetical repeated samples: unbiasedness, consistency,
+   coverage. Bayesian inference conditions on the one sample actually observed.
+3. **Probability.** Classical methods read probability as a long-run
+   frequency. Bayesian methods also read it as a degree of belief, which is
+   why a prior is needed.
+
+The three tasks follow Koop's SGPE lecture notes on Bayesian econometrics
+(ECNM11060); the three differences follow Bauwens' lecture slides (CORE,
+2013). We define conditional probability properly below and then build the
+machinery with a single coin.
 
 ## Seven heads in ten tosses: is heads more likely than tails? {#sec-motivation}
 

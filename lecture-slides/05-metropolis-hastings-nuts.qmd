@@ -1,0 +1,386 @@
+---
+title: "Metropolis–Hastings and NUTS sampling"
+subtitle: "Lecture 5 · Sampling when no conditional is standard"
+date: ""
+jupyter: python3
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: false
+format:
+  revealjs:
+    slide-level: 2
+    transition: none
+    toc: false
+---
+
+```{python}
+#| label: setup-mh
+#| include: false
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+from scipy.special import expit
+
+SEED = 2026
+rng = np.random.default_rng(SEED)
+plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 13,
+                     "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.grid": False})
+BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
+DATA = next(p for p in (Path("data"), Path("../data")) if p.exists())
+
+def md_table(df, digits=3):
+    """Return a pandas DataFrame as a Markdown table for slides."""
+    fmt = lambda v: f"{v:,.{digits}f}" if isinstance(v, (float, np.floating)) else str(v)
+    lines = ["| " + " | ".join([""] + [str(c) for c in df.columns]) + " |",
+             "|:--|" + "--:|" * len(df.columns)]
+    lines += ["| " + " | ".join([str(i)] + [fmt(v) for v in row]) + " |"
+              for i, row in zip(df.index, df.to_numpy())]
+    return "\n".join(lines)
+```
+
+## What you should take away
+
+::: {.callout-tip icon=false}
+- Metropolis–Hastings **proposes** a move and **corrects** with an acceptance probability.
+- **Rejected proposals stay in the chain.**
+- Hamiltonian Monte Carlo uses **gradients** for long, coordinated moves; NUTS sets their length.
+- Compare samplers by **information per second**, not acceptance rates.
+:::
+
+## The central question
+
+- A binary outcome (default, negative return) needs a probability in $(0,1)$.
+- A logistic link does that, but the posterior is **no longer a standard distribution**.
+
+**How do we draw from a posterior we can evaluate but cannot sample directly?**
+
+## A posterior we can evaluate
+
+Three defaults in twelve loans; probability $\theta$, log odds
+$\eta=\log\frac{\theta}{1-\theta}$, prior $\eta\sim N(0,2.5^2)$:
+
+$$\ell(\eta)=3\eta-12\log(1+e^\eta)-\frac{\eta^2}{2(2.5)^2}.$$
+
+```{python}
+#| out-height: "330px"
+eta_grid = np.linspace(-12, 12, 1600)
+loglik = 3 * eta_grid - 12 * np.logaddexp(0, eta_grid)
+prior_density = stats.norm.pdf(eta_grid, 0, 2.5)
+lik = np.exp(loglik - loglik.max())
+lik /= np.trapezoid(lik, eta_grid)
+post = lik * prior_density
+post /= np.trapezoid(post, eta_grid)
+fig, ax = plt.subplots(figsize=(9, 3.8))
+for curve, color, ls, label, x in [(prior_density, GREY, "--", "prior", 2.5),
+                                   (lik, BROWN, "-", "scaled likelihood", -2.4),
+                                   (post, BLUE, "-", "posterior", -0.2)]:
+    ax.plot(eta_grid, curve, color=color, linestyle=ls, lw=2)
+    ax.text(x, np.interp(x, eta_grid, curve) + 0.02, label, color=color)
+ax.set(xlabel="Log odds of default", ylabel="Density", xlim=(-6, 4))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+Not Normal, but easy to **evaluate** at any $\eta$.
+
+## Propose, compare, accept or stay
+
+From $\eta=0$ propose $\eta'=-1$:
+
+- $\ell(-1)-\ell(0)=1.479$: density ratio 4.39, **accept**.
+- The reverse move has ratio 0.228: accept only if $u<0.228$, $u\sim U(0,1)$.
+
+A rejected move stores the **current value again**: $0,-1,-1,-0.7,-0.7,\ldots$
+
+Sampling is not hill-climbing: occasional downhill moves are essential.
+
+## The proposal scale controls efficiency, not the target
+
+```{python}
+#| out-height: "420px"
+fig, ax = plt.subplots()
+for step, color, offset in [(0.08, BLUE, 4.0), (4.0, BROWN, -4.0)]:
+    state, trace = 0., []
+    for _ in range(1000):
+        prop = state + step * rng.normal()
+        if np.log(rng.random()) < min(0., -prop**2 / 2 + state**2 / 2):
+            state = prop
+        trace.append(state)
+    ax.plot(np.array(trace) + offset, color=color, lw=0.8)
+    ax.text(1005, offset, f"step {step}", color=color, va="center")
+ax.set(xlabel="Iteration", ylabel="State (chains shifted apart)", yticks=[])
+plt.tight_layout()
+plt.show()
+```
+
+Same standard Normal target: tiny steps crawl, huge steps get stuck.
+
+## Deriving the acceptance rule
+
+Balance the probability flow between two states:
+
+$$p(\theta)\,q(\theta'\mid\theta)\,\alpha(\theta,\theta')
+=p(\theta')\,q(\theta\mid\theta')\,\alpha(\theta',\theta)$$
+
+$$\alpha(\theta,\theta')=\min\left\{1,\
+\frac{\widetilde p(\theta')\,q(\theta\mid\theta')}{\widetilde p(\theta)\,q(\theta'\mid\theta)}\right\}$$
+
+- The normalising constant **cancels**.
+- A symmetric proposal cancels; an asymmetric one does **not**.
+
+## The algorithm
+
+1. Start at $\beta$, evaluate $\ell(\beta)$.
+2. Propose $\beta'=\beta+s\,z$, $z\sim N(0,I)$.
+3. Compute $\Delta=\ell(\beta')-\ell(\beta)$.
+4. Accept if $\log u<\min(0,\Delta)$, otherwise keep $\beta$.
+5. Store the current vector, repeat.
+
+**Metropolis-within-Gibbs:** use an MH step for one block whose conditional is nonstandard.
+
+## Logistic regression: posterior and gradient
+
+$$p_i=\operatorname{logit}^{-1}(x_i^\top\beta),\qquad \beta\sim N(0,\tau^2I)$$
+
+$$\ell(\beta)=\sum_i\big\{y_ix_i^\top\beta-\log(1+e^{x_i^\top\beta})\big\}-\frac{\beta^\top\beta}{2\tau^2}$$
+
+$$\nabla\ell(\beta)=X^\top(y-p)-\beta/\tau^2$$
+
+- $X^\top(y-p)$: outcomes against model probabilities.
+- A slope changes **log odds**: $\partial p_i/\partial x_{ij}=p_i(1-p_i)\beta_j$.
+
+## Hamiltonian Monte Carlo: add momentum
+
+Energy of position $\beta$ and artificial momentum $r\sim N(0,M)$:
+
+$$H(\beta,r)=-\ell(\beta)+\tfrac12r^\top M^{-1}r$$
+
+- High posterior density = low potential energy.
+- Integrating out $r$ gives back the posterior.
+
+**Leapfrog step:**
+
+$$r_{1/2}=r+\tfrac\epsilon2\nabla\ell(\beta),\quad
+\beta'=\beta+\epsilon M^{-1}r_{1/2},\quad
+r'=r_{1/2}+\tfrac\epsilon2\nabla\ell(\beta')$$
+
+Accept the endpoint with $\min\{1,\exp(H_{\rm old}-H_{\rm new})\}$: corrects integration error.
+
+## Step size matters
+
+```{python}
+#| out-height: "420px"
+angle = np.linspace(0, 2 * np.pi, 400)
+radius = np.sqrt(1.5**2 + 0.5**2)
+fig, ax = plt.subplots(figsize=(6.5, 5.4))
+ax.plot(radius * np.cos(angle), radius * np.sin(angle), color=GREY, linestyle="--")
+for step_size, steps, color in [(0.15, 40, BLUE), (0.9, 7, BROWN)]:
+    q, p = 1.5, 0.5
+    traj = [(q, p)]
+    for _ in range(steps):
+        p -= step_size * q / 2
+        q += step_size * p
+        p -= step_size * q / 2
+        traj.append((q, p))
+    traj = np.array(traj)
+    ax.plot(traj[:, 0], traj[:, 1], color=color, marker=".", lw=1)
+    ax.text(traj[-1, 0], traj[-1, 1], f"  step {step_size}", color=color)
+ax.set(xlabel="Position", ylabel="Momentum", aspect="equal")
+plt.tight_layout()
+plt.show()
+```
+
+Standard Normal target: exact dynamics would stay on the dashed energy contour.
+
+## What NUTS automates
+
+- Fixed HMC needs step size $\epsilon$ and number of steps $L$.
+- **NUTS** grows the trajectory until it starts to turn back (a "U-turn").
+- Warm-up adapts the step size and mass matrix.
+- A **divergence** means the numerical path failed; it is not a rejected hypothesis.
+
+| Method | Candidate from | Main issue |
+|:--|:--|:--|
+| Gibbs | exact full conditional | dependence between blocks |
+| Random-walk MH | random noise | proposal scale |
+| HMC | gradient-guided trajectory | step size, length |
+| NUTS | adaptive trajectory | adaptation, geometry |
+
+## Application: will next month's return be negative?
+
+$$P(y_t=1\mid\beta,r_{t-1})=\operatorname{logit}^{-1}(\beta_0+\beta_1z_{t-1}),\qquad
+y_t=\mathbf 1\{\text{market excess return}_t<0\}$$
+
+- $z_{t-1}$: last month's return, standardised on the training data.
+- Training 2010–2019, held-out evaluation 2020–2024.
+- Priors $N(0,2.5^2)$ on both coefficients.
+
+A deliberately small model to compare **samplers**, not a claim of predictability.
+
+```{python}
+ff = pd.read_parquet(DATA / "ff_factors_monthly.parquet")
+frame = ff[["mkt_rf"]].assign(lag=ff["mkt_rf"].shift(1)).dropna()
+train, test = frame.loc["2010":"2019"], frame.loc["2020":"2024"]
+center, scale = train["lag"].mean(), train["lag"].std()
+X = np.column_stack([np.ones(len(train)), (train["lag"] - center) / scale])
+y = (train["mkt_rf"] < 0).to_numpy(dtype=float)
+tau = 2.5
+
+def log_posterior(beta):
+    eta = X @ beta
+    return float(y @ eta - np.logaddexp(0, eta).sum() - beta @ beta / (2 * tau**2))
+
+def gradient(beta):
+    return X.T @ (y - expit(X @ beta)) - beta / tau**2
+
+N_ITER, BURN = 6000, 1000
+beta, logp, accepted = np.zeros(2), log_posterior(np.zeros(2)), 0
+mh_draws = np.empty((N_ITER, 2))
+t0 = perf_counter()
+for it in range(N_ITER):
+    prop = beta + 0.25 * rng.normal(size=2)
+    lp = log_posterior(prop)
+    if np.log(rng.random()) < min(0., lp - logp):
+        beta, logp, accepted = prop, lp, accepted + 1
+    mh_draws[it] = beta
+mh_seconds = perf_counter() - t0
+mh_accept = accepted / N_ITER
+
+STEP, L = 0.08, 15
+hmc_rng = np.random.default_rng(SEED + 1)
+beta, accepted = np.zeros(2), 0
+hmc_draws = np.empty((N_ITER, 2))
+t0 = perf_counter()
+for it in range(N_ITER):
+    mom = hmc_rng.normal(size=2)
+    prop, moving = beta.copy(), mom.copy()
+    moving += STEP * gradient(prop) / 2
+    for step in range(L):
+        prop += STEP * moving
+        if step < L - 1:
+            moving += STEP * gradient(prop)
+    moving += STEP * gradient(prop) / 2
+    log_ratio = log_posterior(prop) - log_posterior(beta) + (mom @ mom - moving @ moving) / 2
+    if np.log(hmc_rng.random()) < min(0., log_ratio):
+        beta, accepted = prop, accepted + 1
+    hmc_draws[it] = beta
+hmc_seconds = perf_counter() - t0
+hmc_accept = accepted / N_ITER
+mh_kept, hmc_kept = mh_draws[BURN:], hmc_draws[BURN:]
+```
+
+## Two samplers, one target
+
+```{python}
+#| out-height: "420px"
+fig, ax = plt.subplots()
+ax.plot(mh_kept[:600, 1], color=BLUE, alpha=0.8, lw=0.8)
+ax.plot(hmc_kept[:600, 1] + 1.0, color=BROWN, alpha=0.8, lw=0.8)
+ax.text(605, mh_kept[599, 1], " MH", color=BLUE, va="center")
+ax.text(605, hmc_kept[599, 1] + 1.0, " HMC (shifted up by 1)", color=BROWN, va="center")
+ax.set(xlabel="Retained iteration", ylabel="Lagged-return slope")
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+## Information per second
+
+```{python}
+#| output: asis
+rows = []
+for samples, name, secs, acc in [(mh_kept, "MH", mh_seconds, mh_accept),
+                                 (hmc_kept, "HMC", hmc_seconds, hmc_accept)]:
+    v = samples[:, 1]
+    batches = v.reshape(50, -1).mean(axis=1)
+    mcse = batches.std(ddof=1) / np.sqrt(50)
+    ess = v.var(ddof=1) / mcse**2
+    rows.append({"Sampler": name, "Acceptance": acc, "Slope mean": v.mean(),
+                 "MCSE": mcse, "Approx. ESS": ess, "Seconds": secs,
+                 "ESS per second": ess / secs})
+print(md_table(pd.DataFrame(rows).set_index("Sampler")))
+```
+
+- An acceptance rate near one can coexist with **poor mixing**.
+- One HMC iteration costs 15 gradient evaluations: compare per second.
+- Timings depend on tuning, code and hardware; there is no promised winner.
+
+## NUTS in practice
+
+```python
+import pymc as pm
+import arviz as az
+
+with pm.Model():
+    beta = pm.Normal("beta", 0, 2.5, shape=2)
+    pm.Bernoulli("outcome", logit_p=pm.math.dot(X, beta), observed=y)
+    draws = pm.sample(draws=2000, tune=1000, chains=4, target_accept=0.9)
+print(az.summary(draws, var_names=["beta"]))
+```
+
+Read $\widehat R$, bulk and tail ESS, MCSE and divergences **together**.
+NUTS changes the computation, not the model.
+
+## From coefficients to a forecast probability
+
+$$P(y_*=1\mid y,x_*)=\int\operatorname{logit}^{-1}(x_*^\top\beta)\,p(\beta\mid y)\,d\beta
+\approx\frac1M\sum_s\operatorname{logit}^{-1}(x_*^\top\beta^{(s)})$$
+
+```{python}
+#| out-height: "300px"
+grid = np.linspace(train["lag"].quantile(.02), train["lag"].quantile(.98), 100)
+X_grid = np.column_stack([np.ones(len(grid)), (grid - center) / scale])
+probs = expit(mh_kept @ X_grid.T)
+low, med, high = np.quantile(probs, [.025, .5, .975], axis=0)
+fig, ax = plt.subplots(figsize=(9, 3.6))
+ax.plot(100 * grid, med, color=BLUE)
+ax.fill_between(100 * grid, low, high, color=BLUE, alpha=.2)
+ax.set(xlabel="Previous market excess return (%)", ylabel="P(negative return)", ylim=(0, 1))
+ax.grid(axis="y", alpha=.3)
+plt.tight_layout()
+plt.show()
+X_test = np.column_stack([np.ones(len(test)), (test["lag"] - center) / scale])
+predicted = expit(mh_kept @ X_test.T).mean(axis=0)
+outcomes = (test["mkt_rf"] < 0).to_numpy()
+base = (1 + y.sum()) / (2 + len(y))
+
+```
+
+```{python}
+#| output: asis
+print(f"Held-out Brier score, 2020–2024: logistic {np.mean((outcomes - predicted)**2):.4f}, "
+      f"constant benchmark {np.mean((outcomes - base)**2):.4f} (lower is better).")
+```
+
+## Check your understanding
+
+1. Why must rejected proposals be stored?
+2. When does the proposal density cancel, and when not?
+3. How can an acceptance rate near one coexist with poor mixing?
+4. Distinguish divergences, posterior uncertainty and poor forecasts.
+
+## Exercise session
+
+**HMC versus MH on a logistic posterior**
+
+- Check the analytic gradient against finite differences.
+- Run random-walk MH and HMC on the same target.
+- Compare acceptance, posterior means, MCSE and **ESS per second**.
+
+## End of block 1
+
+**Foundations and computation:** paradigm, conjugate regression, Monte Carlo,
+Gibbs, Metropolis–Hastings and HMC.
+
+**Next block (January):** priors as tools for large models, starting with the
+Minnesota prior.
+
+**Reading:** Robert and Casella (2004); Gelman et al. (2013), Ch. 12 on HMC.

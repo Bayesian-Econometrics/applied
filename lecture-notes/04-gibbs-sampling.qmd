@@ -12,7 +12,7 @@ format:
         </style>
 ---
 
-**Chapter text** · [Exercise session](../exercise-sessions/04-gibbs-sampling.qmd)
+**Chapter text** · [Presentation slides](../lecture-slides/04-gibbs-sampling.qmd) · [Exercise session](../exercise-sessions/04-gibbs-sampling.qmd)
 
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}

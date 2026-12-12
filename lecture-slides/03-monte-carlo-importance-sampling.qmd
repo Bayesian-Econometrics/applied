@@ -1,0 +1,351 @@
+---
+title: "Monte Carlo integration and importance sampling"
+subtitle: "Lecture 3 · Computing posterior expectations"
+date: ""
+jupyter: python3
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: false
+format:
+  revealjs:
+    slide-level: 2
+    transition: none
+    toc: false
+---
+
+```{python}
+#| label: setup-monte-carlo
+#| include: false
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+
+SEED, N_DRAWS = 2026, 20000
+rng = np.random.default_rng(SEED)
+plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 13,
+                     "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.grid": False})
+BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
+beta_target = stats.beta(11, 5)
+theta_grid = np.linspace(0.001, 0.999, 600)
+
+def md_table(df, digits=3):
+    """Return a pandas DataFrame as a Markdown table for slides."""
+    fmt = lambda v: f"{v:,.{digits}f}" if isinstance(v, (float, np.floating)) else str(v)
+    lines = ["| " + " | ".join([""] + [str(c) for c in df.columns]) + " |",
+             "|:--|" + "--:|" * len(df.columns)]
+    lines += ["| " + " | ".join([str(i)] + [fmt(v) for v in row]) + " |"
+              for i, row in zip(df.index, df.to_numpy())]
+    return "\n".join(lines)
+```
+
+## What you should take away
+
+::: {.callout-tip icon=false}
+- Many Bayesian answers are **expectations** under the posterior.
+- Monte Carlo replaces an expectation by a **sample average** of draws.
+- **Simulation error is not posterior uncertainty.** More draws do not add data.
+- **Importance sampling** draws from a convenient proposal and corrects with weights.
+:::
+
+## Many Bayesian answers are expectations
+
+$$I=E[g(\theta)\mid y]=\int g(\theta)\,p(\theta\mid y)\,d\theta$$
+
+| Question | Function to average |
+|:--|:--|
+| Posterior mean | $g(\theta)=\theta$ |
+| Probability that $\theta>1$ | $g(\theta)=\mathbf{1}\{\theta>1\}$ |
+| Expected value of a payoff | $g(\theta)=C(\theta)$ |
+
+**How do we compute these when integrating by hand is inconvenient?**
+
+## Approximate a known answer
+
+Nine heads in twelve tosses, Beta(2,2) prior: $\theta\mid y\sim\operatorname{Beta}(11,5)$.
+
+Five illustrative draws: $0.60,\ 0.80,\ 0.70,\ 0.50,\ 0.85$.
+
+- Their mean, 0.69, estimates $E[\theta\mid y]$.
+- Three of five exceed 0.65: estimate $P(\theta>0.65\mid y)\approx 3/5$.
+
+A draw is a plausible **parameter value**, not an extra coin toss.
+
+## Draws reproduce the posterior
+
+```{python}
+#| out-height: "380px"
+theta_draws = rng.beta(11, 5, N_DRAWS)
+fig, ax = plt.subplots()
+ax.hist(theta_draws, bins=40, density=True, color=BLUE, alpha=0.25)
+ax.plot(theta_grid, beta_target.pdf(theta_grid), color=BLUE, lw=2,
+        label="Exact posterior density")
+ax.axvline(beta_target.mean(), color=BROWN, linestyle="--", label="Exact mean")
+ax.set(xlabel="Heads probability", ylabel="Density")
+ax.grid(axis="y", alpha=0.3)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| output: asis
+print(f"20,000 draws: mean {theta_draws.mean():.4f} (exact {beta_target.mean():.4f}); "
+      f"$P(\\theta>0.65)$ {(theta_draws > 0.65).mean():.4f} (exact {beta_target.sf(0.65):.4f}).")
+```
+
+## Why the sample average works
+
+For independent posterior draws $\theta^{(1)},\ldots,\theta^{(M)}$:
+
+$$\widehat I_M=\frac1M\sum_{m=1}^M g(\theta^{(m)}),\qquad
+E_{\mathrm{sim}}[\widehat I_M]=I,\qquad
+\operatorname{Var}_{\mathrm{sim}}(\widehat I_M)=\frac{V_g}{M}.$$
+
+$$\widehat{\operatorname{MCSE}}=\frac{s_g}{\sqrt M}$$
+
+- The law of large numbers gives $\widehat I_M\to I$.
+- Halving the MCSE needs **four times** as many draws.
+- These formulas assume **independent** draws; MCMC (Lecture 4) needs more care.
+
+## More draws improve the calculation, not our information
+
+```{python}
+#| out-height: "400px"
+checkpoints = np.unique(np.geomspace(20, N_DRAWS, 100).astype(int))
+mcse = np.array([theta_draws[:m].std(ddof=1) / np.sqrt(m) for m in checkpoints])
+fig, ax = plt.subplots()
+ax.plot(checkpoints, mcse, color=BLUE)
+ax.text(checkpoints[-1], mcse[-1], " MC standard error", color=BLUE, va="center")
+ax.axhline(beta_target.std(), color=BROWN, linestyle="--")
+ax.text(checkpoints[-1], beta_target.std(), " posterior SD", color=BROWN, va="bottom", ha="right")
+ax.set(xlabel="Draws", ylabel="Standard deviation / standard error", xscale="log")
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+**Would a million draws make $\theta$ almost known? Would a million tosses?**
+
+## Sampling from a joint posterior
+
+Lecture 2's posterior factorises:
+
+$$p(\beta,\sigma^2\mid y,X)=p(\beta\mid\sigma^2,y,X)\,p(\sigma^2\mid y,X).$$
+
+For each $m$: draw $\sigma^{2(m)}\sim IG(a_1,d_1)$, then $\beta^{(m)}\sim N(b_1,\sigma^{2(m)}B_1)$.
+
+- Independent joint draws: no Markov chain, no burn-in.
+- For prediction: draw a parameter, then a future observation given it.
+
+## Importance sampling
+
+If drawing from $p(\theta\mid y)$ is hard, draw from a **proposal** $q(\theta)$:
+
+$$I=\int g(\theta)\frac{p(\theta\mid y)}{q(\theta)}q(\theta)\,d\theta
+=E_q\big[g(\theta)\,w(\theta)\big],\qquad
+w(\theta)=\frac{p(\theta\mid y)}{q(\theta)}.$$
+
+- Large weight where $q$ undersamples the posterior, small where it oversamples.
+- $q$ must be **positive wherever the target matters**.
+
+## When we only know the kernel
+
+Usually we know $\widetilde p(\theta)=p(y\mid\theta)p(\theta)$, not $p(y)$:
+
+$$\widehat I_{\mathrm{SN}}=\sum_{m=1}^M\overline w_m\,g(\theta^{(m)}),\qquad
+\overline w_m=\frac{\widetilde p(\theta^{(m)})/q(\theta^{(m)})}
+{\sum_j\widetilde p(\theta^{(j)})/q(\theta^{(j)})}.$$
+
+- **Self-normalised:** the unknown constant cancels.
+- Biased for finite $M$, consistent as $M\to\infty$.
+- Compute log weights and subtract the maximum before exponentiating.
+
+## Proposals for Beta(11,5)
+
+```{python}
+#| out-height: "400px"
+proposals = [stats.beta(1, 1), stats.beta(8, 4)]
+proposal_names = ["Uniform proposal", "Beta(8,4) proposal"]
+fig, ax = plt.subplots()
+ax.plot(theta_grid, beta_target.pdf(theta_grid), color=BLUE, lw=2.5)
+ax.text(0.69, beta_target.pdf(0.69) + 0.1, "target Beta(11,5)", color=BLUE, ha="center")
+ax.plot(theta_grid, proposals[0].pdf(theta_grid), color=GREY, linestyle=":", lw=2)
+ax.text(0.05, 1.1, "uniform proposal", color=GREY)
+ax.plot(theta_grid, proposals[1].pdf(theta_grid), color=BROWN, linestyle="--", lw=2)
+ax.text(0.42, proposals[1].pdf(0.42) + 0.1, "Beta(8,4) proposal", color=BROWN, ha="right")
+ax.set(xlabel="Heads probability", ylabel="Density")
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+## Weights decide the quality
+
+```{python}
+#| output: asis
+is_rows = []
+for proposal, name in zip(proposals, proposal_names):
+    draws = proposal.rvs(size=N_DRAWS, random_state=rng)
+    log_w = 10 * np.log(draws) + 4 * np.log1p(-draws) - proposal.logpdf(draws)
+    w = np.exp(log_w - log_w.max())
+    w = w / w.sum()
+    est = w @ draws
+    se = np.sqrt(np.sum(w**2 * (draws - est)**2))
+    is_rows.append([name, est, se, 1 / np.sum(w**2)])
+print(md_table(pd.DataFrame(is_rows, columns=["Proposal", "Mean", "Approx. MCSE", "Weight ESS"])
+               .set_index("Proposal"), digits=4))
+print(f"\n\nExact mean: {beta_target.mean():.4f}")
+```
+
+$$ESS_w=\frac1{\sum_m\overline w_m^2}$$
+
+Equal weights give $M$, one dominant weight gives about 1. A warning light,
+not a guarantee: an unvisited region stays invisible.
+
+## Average analytically where you can
+
+If $E[H\mid\theta]$ is known, average it instead of simulated $H$:
+
+$$\operatorname{Var}(H)=\operatorname{Var}\big(E[H\mid\theta]\big)
++E\big[\operatorname{Var}(H\mid\theta)\big].$$
+
+Conditioning removes the second term: less **simulation** error, the same
+**parameter** uncertainty (Rao–Blackwellisation).
+
+## Application: an option under uncertain volatility
+
+A European call pays $(S_T-K)_+$. Its value depends on volatility, which we
+do not know exactly.
+
+- Daily US market excess returns, **October–December 2024**, as mean-zero
+  innovations: $e_i\mid v\sim N(0,\,v/252)$.
+- Risk-neutral pricing model:
+  $S_T=S_0\exp\big[(r-v/2)T+\sqrt{vT}\,Z\big]$.
+- Illustrative contract: $S_0=K=100$, $r=0.02$, $T=0.5$.
+
+Assumption: the variance learned from history is the variance used in pricing.
+
+## Learn the variance first
+
+Prior $IG(4,\,0.12)$, restricted to $0<v<1$ (volatility below 100%):
+
+$$p(v\mid e)\propto v^{-(a_1+1)}e^{-d_1/v}\,\mathbf{1}\{0<v<1\},\qquad
+a_1=a_0+\tfrac n2,\quad d_1=d_0+\frac{\sum_ie_i^2}{2\Delta t}.$$
+
+Sample it directly with the inverse CDF of the retained part.
+
+```{python}
+#| out-height: "320px"
+DT, HORIZON = 1 / 252, 0.5
+SPOT, STRIKE, RATE, VAR_MAX = 100.0, 100.0, 0.02, 1.0
+A0, D0 = 4.0, 0.12
+DATA = next(p for p in (Path("data"), Path("../data")) if p.exists())
+daily = pd.read_parquet(DATA / "ff_factors_daily.parquet")
+e = daily.loc["2024-10-01":"2024-12-31", "mkt_rf"].dropna().to_numpy()
+a1 = A0 + len(e) / 2
+d1 = D0 + e @ e / (2 * DT)
+variance_base = stats.invgamma(a1, scale=d1)
+retained_mass = variance_base.cdf(VAR_MAX)
+variance_draws = variance_base.ppf(rng.uniform(0, retained_mass, N_DRAWS))
+mean_variance = (d1 / (a1 - 1)
+                 * stats.invgamma.cdf(VAR_MAX, a1 - 1, scale=d1) / retained_mass)
+fig, ax = plt.subplots(figsize=(9, 3.6))
+ax.hist(100 * np.sqrt(variance_draws), bins=40, density=True, color=BLUE, alpha=0.5)
+ax.set(xlabel="Annual volatility (%)", ylabel="Posterior density")
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+## Two ways to the same expectation
+
+- **Vanilla MC:** draw $v^{(m)}$, draw $Z^{(m)}$, average discounted payoffs.
+- **Conditional:** draw $v^{(m)}$, average the Black–Scholes value $C(v^{(m)})$.
+- **Plug-in:** $C(E[v\mid e])$, a different question, since
+  $C(E[v])\neq E[C(v)]$ for nonlinear $C$.
+
+```{python}
+#| output: asis
+def conditional_call(variance, spot, strike, rate, horizon):
+    sd = np.sqrt(variance * horizon)
+    d_plus = (np.log(spot / strike) + (rate + variance / 2) * horizon) / sd
+    return (spot * stats.norm.cdf(d_plus)
+            - strike * np.exp(-rate * horizon) * stats.norm.cdf(d_plus - sd))
+
+z = rng.standard_normal(N_DRAWS)
+terminal = SPOT * np.exp((RATE - variance_draws / 2) * HORIZON
+                         + np.sqrt(variance_draws * HORIZON) * z)
+payoffs = np.exp(-RATE * HORIZON) * np.maximum(terminal - STRIKE, 0)
+conditional_prices = conditional_call(variance_draws, SPOT, STRIKE, RATE, HORIZON)
+plugin_price = float(conditional_call(mean_variance, SPOT, STRIKE, RATE, HORIZON))
+print(md_table(pd.DataFrame({
+    "Value": [payoffs.mean(), conditional_prices.mean(), plugin_price],
+    "MCSE": [payoffs.std(ddof=1) / np.sqrt(N_DRAWS),
+             conditional_prices.std(ddof=1) / np.sqrt(N_DRAWS), 0.0],
+}, index=["Simulated payoffs", "Conditional values", "Plug-in variance"]), digits=4))
+```
+
+## Conditioning removes simulation noise
+
+```{python}
+#| out-height: "420px"
+fig, ax = plt.subplots()
+for values, color, label in [(payoffs, BROWN, "simulated payoffs"),
+                             (conditional_prices, BLUE, "conditional values")]:
+    means = np.array([values[:m].mean() for m in checkpoints])
+    errors = np.array([values[:m].std(ddof=1) / np.sqrt(m) for m in checkpoints])
+    ax.plot(checkpoints, means, color=color)
+    ax.fill_between(checkpoints, means - 1.96 * errors, means + 1.96 * errors,
+                    color=color, alpha=0.12)
+    ax.plot([], [], color=color, label=label)
+ax.axhline(plugin_price, color=GREY, linestyle="--", label="plug-in value")
+ax.set(xscale="log", xlabel="Draws", ylabel="Call value")
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=3, frameon=False)
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+## Three distributions, three interpretations
+
+| Quantity | What varies? | Removed by more draws? |
+|:--|:--|:--|
+| Conditional prices $C(v^{(m)})$ | the unknown variance | No |
+| Simulated payoffs $H_m$ | variance and future price shocks | No |
+| The estimated average | numerical draws | **Yes**: MCSE falls |
+
+```{python}
+#| output: asis
+lo, hi = np.quantile(conditional_prices, [0.025, 0.975])
+print(f"95% posterior interval for the conditional price: [{lo:.2f}, {hi:.2f}].")
+```
+
+## Check your understanding
+
+1. For Beta(11,5), which $g$ gives the mean, which the probability above 0.65?
+2. Quadruple the draws: what happens to the MCSE? To the credible interval?
+3. Why can the normalising constant be unknown in self-normalised importance sampling?
+4. Why can't more draws repair a proposal that is zero where the target matters?
+5. Distinguish the interval across conditional prices from the MCSE of their average.
+
+## Exercise session
+
+**Vanilla Monte Carlo option pricing**
+
+- Draw variance, then terminal price; average discounted payoffs.
+- Replace payoffs by conditional Black–Scholes values; compare MCSEs.
+- Report the posterior interval of conditional prices separately from the MCSE.
+
+## Next: Gibbs sampling
+
+- Here we could draw directly from the posterior.
+- Often the joint posterior is hard, but each **conditional** is easy.
+- **Lecture 4:** Gibbs sampling, and what dependent draws mean for accuracy.
+
+**Reading:** Robert and Casella (2004); Koop (2003), posterior simulation.

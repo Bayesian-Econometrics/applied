@@ -12,7 +12,7 @@ format:
         </style>
 ---
 
-**Chapter text** · [Exercise session](../exercise-sessions/05-metropolis-hastings-nuts.qmd)
+**Chapter text** · [Presentation slides](../lecture-slides/05-metropolis-hastings-nuts.qmd) · [Exercise session](../exercise-sessions/05-metropolis-hastings-nuts.qmd)
 
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}
