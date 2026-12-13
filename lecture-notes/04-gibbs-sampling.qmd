@@ -197,7 +197,7 @@ for v, color in zip([1., 4., 9.], [BLUE, BROWN, GREY]):
     conditional_mean = conditional_var * 8 / v
     ax.plot(mean_grid, stats.norm.pdf(
         mean_grid, conditional_mean, np.sqrt(conditional_var)),
-        color=color, label=f"Conditional variance = {v:g}")
+        color=color, label=rf"$\sigma^2 = {v:g}$")
 ax.axvline(2, color=GREY, lw=1, linestyle=":")
 ax.set(xlabel="Unknown mean (percentage points)", ylabel="Density")
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, frameon=False)
@@ -374,7 +374,7 @@ If the two models produce different posterior means, check the priors
 before attributing the difference to simulation error.
 :::
 
-### From two formulas### From two formulas to one sampler
+### From two formulas to one sampler
 
 For $k$ regression coefficients, update the entire $k$-vector together.
 This uses their Normal conditional covariance instead of ignoring the
@@ -478,11 +478,11 @@ information than its length suggests.
 #| code-fold: true
 lags = np.arange(21)
 fig, ax = plt.subplots()
-for correlation, color in zip([0.2, 0.8, 0.95], [BLUE, BROWN, GREY]):
-    ax.plot(lags, correlation ** (2 * lags), marker=".", color=color,
-            label=f"Posterior correlation = {correlation}")
+for correlation, color, lag in [(0.2, BLUE, 2), (0.8, BROWN, 5), (0.95, GREY, 16)]:
+    acf = correlation ** (2 * lags)
+    ax.plot(lags, acf, marker=".", color=color)
+    ax.text(lag, acf[lag] + 0.035, rf"$\rho = {correlation}$", color=color)
 ax.set(xlabel="Lag in complete sweeps", ylabel="Autocorrelation", ylim=(0, 1.05))
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), frameon=False, ncol=3)
 ax.grid(axis="y", alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -749,6 +749,128 @@ The estimated group median lies between about 6.35 and 7.19 dollars with
 from about 2.80 to 16.22 dollars. Individual wages can differ substantially
 even if we know the group median quite precisely. This is the distinction
 from Lecture 2, now calculated with dependent posterior draws.
+
+::: {.callout-note collapse="true"}
+## Further example — Why does the Student-t model give less influence to 9?
+
+In Lecture 3 we estimated mean growth from $y=(1,2,2,9)$ using
+Student-$t$ errors with four degrees of freedom and unit scale.
+Keep the prior $\mu\sim N(0,4)$. Can we recover the same posterior
+using only Normal and Gamma draws?
+
+**1. Allow each quarter to have its own precision.**
+
+Let $\lambda_i$ be the reciprocal of quarter $i$'s variance. For example,
+$\lambda_i=1/4$ gives variance 4 and standard deviation 2. A low
+precision makes a large deviation from the mean more plausible.
+
+Introduce independent, unobserved precisions. This is called **data
+augmentation**. We use the following model and verify below that it
+gives exactly the likelihood from Lecture 3.
+
+$$
+\lambda_i\sim\operatorname{Gamma}(2,2),\qquad
+y_i\mid\mu,\lambda_i\sim N(\mu,1/\lambda_i).
+$$
+
+We use shape $a$ and rate $b$. The Gamma density for $\lambda>0$ is
+
+$$
+p(\lambda)=\frac{b^a}{\Gamma(a)}\lambda^{a-1}e^{-b\lambda}.
+$$
+
+**2. Hold the mean fixed. What do we learn about one precision?**
+
+Write $r_i=y_i-\mu$. In the Normal density, replacing the variance
+by $1/\lambda_i$ puts $\sqrt{\lambda_i}$ in front and $\lambda_i$
+in the exponent. Both depend on the precision we want to draw.
+
+$$
+p(y_i\mid\mu,\lambda_i)
+=\frac{\sqrt{\lambda_i}}{\sqrt{2\pi}}
+  \exp(-\lambda_i r_i^2/2).
+$$
+
+Multiply by the Gamma prior and drop only factors constant in $\lambda_i$.
+
+$$
+\begin{aligned}
+p(\lambda_i\mid\mu,y_i)
+&\propto \lambda_i^{1/2}e^{-\lambda_i r_i^2/2}
+          \lambda_i^{2-1}e^{-2\lambda_i}\\
+&=\lambda_i^{3/2}\exp[-(2+r_i^2/2)\lambda_i].
+\end{aligned}
+$$
+
+Matching the power to $a-1$ gives $a=3/2+1=5/2$. The coefficient
+of $-\lambda_i$ gives the rate $b=2+r_i^2/2$. Thus
+
+$$
+\lambda_i\mid\mu,y_i\sim\operatorname{Gamma}(5/2,(4+r_i^2)/2).
+$$
+
+The Gamma mean is $a/b$. At $\mu=2$, growth of 2 gives expected
+precision $5/4=1.25$. Growth of 9 gives $5/(4+7^2)=5/53\approx0.094$.
+The sampler draws a precision for each quarter from its own distribution.
+
+**3. Hold the new precisions fixed. How do we draw the mean?**
+
+The prior precision is $1/4$. Each observation adds precision $\lambda_i$.
+To see how these enter the update, keep the terms involving $\mu$ in
+the log posterior. Write $C$ for terms constant in $\mu$.
+
+$$
+\begin{aligned}
+\log p(\mu\mid\lambda,y)
+&= C-\tfrac12\left[\mu^2/4+\sum_i\lambda_i(y_i-\mu)^2\right]\\
+&= C' -\tfrac12\left[
+ (1/4+\sum_i\lambda_i)\mu^2-2\mu\sum_i\lambda_i y_i\right].
+\end{aligned}
+$$
+
+Call the coefficient of $\mu^2$ inside the brackets $A=1/4+\sum_i\lambda_i$
+and let $B=\sum_i\lambda_i y_i$. Completing the square gives
+
+$$
+A\mu^2-2B\mu=A(\mu-B/A)^2-B^2/A.
+$$
+
+The last term is constant in $\mu$. Comparing the remaining square with
+the Normal density gives $\mu\mid\lambda,y\sim N(B/A,1/A)$.
+For example, if the sampled precisions were $(1,1,1,0.1)$, the
+conditional mean would be $(1+2+2+0.9)/(0.25+3+0.1)\approx1.76$.
+
+One sweep draws all four precisions and then one mean. Averaging the
+retained mean draws in the exercise gives **1.75 percentage points**.
+
+**4. Why should the two methods agree?**
+
+To recover the likelihood for the observed growth rate alone, integrate
+out the unobserved precision. The Gamma density above integrates to one.
+Dividing by its leading constant gives the identity
+
+$$
+\int_0^\infty \lambda^{a-1}e^{-b\lambda}\,d\lambda
+=\frac{\Gamma(a)}{b^a}.
+$$
+
+Apply it to the product of the Normal density and Gamma prior from
+Step 2. Their omitted constants are independent of $\mu$ as well.
+
+$$
+\begin{aligned}
+p(y_i\mid\mu)
+&\propto\int_0^\infty \lambda_i^{3/2}
+ e^{-(2+r_i^2/2)\lambda_i}\,d\lambda_i\\
+&=\frac{\Gamma(5/2)}{(2+r_i^2/2)^{5/2}}\\
+&\propto(1+r_i^2/4)^{-5/2}.
+\end{aligned}
+$$
+
+The last line factors 2 out of the denominator. This is the Student-$t$
+likelihood from Lecture 3. With the same prior on $\mu$, both methods
+therefore target the same posterior.
+:::
 
 ## Check your understanding {#sec-discussion}
 

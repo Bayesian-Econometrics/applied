@@ -117,12 +117,14 @@ $$\int_0^1\mathbf{1}\{\theta>0.5\}p(\theta\mid y)\,d\theta
 theta_draws = rng.beta(9, 5, N_DRAWS)
 fig, ax = plt.subplots()
 ax.hist(theta_draws, bins=40, density=True, color=BLUE, alpha=0.25)
-ax.plot(theta_grid, beta_target.pdf(theta_grid), color=BLUE, lw=2,
-        label="Exact posterior density")
-ax.axvline(beta_target.mean(), color=BROWN, linestyle="--", label="Exact mean")
-ax.set(xlabel="Heads probability", ylabel="Density")
+ax.plot(theta_grid, beta_target.pdf(theta_grid), color=BLUE, lw=2)
+ax.axvline(beta_target.mean(), color=BROWN, linestyle="--")
+ax.annotate("Exact posterior density", (0.45, beta_target.pdf(0.45)),
+            xytext=(0.04, 1.7), color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE))
+ax.annotate("Exact mean", (beta_target.mean(), 2.8), xytext=(0.31, 2.8),
+            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.set(xlabel="Heads probability", ylabel="Density", xlim=(0, 1))
 ax.grid(axis="y", alpha=0.3)
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
 plt.tight_layout()
 plt.show()
 ```
@@ -553,3 +555,39 @@ averaging conditional call values.
 - **Lecture 4:** Gibbs sampling, and what dependent draws mean for accuracy
 
 **Reading:** Robert and Casella (2004); Koop (2003), posterior simulation.
+
+## Optional — How much should one unusual quarter count?
+
+Growth was $1,2,2,9$ percentage points. Use $\mu\sim N(0,4)$.
+
+With Normal errors of variance one, each quarter has precision 1.
+
+$$E[\mu\mid y]=\frac{0/4+1+2+2+9}{1/4+4}\approx3.29.$$
+
+Now use Student-$t$ errors with four degrees of freedom and unit scale.
+
+$$p(y_i\mid\mu)=c[1+(y_i-\mu)^2/4]^{-5/2}$$
+
+At $\mu=2$, the residuals are $-1,0,0,7$. Multiply the four factors.
+
+$$p(y\mid\mu=2)=c^4(1.25\cdot1\cdot1\cdot13.25)^{-5/2}$$
+
+## Optional — How much should each draw count?
+
+Draw candidate means from the prior, so $q(\mu)=p(\mu)$.
+Divide the posterior by the proposal density.
+
+$$
+\frac{p(\mu\mid y)}{q(\mu)}
+=\frac{p(y\mid\mu)p(\mu)}{p(y)p(\mu)}
+=\frac{p(y\mid\mu)}{p(y)}.
+$$
+
+Every draw has the same denominator $p(y)$. It cancels when we normalise.
+
+$$
+w_m=p(y\mid\mu^{(m)}),\qquad
+\widehat E[\mu\mid y]=\frac{\sum_m w_m\mu^{(m)}}{\sum_m w_m}.
+$$
+
+With 50,000 draws the estimate is **1.75 percentage points**.

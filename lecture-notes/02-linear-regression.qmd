@@ -691,7 +691,7 @@ The posterior probability that beta exceeds one is **98.2%**. That is a
 statement about the slope. How often banks underperform in a particular
 downturn also depends on the intercept and the unexplained return.
 
-### See the relationship### See the relationship and the two kinds of uncertainty
+### See the relationship and the two kinds of uncertainty
 
 The inner band below is a pointwise 95% credible interval for the conditional
 mean. The outer band is a pointwise 95% predictive interval for one new month's
@@ -758,7 +758,7 @@ A bank return of −10% is plausible for an individual month even though
 it lies well outside the interval for the mean. Learning the line more
 precisely would still leave the variation around it.
 
-**Would this answer**Would this answer tell us what banks will earn next month?** We have
+**Would this answer tell us what banks will earn next month?** We have
 specified next month's market return. For an unconditional forecast we
 would also need a distribution for that return and would average over
 market scenarios, just as we averaged over parameter values in Lecture 1.
@@ -929,7 +929,7 @@ The fraction of simulated market betas above one estimates the same
 probability we just computed from the Student-$t$ distribution. We can
 then use that averaging method for payoffs whose integrals are harder.
 
-Later, Lecture 4Later, Lecture 4 returns to regression with an independent Normal coefficient
+Later, Lecture 4 returns to regression with an independent Normal coefficient
 prior and an Inverse-Gamma variance prior. The closed-form joint update used
 here no longer applies, but convenient conditional posteriors make Gibbs
 sampling possible. The distinction between joint and conditional conjugacy

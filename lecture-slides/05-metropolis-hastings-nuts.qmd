@@ -813,3 +813,37 @@ Compare your results with fixed-length HMC and PyMC's NUTS.
 | A smooth continuous target and its gradient | HMC or NUTS |
 
 All produce draws for estimating posterior expectations and predictions.
+
+## Optional — From three waiting times to a posterior
+
+Three firms wait $1,2,3$ months. Assume independent Gamma waiting
+times with shape $a$ and rate $b$.
+
+$$p(y_i\mid a,b)=\frac{b^a}{\Gamma(a)}y_i^{a-1}e^{-by_i}$$
+
+Multiply the three densities.
+
+$$p(y\mid a,b)=\frac{b^{3a}}{\Gamma(a)^3}
+(1\cdot2\cdot3)^{a-1}e^{-b(1+2+3)}$$
+
+Multiply by independent exponential priors $e^{-a}e^{-b}$.
+
+$$p(a,b\mid y)\propto \frac{b^{3a}}{\Gamma(a)^3}6^{a-1}e^{-a}e^{-7b}$$
+
+## Optional — One Metropolis-within-Gibbs sweep
+
+**Shape.** At $b=1$ the shape density is proportional to
+$k(a)=6^{a-1}e^{-a}/\Gamma(a)^3$.
+
+A symmetric random walk proposes $2\to3$. Since $\Gamma(2)=1$ and
+$\Gamma(3)=2$, the acceptance ratio is
+
+$$\frac{k(3)}{k(2)}=\frac{36e^{-3}/8}{6e^{-2}}=\frac{6}{8e}\approx0.276.$$
+
+A uniform draw of $0.5$ leaves $a=2$.
+
+**Rate.** Keep the terms involving $b$ and substitute $a=2$.
+
+$$p(b\mid a,y)\propto b^{3a}e^{-7b}=b^{7-1}e^{-7b}.$$
+
+Draw $b$ from $\operatorname{Gamma}(7,7)$ even after the rejection.

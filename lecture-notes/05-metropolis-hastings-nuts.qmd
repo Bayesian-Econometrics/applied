@@ -500,7 +500,7 @@ for this step. The method assumes continuous differentiable parameters.
 
 ### Which part of the proposal changes?
 
-| Method | How is| Method | How is a candidate generated? | Main computational issue |
+| Method | How is a candidate generated? | Main computational issue |
 |:--|:--|:--|
 | Gibbs | Draw a full conditional exactly | Dependence between parameter blocks |
 | Random-walk MH | Add random noise to the current position | Proposal scale and direction |
@@ -898,6 +898,117 @@ comparison. The batch calculation uses the same definition across samplers.
 The software's diagnostic ESS uses a different estimator. The NUTS timer
 includes model construction, compilation and adaptation, so its time
 measures the cost of this run, not just the cost of generating draws.
+
+::: {.callout-note collapse="true"}
+## Further example — One Gibbs draw and one Metropolis step
+
+Three firms wait $y=(1,2,3)$ months for a loan decision. We want
+the expected waiting time. Assume independent Gamma waiting times
+with shape $a>0$ and rate $b>0$. Their mean is $a/b$. We need draws
+of both parameters to describe uncertainty about that ratio.
+
+**1. Multiply the three observation densities.**
+
+One waiting time has density
+$p(y_i\mid a,b)=b^a y_i^{a-1}e^{-by_i}/\Gamma(a)$.
+The same factor $b^a/\Gamma(a)$ appears three times. The powers
+of the waiting times multiply and the exponents add.
+
+$$
+\begin{aligned}
+p(y\mid a,b)
+&=\left(\frac{b^a}{\Gamma(a)}\right)^3
+  (1\cdot2\cdot3)^{a-1}e^{-b(1+2+3)}\\
+&=\frac{b^{3a}}{\Gamma(a)^3}\,6^{a-1}e^{-6b}.
+\end{aligned}
+$$
+
+The two sixes have different origins. The first is the product of
+the waiting times. The second is their sum.
+
+**2. Include the priors.**
+
+Give $a$ and $b$ independent exponential priors with rate one.
+Multiplying by $e^{-a}e^{-b}$ gives
+
+$$
+p(a,b\mid y)\propto
+\frac{b^{3a}}{\Gamma(a)^3}\,6^{a-1}e^{-a}e^{-7b}.
+$$
+
+The rate in the last exponential rose from 6 to 7 because
+$e^{-6b}e^{-b}=e^{-7b}$.
+
+**3. Hold the rate at 1. Should we move the shape from 2 to 3?**
+
+At $b=1$, the factor $b^{3a}$ equals one and $e^{-7b}$ is constant.
+The conditional density is proportional to
+
+$$
+k(a)=\frac{6^{a-1}e^{-a}}{\Gamma(a)^3}.
+$$
+
+We must keep $\Gamma(a)^3$ because it changes with $a$. This term
+prevents us from reading off a Gamma conditional for the shape.
+Use a Normal random walk $a^\star\sim N(a,0.5^2)$ and reject any
+nonpositive proposal. For positive proposals the forward and reverse
+proposal densities are equal, so only the ratio of $k$ values remains.
+
+For positive integers $\Gamma(j)=(j-1)!$. Thus $\Gamma(2)=1$ and
+$\Gamma(3)=2$. Substituting each value separately gives
+
+$$
+\begin{aligned}
+k(2)&=6e^{-2},\\
+k(3)&=36e^{-3}/8,\\
+\frac{k(3)}{k(2)}&=\frac{36e^{-3}}{8\cdot6e^{-2}}
+=\frac{6}{8e}\approx0.276.
+\end{aligned}
+$$
+
+The acceptance probability is the smaller of one and this ratio.
+A uniform draw of $0.5$ exceeds $0.276$, so we keep $a=2$.
+
+**4. Which rate do we draw after the rejection?**
+
+Now hold the retained shape fixed. The terms involving $b$ are
+
+$$
+p(b\mid a,y)\propto b^{3a}e^{-7b}=b^{(3a+1)-1}e^{-7b}.
+$$
+
+A Gamma density with shape $s$ and rate $r$ is proportional to
+$b^{s-1}e^{-rb}$. Matching terms gives $s=3a+1$ and $r=7$.
+With $a=2$ we draw $b$ from $\operatorname{Gamma}(7,7)$.
+The rejection applied only to the proposed shape. The rate still
+gets its own update. This completes one **Metropolis-within-Gibbs** sweep.
+
+**5. What changes in the next sweep?**
+
+The new rate will generally differ from one. We must now keep
+$b^{3a}$ when comparing shapes. Taking logs of the posterior from
+Step 2, collecting terms in $a$ and writing $C$ for constants in $a$ gives
+
+$$
+\log p(a\mid b,y)
+=C+3a\log b+(a-1)\log 6-a-3\log\Gamma(a).
+$$
+
+Subtract the value at the current shape from the value at the proposal.
+The constants cancel, leaving the log ratio used in the exercise.
+
+$$
+\begin{aligned}
+\Delta
+&=(a^\star-a)(3\log b+\log 6-1)\\
+&\quad-3[\log\Gamma(a^\star)-\log\Gamma(a)].
+\end{aligned}
+$$
+
+The code uses $\sum_i\log y_i=\log(1\cdot2\cdot3)=\log 6$.
+After each sweep, calculate $a/b$ using that sweep's pair. Averaging
+these values after warm-up gives an estimated mean wait of **2.34 months**.
+:::
 
 ## Check your understanding {#sec-discussion}
 

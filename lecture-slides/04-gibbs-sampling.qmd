@@ -157,7 +157,7 @@ for v, color in zip([1., 4., 9.], [BLUE, BROWN, GREY]):
     conditional_mean = conditional_var * 8 / v
     ax.plot(mean_grid, stats.norm.pdf(
         mean_grid, conditional_mean, np.sqrt(conditional_var)),
-        color=color, label=f"Conditional variance = {v:g}")
+        color=color, label=rf"$\sigma^2 = {v:g}$")
 ax.axvline(2, color=GREY, lw=1, linestyle=":")
 ax.set(xlabel="Unknown mean (percentage points)", ylabel="Density")
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, frameon=False)
@@ -410,11 +410,11 @@ After $\ell$ sweeps it is $\rho^{2\ell}$.
 #| out-height: "290px"
 lags = np.arange(21)
 fig, ax = plt.subplots()
-for correlation, color in zip([0.2, 0.8, 0.95], [BLUE, BROWN, GREY]):
-    ax.plot(lags, correlation ** (2 * lags), marker=".", color=color,
-            label=f"Posterior correlation = {correlation}")
+for correlation, color, lag in [(0.2, BLUE, 2), (0.8, BROWN, 5), (0.95, GREY, 16)]:
+    acf = correlation ** (2 * lags)
+    ax.plot(lags, acf, marker=".", color=color)
+    ax.text(lag, acf[lag] + 0.035, rf"$\rho = {correlation}$", color=color)
 ax.set(xlabel="Lag in complete sweeps", ylabel="Autocorrelation", ylim=(0, 1.05))
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), frameon=False, ncol=3)
 ax.grid(axis="y", alpha=0.3)
 plt.tight_layout()
 plt.show()
@@ -674,3 +674,42 @@ How can we generate draws when the conditional distribution also lacks a familia
 
 **Reading**
 Koop (2003), *Bayesian Econometrics*, on regression with independent priors. Robert and Casella (2004), *Monte Carlo Statistical Methods*, on Markov chains.
+
+## Optional — How much precision does each quarter get?
+
+Use the same growth rates $1,2,2,9$. Introduce one precision per quarter.
+
+$$\lambda_i\sim\operatorname{Gamma}(2,2),\quad
+y_i\mid\mu,\lambda_i\sim N(\mu,1/\lambda_i).$$
+
+Hold $\mu$ fixed. Multiply the Normal likelihood by the Gamma prior.
+
+$$
+\begin{aligned}
+p(\lambda_i\mid\mu,y_i)
+&\propto\lambda_i^{1/2}e^{-\lambda_i(y_i-\mu)^2/2}
+\lambda_i^{1}e^{-2\lambda_i}\\
+&=\lambda_i^{3/2}e^{-\lambda_i[2+(y_i-\mu)^2/2]}.
+\end{aligned}
+$$
+
+The power is shape minus one. Draw each precision with shape $5/2$
+and rate $2+(y_i-\mu)^2/2$.
+
+## Optional — How do the precisions change the mean?
+
+Suppose the precision draws are $(1,1,1,0.1)$. The prior $N(0,4)$
+contributes precision $1/4$.
+
+Add the precisions to get the posterior precision conditional on these draws.
+
+$$A=1/4+1+1+1+0.1=3.35$$
+
+Weight the four observations by their precisions.
+
+$$B=1+2+2+0.1\cdot9=5.9$$
+
+Draw $\mu\sim N(B/A,1/A)$. This sweep's conditional mean is **1.76**.
+
+Repeat both updates. Averaging the retained draws gives **1.75**,
+as in Lecture 3.

@@ -87,7 +87,7 @@ moves gives 0.625. The rejected proposal records time spent at A.
 Symmetry makes $q(B\mid A)=q(A\mid B)$, so their ratio is one.
 :::
 
-## Exercise 3. Implement the model in Python
+## Exercise 3. Compare MH and HMC in Python
 
 ### Python setup
 
@@ -434,4 +434,46 @@ for width in [0.01, 0.5]:
 Small proposals can move slowly even when accepted. Very wide proposals
 often leave the chain at the same value. A range alone cannot establish
 convergence. Inspect trace plots from several starting points.
+:::
+
+## Further practice — Metropolis-within-Gibbs for waiting times
+
+Three firms wait $1,2,3$ months. Use the chapter's Gamma model with shape
+$a$, rate $b$ and independent exponential priors of rate one.
+
+1. Start at $(a,b)=(2,1)$. Propose $a^\star=3$ with a symmetric random walk and use a uniform draw of $0.5$. Which rate conditional follows?
+2. Restart at $(2,1)$ and simulate 12,000 sweeps. Reject nonpositive proposals and update the rate every sweep
+3. Estimate the posterior mean waiting time from the last 10,000 pairs
+
+::: {.callout-note collapse="true"}
+## Show the two updates
+
+The acceptance probability is $6/(8e)\approx0.276$. Keep $a=2$ and draw
+the rate from $\operatorname{Gamma}(7,7)$. In the simulation, `lgamma`
+evaluates the log Gamma function and NumPy expects the reciprocal rate.
+
+```{python}
+from math import lgamma
+
+waiting = np.array([1., 2., 3.])
+shape = 2.
+rate = 1.
+gamma_rng = np.random.default_rng(505)
+wait_draws = np.empty(12_000)
+for sweep in range(len(wait_draws)):
+    candidate = gamma_rng.normal(shape, 0.5)
+    if candidate > 0:
+        log_ratio = (candidate - shape) * (
+            waiting.size * np.log(rate) + np.log(waiting).sum() - 1
+        ) - waiting.size * (lgamma(candidate) - lgamma(shape))
+        if np.log(gamma_rng.random()) < min(0., log_ratio):
+            shape = candidate
+    rate = gamma_rng.gamma(1 + waiting.size * shape, scale=1 / (1 + waiting.sum()))
+    wait_draws[sweep] = shape / rate
+print("Posterior mean waiting time:", wait_draws[2_000:].mean())
+```
+
+This run gives about **2.34 months**. We average $a/b$ across paired draws
+because each pair implies its own expected wait. The ratio of separate
+posterior means generally answers a different question.
 :::

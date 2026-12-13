@@ -225,11 +225,15 @@ for n_tosses, heads, color, label in [
         (100, 70, BROWN, "70 heads in 100 tosses")]:
     likelihood = likelihood_grid**heads * (1 - likelihood_grid)**(n_tosses - heads)
     likelihood /= 0.7**heads * 0.3**(n_tosses - heads)
-    ax.plot(likelihood_grid, likelihood, color=color, label=label)
+    ax.plot(likelihood_grid, likelihood, color=color)
+    anchor = 0.39 if n_tosses == 10 else 0.78
+    position = (0.03, 0.43) if n_tosses == 10 else (0.97, 0.60)
+    ax.annotate(label, (anchor, np.interp(anchor, likelihood_grid, likelihood)),
+                xytext=position, ha="left" if n_tosses == 10 else "right",
+                color=color, arrowprops=dict(arrowstyle="-", color=color))
 ax.axvline(0.5, color=GREY, linestyle=":")
 ax.set(xlabel="Proposed heads probability", ylabel="Likelihood relative to its maximum")
 ax.grid(axis="y", alpha=0.3)
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17))
 plt.tight_layout()
 plt.show()
 ```

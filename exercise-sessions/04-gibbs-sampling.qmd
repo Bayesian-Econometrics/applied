@@ -87,7 +87,7 @@ Store $(0,1.5,0.5)$ and start the next coefficient update with variance
 the variance update.
 :::
 
-## Exercise 3. Implement the model in Python
+## Exercise 3. Sample the regression coefficients and variance in Python
 
 ### Python setup
 
@@ -302,4 +302,38 @@ print("Exact means:", reference)
 
 Small discrepancies are expected. This check tests the centre only.
 It cannot establish that the posterior spread is correct.
+:::
+
+## Further practice — Student-t errors by Gibbs sampling
+
+Use Lecture 3's growth rates $(1,2,2,9)$, prior $\mu\sim N(0,4)$ and
+Student-$t$ errors with four degrees of freedom and unit scale.
+Start at $\mu=2$.
+
+1. Find the expected precision for each quarter using $5/[4+(y_i-\mu)^2]$
+2. Implement the two conditional draws in the chapter's data augmentation example
+3. Compare the posterior mean with Lecture 3's importance sampling estimate
+
+::: {.callout-note collapse="true"}
+## Show the augmented sampler
+
+The expected precisions are $1,1.25,1.25,5/53$. NumPy takes the reciprocal
+of the Gamma rate as its scale. Use draws of the precisions in the mean update.
+
+```{python}
+robust_rng = np.random.default_rng(404)
+growth = np.array([1., 2., 2., 9.])
+mu = 2.
+means_t = np.empty(12_000)
+for sweep in range(len(means_t)):
+    rates = (4 + (growth - mu)**2) / 2
+    precision = robust_rng.gamma(shape=2.5, scale=1 / rates)
+    variance = 1 / (0.25 + precision.sum())
+    mu = robust_rng.normal(variance * (precision @ growth), np.sqrt(variance))
+    means_t[sweep] = mu
+print("Posterior mean:", means_t[2_000:].mean())
+```
+
+The average is about **1.75 percentage points**. Here we average dependent
+draws equally. In Lecture 3 we gave independent prior draws unequal weights.
 :::

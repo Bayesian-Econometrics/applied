@@ -126,12 +126,14 @@ theta_draws = rng.beta(9, 5, N_DRAWS)
 theta_grid = np.linspace(0.001, 0.999, 600)
 fig, ax = plt.subplots()
 ax.hist(theta_draws, bins=40, density=True, color=BLUE, alpha=0.25)
-ax.plot(theta_grid, beta_target.pdf(theta_grid), color=BLUE, lw=2,
-        label="Exact posterior density")
-ax.axvline(beta_target.mean(), color=BROWN, linestyle="--", label="Exact mean")
-ax.set(xlabel="Heads probability", ylabel="Density")
+ax.plot(theta_grid, beta_target.pdf(theta_grid), color=BLUE, lw=2)
+ax.axvline(beta_target.mean(), color=BROWN, linestyle="--")
+ax.annotate("Exact posterior density", (0.45, beta_target.pdf(0.45)),
+            xytext=(0.04, 1.7), color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE))
+ax.annotate("Exact mean", (beta_target.mean(), 2.8), xytext=(0.31, 2.8),
+            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.set(xlabel="Heads probability", ylabel="Density", xlim=(0, 1))
 ax.grid(axis="y", alpha=0.3)
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
 plt.tight_layout()
 plt.show()
 print(f"MC mean: {theta_draws.mean():.4f}; exact mean: {beta_target.mean():.4f}")
@@ -364,7 +366,7 @@ exponentiate. This rescales every weight by the same positive constant.
 The largest rescaled weight is one, and the final ratios are unchanged.
 :::
 
-### See what### See what the weights do
+### See what the weights do
 
 Return to Beta(9,5), deliberately ignoring its known normalising constant.
 Draw from a uniform proposal on $(0,1)$. It allocates as much effort near zero
@@ -452,7 +454,7 @@ A draw far from the estimated mean matters especially when its weight is large.
 Unlike the weight ESS, this calculation depends directly on the function $g$.
 :::
 
-### Average analytically### Average analytically where you can
+### Average analytically where you can
 
 Suppose $H$ depends on a parameter and an additional simulated outcome. If we
 can calculate $E[H\mid\theta]$, averaging that conditional expectation targets
@@ -519,7 +521,7 @@ price under the risk-neutral measure $\mathbb Q$ is therefore $S_0$.
 This gives us a practical check on the simulator.
 :::
 
-### Learn variance### Learn variance before simulating the payoff
+### Learn variance before simulating the payoff
 
 Start with an $IG(a_0,d_0)$ density, using Lecture 2's convention, with
 $a_0=4$ and $d_0=0.12$. For this exercise restrict its support to $0<v<1$:
@@ -538,7 +540,7 @@ earlier in the lecture applies. A very small probability beyond the bound
 does not by itself guarantee a finite second moment.
 :::
 
-One Normal observationOne Normal observation contributes a factor $v^{-1/2}$ and an exponent
+One Normal observation contributes a factor $v^{-1/2}$ and an exponent
 $-\varepsilon_i^2/(2v\Delta t)$ after dropping constants independent of $v$.
 Independence lets us multiply those factors and add the exponents.
 Multiplying the resulting likelihood by the prior gives
@@ -671,7 +673,7 @@ The function $C(v)$ is nonlinear, so $C(E[v\mid \varepsilon])$ and $E[C(v)\mid \
 can differ even with unlimited computation. The direction depends on the
 contract and the distribution of variance.
 
-```{python}```{python}
+```{python}
 #| label: fig-option-convergence
 #| fig-cap: "Both simulation methods target the same posterior-averaged value. Conditioning on variance removes terminal-price simulation noise. The dashed plug-in value is a different target, not the exact answer."
 #| code-fold: true
@@ -718,6 +720,91 @@ ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False
 plt.tight_layout()
 plt.show()
 ```
+
+::: {.callout-note collapse="true"}
+## Further example — How much should one unusual quarter count?
+
+Suppose quarterly growth was $y=(1,2,2,9)$ in percentage points.
+We want to estimate the underlying mean $\mu$. Use the prior
+$\mu\sim N(0,4)$ and assume the quarters are independent given $\mu$.
+
+**1. Why does the Normal model give 3.29?**
+
+With observation variance one, each quarter has precision $1/1=1$.
+The prior has precision $1/4$. In Lecture 2 we multiplied each value
+by its precision, added the products and divided by total precision.
+
+$$
+E[\mu\mid y]
+=\frac{(1/4)\cdot 0+1+2+2+9}{1/4+1+1+1+1}
+=\frac{14}{4.25}\approx3.29.
+$$
+
+Replacing 9 with 3 would lower the answer by $6/4.25=1.41$ points.
+Should one exceptional quarter have that much influence?
+
+**2. Compare two possible means.**
+
+Suppose large deviations are more common than the Normal model allows.
+Use Student-$t$ errors with four degrees of freedom and unit scale.
+For a proposed mean $\mu$, the error in quarter $i$ is $y_i-\mu$.
+Substituting this error into the Student-$t$ density gives
+
+$$
+p(y_i\mid\mu)=c\left(1+\frac{(y_i-\mu)^2}{4}\right)^{-5/2}.
+$$
+
+The exponent is $-(4+1)/2$. The constant $c$ is the same for every
+proposed mean. For example, growth of 9 gives a residual of 7 at
+$\mu=2$, so its density is $c(1+49/4)^{-5/2}$.
+
+Independence lets us multiply the four densities. Here are the factors
+inside the parentheses, before raising each to the power $-5/2$.
+
+| Proposed mean | Quarter 1 | Quarter 2 | Quarter 3 | Quarter 4 | Likelihood divided by $c^4$ |
+|---:|---:|---:|---:|---:|---:|
+| 2 | 1.25 | 1 | 1 | 13.25 | $16.5625^{-5/2}\approx0.000896$ |
+| 3 | 2 | 1.25 | 1.25 | 10 | $31.25^{-5/2}\approx0.000183$ |
+
+Moving from 2 to 3 fits the last quarter better but fits the first
+three worse. Taken together, the data favour 2 over 3 by a likelihood
+ratio of about $4.9$. These two values illustrate the calculation.
+We still need to average over the full range of possible means.
+
+**3. Why can we use the likelihood as a weight?**
+
+Let $q(\mu)$ denote the density we draw from. Importance sampling
+divides the target density by that sampling density. Here we draw
+from the prior, so $q(\mu)=p(\mu)$. Substitute Bayes' rule first.
+
+$$
+\begin{aligned}
+\frac{p(\mu\mid y)}{q(\mu)}
+&=\frac{p(y\mid\mu)p(\mu)}{p(y)q(\mu)}\\
+&=\frac{p(y\mid\mu)p(\mu)}{p(y)p(\mu)}\\
+&=\frac{p(y\mid\mu)}{p(y)}.
+\end{aligned}
+$$
+
+The prior already determines how often we draw each region.
+The factor $c^4/p(y)$ is common to all draws and cancels when we
+divide each weight by the sum of the weights. Thus for draw $m$,
+
+$$
+w_m=\prod_{i=1}^4\left(1+\frac{(y_i-\mu^{(m)})^2}{4}\right)^{-5/2},
+\qquad \bar w_m=\frac{w_m}{\sum_j w_j}.
+$$
+
+**4. Average the proposed means.**
+
+The exercise draws 50,000 values from the prior. Multiplying each
+by its normalised weight and adding gives
+$\sum_m\bar w_m\mu^{(m)}\approx 1.75$ percentage points.
+The Student-$t$ model lets the first three quarters carry more influence.
+Both models use unit scale, which implies variance one for the Normal
+and two for this Student-$t$. The comparison changes both variance
+and tail behaviour.
+:::
 
 ## Discussion and connection to the exercises {#sec-discussion}
 

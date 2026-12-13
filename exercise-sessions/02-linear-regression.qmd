@@ -108,7 +108,7 @@ $$Q=1.04+0.4^2=1.20,\qquad a_1=5,\qquad d_1=2.6.$$
 Check the constant terms too. They give $10+1-5(1.4)^2=1.20$.
 :::
 
-## Exercise 3. Implement the model in Python
+## Exercise 3. Estimate market beta in Python
 
 ### Python setup
 
@@ -208,7 +208,12 @@ ax.axvline(1, color="0.4", linestyle="--")
 ax.set(xlabel="Market beta", ylabel="Density")
 ax.grid(axis="y", alpha=0.3)
 ax.spines[["top", "right"]].set_visible(False)
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2, frameon=False)
+ax.annotate("Prior", (0.45, prior.pdf(0.45)), xytext=(0.05, 0.42),
+            textcoords="axes fraction", color="#aa8066",
+            arrowprops=dict(arrowstyle="-", color="#aa8066"))
+ax.annotate("Posterior", (posterior.mean(), posterior.pdf(posterior.mean())),
+            xytext=(0.78, 0.85), textcoords="axes fraction", color="#527a99",
+            arrowprops=dict(arrowstyle="-", color="#527a99"))
 fig.tight_layout()
 plt.show()
 ```
