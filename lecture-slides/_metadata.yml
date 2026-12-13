@@ -1,8 +1,8 @@
 title: "Applied Bayesian Econometrics"
 author:
   - name: Dr. Christoph Frey
-    affiliations: University of Freiburg
-date: "Winter term 2026/27"
+    affiliations: Lancaster University
+date-format: "D MMMM YYYY"
 format:
   revealjs:
     theme: ../theme/freiburg_clean.scss

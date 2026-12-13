@@ -20,6 +20,7 @@ $presentation-heading-font: "Roboto", sans-serif !default;
 $presentation-heading-color: $fr-blue !default;
 $presentation-heading-font-weight: lighter;
 $presentation-font-size-root: 32px;
+$presentation-font-smaller: 0.8;   // Quarto default 0.7; scales text when smaller: true
 
 // colors
 $body-color: $jet !default;

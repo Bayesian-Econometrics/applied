@@ -1,6 +1,7 @@
 ---
 title: "Metropolis–Hastings and NUTS sampling"
 subtitle: "Lecture 5 · From posterior ratios to gradient-based proposals"
+date: 2026-12-18
 jupyter: python3
 execute:
   echo: false
@@ -76,7 +77,7 @@ It cancels when we compare two heights.
 ## Which way should we move?
 
 ```{python}
-#| label: fig-mh-beta
+#| label: mh-beta
 #| out-height: "400px"
 grid = np.linspace(0, 1, 501)
 density = stats.beta.pdf(grid, 9, 5)
@@ -215,7 +216,7 @@ Why is the last line outside the conditional block?
 ## How far should we propose to move?
 
 ```{python}
-#| label: fig-mh-proposal-width
+#| label: mh-proposal-width
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 width = 0.02
@@ -243,7 +244,7 @@ plt.show()
 ## How far does a proposal with SD 0.3 move?
 
 ```{python}
-#| label: fig-mh-proposal-width-2
+#| label: mh-proposal-width-2
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 width = 0.3
@@ -271,7 +272,7 @@ plt.show()
 ## How far does a proposal with SD 1.5 move?
 
 ```{python}
-#| label: fig-mh-proposal-width-3
+#| label: mh-proposal-width-3
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 width = 1.5
@@ -327,7 +328,7 @@ Exponentiate and rearrange to obtain
 $p_i=(1-p_i)e^{\eta_i}$, so $p_i=1/(1+e^{-\eta_i})$.
 
 ```{python}
-#| label: fig-logit-link
+#| label: logit-link
 #| out-height: "400px"
 eta_grid = np.linspace(-6, 6, 501)
 p_grid = np.exp(-np.logaddexp(0, -eta_grid))
@@ -435,7 +436,7 @@ The energy changes from 0.5 to 0.499802. Why is there a small difference?
 ## How accurately does leapfrog follow the path?
 
 ```{python}
-#| label: fig-hmc-energy-trajectory
+#| label: hmc-energy-trajectory
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 angle = np.linspace(0, 2 * np.pi, 400)
@@ -652,7 +653,7 @@ print("Chain means for children under six:", hmc[:, :, 3].mean(axis=1).round(3))
 ```
 
 ```{python}
-#| label: fig-logistic-sampler-comparison
+#| label: logistic-sampler-comparison
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 for chain, color in zip(mh, [BLUE, BROWN]):
@@ -670,7 +671,7 @@ plt.show()
 ## How does the HMC trace compare?
 
 ```{python}
-#| label: fig-logistic-sampler-comparison-2
+#| label: logistic-sampler-comparison-2
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 for chain, color in zip(hmc, [BLUE, BROWN]):
@@ -686,7 +687,7 @@ plt.show()
 ## How quickly does dependence decay?
 
 ```{python}
-#| label: fig-logistic-sampler-comparison-3
+#| label: logistic-sampler-comparison-3
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 for label, chains, color in [("MH", mh, BLUE), ("HMC", hmc, BROWN)]:
@@ -754,7 +755,7 @@ for method, chains in [("MH", mh), ("HMC", hmc)]:
 ```
 
 ```{python}
-#| label: fig-participation-gap
+#| label: participation-gap
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 for column, color, label in [(0, BLUE, "No child under six"), (1, BROWN, "One child under six")]:
@@ -772,7 +773,7 @@ plt.show()
 ## How large is the paired difference?
 
 ```{python}
-#| label: fig-participation-gap-2
+#| label: participation-gap-2
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 ax.hist(gap, bins=40, density=True, color=BLUE, alpha=0.65)

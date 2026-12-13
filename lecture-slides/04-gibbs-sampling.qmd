@@ -1,6 +1,7 @@
 ---
 title: "Gibbs sampling"
 subtitle: "Lecture 4 · Joint draws from conditional distributions"
+date: 2026-12-17
 jupyter: python3
 execute:
   echo: false
@@ -148,7 +149,7 @@ At $\sigma^{2(0)}=4$, the precision is $1/4+4/4=1.25$.
 ## Which variance makes the data more informative?
 
 ```{python}
-#| label: fig-gibbs-mean-conditionals
+#| label: gibbs-mean-conditionals
 #| out-height: "415px"
 mean_grid = np.linspace(-4, 5, 500)
 fig, ax = plt.subplots()
@@ -329,7 +330,7 @@ $$x\mid z\sim N(0.8z,0.36),\qquad z\mid x\sim N(0.8x,0.36).$$
 ## Twenty sweeps from a distant start
 
 ```{python}
-#| label: fig-gibbs-conditional-moves
+#| label: gibbs-conditional-moves
 #| out-height: "415px"
 rho = 0.8
 point = np.array([-2.5, 2.5])
@@ -408,7 +409,7 @@ At stationarity the correlation one sweep apart is $\rho^2$.
 After $\ell$ sweeps it is $\rho^{2\ell}$.
 
 ```{python}
-#| label: fig-gibbs-theoretical-autocorrelation
+#| label: gibbs-theoretical-autocorrelation
 #| out-height: "290px"
 lags = np.arange(21)
 fig, ax = plt.subplots()
@@ -539,7 +540,7 @@ school_draws = kept[:, :, 1]
 ```
 
 ```{python}
-#| label: fig-wage-traces
+#| label: wage-traces
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 for chain, start, color in zip(chains, STARTS, [BLUE, BROWN]):
@@ -555,7 +556,7 @@ plt.show()
 ## Do the schooling coefficients agree after warm-up?
 
 ```{python}
-#| label: fig-wage-traces-2
+#| label: wage-traces-2
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 for chain, start, color in zip(chains, STARTS, [BLUE, BROWN]):
@@ -598,7 +599,7 @@ print(f"Probability above 8%: {(premium > 8).mean():.3f}")
 ```
 
 ```{python}
-#| label: fig-wage-premium
+#| label: wage-premium-plot
 #| out-height: "350px"
 fig, ax = plt.subplots(figsize=(9, 4))
 ax.hist(premium.ravel(), bins=50, density=True, color=BLUE, alpha=0.65)
@@ -631,7 +632,7 @@ for label, values in [("Group median", median_wage), ("New worker", new_wage)]:
 ```
 
 ```{python}
-#| label: fig-wage-prediction
+#| label: wage-prediction-plot
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 for row, values, color in [(1, median_wage, BLUE), (0, new_wage, BROWN)]:

@@ -1,6 +1,7 @@
 ---
 title: "Monte Carlo integration and importance sampling"
 subtitle: "Lecture 3 · Computing posterior expectations"
+date: 2026-12-16
 jupyter: python3
 execute:
   echo: false
@@ -174,7 +175,7 @@ What happens to our uncertainty about the coin?
 ## Which uncertainty shrinks with more draws?
 
 ```{python}
-#| label: fig-mc-convergence-2
+#| label: mc-convergence-2
 #| out-height: "390px"
 checkpoints = np.unique(np.geomspace(20, N_DRAWS, 100).astype(int))
 running_mean = np.array([theta_draws[:m].mean() for m in checkpoints])
@@ -544,7 +545,7 @@ a factor of 19.5. The plug-in value of 4.452 is 0.016 higher than 4.436.
 ## Optional — How close is the running mean to the integral?
 
 ```{python}
-#| label: fig-mc-convergence
+#| label: mc-convergence
 #| out-height: "390px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 ax.plot(checkpoints, running_mean, color=BLUE)

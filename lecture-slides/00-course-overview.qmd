@@ -1,6 +1,7 @@
 ---
 title: "Course overview"
 subtitle: "Lecture 0 · Organisation, structure and examination"
+date: 2026-12-14
 ---
 
 ## About me

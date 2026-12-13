@@ -1,6 +1,7 @@
 ---
 title: "The linear regression model"
 subtitle: "Lecture 2 · Conjugate Bayesian regression"
+date: 2026-12-15
 jupyter: python3
 execute:
   echo: false

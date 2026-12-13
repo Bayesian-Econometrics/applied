@@ -1,6 +1,7 @@
 ---
 title: "Introduction: the Bayesian paradigm"
 subtitle: "Lecture 1 · Learning from observations"
+date: 2026-12-14
 jupyter: python3
 execute:
   echo: false
@@ -148,7 +149,7 @@ The **maximum likelihood estimate** is $\hat\theta=7/10$.
 
 ```{python}
 #| out-height: "430px"
-#| label: fig-coin-likelihood
+#| label: coin-likelihood
 likelihood_grid = np.linspace(0.001, 0.999, 600)
 fig, ax = plt.subplots()
 for n_tosses, heads, color, label in [
@@ -233,7 +234,7 @@ At fixed mean $\mu=a/(a+b)$, a larger $a+b$ reduces the variance
 $\mu(1-\mu)/(a+b+1)$.
 
 ```{python}
-#| label: fig-beta-prior-shapes
+#| label: beta-prior-shapes
 #| out-height: "325px"
 prior_grid = np.linspace(0.001, 0.999, 500)
 shape_cases = [(1, 1), (2, 2), (20, 20), (7, 3)]
@@ -327,7 +328,7 @@ posterior for every possible binomial count.
 
 ```{python}
 #| out-height: "350px"
-#| label: fig-beta-learning
+#| label: beta-learning
 a, b, n, s = 2, 2, 10, 7
 prior = stats.beta(a, b)
 posterior = stats.beta(a + s, b + n - s)
@@ -373,7 +374,7 @@ With 70% heads, the prior weight falls from $4/14$ to $4/104$
 as the sample grows from 10 to 100. The mean rises to $72/104\approx0.692$.
 
 ```{python}
-#| label: fig-posterior-concentration
+#| label: posterior-concentration
 #| out-height: "265px"
 fig, ax = plt.subplots(figsize=(9, 4.5))
 for n_obs, n_heads, color in zip([10, 40, 100], [7, 28, 70], [GREY, BROWN, BLUE]):
@@ -471,7 +472,7 @@ otherwise. Let $\theta$ be the probability of underperformance.
 
 ```{python}
 #| out-height: "340px"
-#| label: fig-market-observations
+#| label: market-observations
 DATA = next(p for p in (Path("data"), Path("../data")) if p.exists())
 market = pd.read_parquet(DATA / "ff_factors_monthly.parquet")["mkt_rf"].dropna()
 returns = market.loc["2024-01-01":"2024-12-31"]
@@ -514,7 +515,7 @@ The exponents are $5-1$ and $11-1$, so $\theta\mid y\sim\operatorname{Beta}(5,11
 
 ```{python}
 #| out-height: "430px"
-#| label: fig-market-prior-sensitivity
+#| label: market-prior-sensitivity
 prior_cases = [("Uniform: Beta(1,1)", 1, 1),
                ("Teaching prior: Beta(2,2)", 2, 2),
                ("Stronger centre: Beta(20,20)", 20, 20)]
@@ -614,7 +615,7 @@ For seven heads in ten tosses, the exact binomial interval is $[0.348,0.933]$. W
 
 ```{python}
 #| out-height: "430px"
-#| label: fig-confidence-coverage
+#| label: confidence-coverage
 rng = np.random.default_rng(7)
 true_theta, sample_size = 0.7, 10
 successes = rng.binomial(sample_size, true_theta, size=60)
@@ -662,7 +663,7 @@ binomial count probabilities over its Beta posterior gives the
 
 ```{python}
 #| out-height: "430px"
-#| label: fig-predictive-counts
+#| label: predictive-counts
 future_n = 10
 counts = np.arange(future_n + 1)
 predictive = stats.betabinom(future_n, a + s, b + n - s)
