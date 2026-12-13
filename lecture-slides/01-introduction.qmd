@@ -52,11 +52,13 @@ A p-value, a posterior probability and a forecast answer three different questio
 In 2024 the US stock market earned less than the risk-free rate in
 3 of 12 months. The observed frequency was $3/12=25\%$.
 
+Let $\theta$ denote the unknown probability that the market earns less than the risk-free rate in a given month.
+
 | Task | Question |
 |:--|:--|
-| Estimation | What is the probability of underperformance in a month? |
-| Uncertainty | How precisely can we estimate it from a year of returns? |
-| Assessing a hypothesis | How plausible is a probability above one half? |
+| Estimation | What is our estimate of $\theta$? |
+| Uncertainty | How precisely can we estimate $\theta$ from twelve months? |
+| Assessing a hypothesis | How likely is it that $\theta>0.5$? |
 | Prediction | Will the market underperform in January 2025? How often in the next twelve months? |
 
 Using a sample to draw conclusions about an unknown quantity is called
