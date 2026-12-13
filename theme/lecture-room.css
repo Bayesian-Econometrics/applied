@@ -1,0 +1,94 @@
+.reveal .slides section.level2 {
+  font-size: 32px;
+  line-height: 1.24;
+}
+
+.reveal .slides section.level2 p {
+  margin: 0.44em 0;
+  font-weight: 400;
+}
+
+.reveal .slides section.level2 h2 {
+  font-size: 1.45em;
+  font-weight: 400;
+  margin-bottom: 0.45em;
+}
+
+.reveal .slides section.level2 table {
+  font-size: 0.875em;
+}
+
+.reveal .slides section.level2 td,
+.reveal .slides section.level2 li {
+  font-weight: 400;
+}
+
+.reveal .slides .learning-summary {
+  border-left: 6px solid #14835b;
+  background: #edf8f2;
+  padding: 0.3em 0.8em;
+}
+
+.reveal .slides .learning-summary p:first-child {
+  color: #10563d;
+}
+
+.reveal .slides .MathJax_Display,
+.reveal .slides mjx-container[display="true"] {
+  margin: 0.45em 0 !important;
+}
+
+.reveal .slides section.level2 .cell p,
+.reveal .slides section.level2 .cell img {
+  margin: 0;
+  line-height: 1;
+}
+
+.reveal .slides .cell .lightbox {
+  display: block;
+  line-height: 1;
+}
+
+.reveal .slides section.level2 .cell img {
+  display: block;
+  width: auto;
+  max-height: 405px;
+  margin-inline: auto;
+}
+
+.reveal .slides section.level2.plot-between-text .cell img {
+  max-height: 370px;
+}
+
+.reveal .slides .probability-comparison col:nth-child(1) {
+  width: 61% !important;
+}
+
+.reveal .slides .probability-comparison col:nth-child(2) {
+  width: 26% !important;
+}
+
+.reveal .slides .probability-comparison col:nth-child(3) {
+  width: 13% !important;
+}
+
+.reveal .slides .probability-comparison :is(th, td) {
+  padding-block: 0.42em;
+}
+
+.reveal .slides section.level2.long-heading h2 {
+  font-size: 1.26em;
+}
+
+.reveal .slides .coverage .cell {
+  float: right;
+  width: 54%;
+}
+
+.reveal .slides .coverage > p:last-child {
+  width: 44%;
+}
+
+.reveal .slides section.level2 .quarto-auto-generated-content p {
+  margin: 0;
+}

@@ -31,19 +31,6 @@ less across repeated runs.
 Finally, estimate mean growth when one quarter looks unusual. This time
 we draw from a prior and must decide how much each draw should count.
 
-| Minutes | Activity | Work | Walkthrough |
-|:--|:--|--:|--:|
-| 0–3 | Discuss the colleague's claim | | 3 min |
-| 3–8 | Derive the variance posterior | 3 min | 2 min |
-| 8–20 | Calculate four payoffs by hand | 7 min | 5 min |
-| 20–30 | Pricing briefing and setup | | 10 min |
-| 30–40 | Python 1. Draw variance | 6 min | 4 min |
-| 40–52 | Python 2. Simulate payoffs | 7 min | 5 min |
-| 52–67 | Python 3. Compare running averages | 8 min | 7 min |
-| 67–82 | Python 4. Estimate mean growth | 9 min | 6 min |
-| 82–87 | Report the results | | 5 min |
-| 87–90 | Questions | | 3 min |
-
 Keep each solution closed until you have tried the task. The supplied
 setup and the Black–Scholes function are ready to run.
 
@@ -445,7 +432,7 @@ simulation error. The Student-$t$ likelihood gives the exceptional
 quarter less influence. The two error models also have different variances.
 :::
 
-## Discussion (5 minutes)
+## Discussion
 
 Explain why the estimate of mean growth changed. Then return to the
 analyst's claim. Report the call value with its numerical standard error and the posterior

@@ -16,12 +16,9 @@ Compare workers with the same potential experience. We will estimate the
 percentage difference in their median hourly wages associated with one
 additional year of education. How likely is a difference above 8%?
 
-**Opening discussion (5 minutes).** Lecture 3 drew a variance from its
+**Opening discussion.** Lecture 3 drew a variance from its
 marginal posterior. Today we can draw a variance given the regression
 coefficients and coefficients given the variance. Where could we start?
-
-Allow 8 minutes to work and 7 minutes to compare solutions for each task.
-Keep 10 minutes for the final discussion.
 
 ## Exercise 1. Derive both full conditionals
 
@@ -269,7 +266,7 @@ about 7.8% to 11.0%. Roughly 4% of draws lie below 8%. That is less
 than 5% but more than the 2.5% removed from the lower tail.
 :::
 
-## Discussion (10 minutes)
+## Discussion
 
 What does the estimated difference tell a student deciding whether to
 stay in school? Name one omitted factor that could explain some of the

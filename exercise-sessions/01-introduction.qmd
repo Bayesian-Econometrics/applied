@@ -19,8 +19,11 @@ next month. Would you make the same forecast?
 Define $Y_t=1$ if the strategy's return exceeds the benchmark return
 in month $t$ and $Y_t=0$ otherwise. We assume that the monthly indicators
 are independent conditional on a common probability
-$\theta$ of outperformance. The count is $S=Y_1+\cdots+Y_{12}$.
-Its observed value is $s=9$.
+$\theta$ of outperformance. The same assumptions apply to future months.
+In the lecture, 1 meant the market underperformed. Here 1 means the
+strategy **outperformed** its benchmark.
+
+We observe $s=9$ for the count $S=Y_1+\cdots+Y_{12}$.
 
 Use a Beta$(5,5)$ prior for $\theta$. This is an illustrative assumption
 made before observing the sample. It assigns equal probability to
@@ -36,29 +39,14 @@ The first concerns the strategy's underlying outperformance probability.
 The second concerns a single future outcome. At the end, give the manager
 a numerical answer to each question.
 
-| Minutes | Activity |
-|:--|:--|
-| 0–10 | Open the notebook, run the setup and discuss the forecast |
-| 10–15 | Derive the posterior and identify the weights |
-| 15–30 | Calculate the forecast by hand |
-| 30–45 | Python 1. Construct the grid and evaluate the prior and likelihood |
-| 45–60 | Python 2. Normalise and plot the posterior |
-| 60–75 | Python 3. Estimate the two probabilities and check the approximation |
-| 75–85 | Interpret the results and discuss the investment decision |
-| 85–90 | Questions and time to finish calculations |
-
 If Jupyter or SciPy fails, pair up or use the worked grid cell on this
-page. Spend three minutes deriving the posterior and two comparing answers.
-For each 15-minute block, work independently for eight minutes before
-the seven-minute walkthrough.
+page.
 
 ## Exercise 1. Derive the posterior
 
-Work on paper. Let $S$ count the months of outperformance in $n$ months.
-We observe $S=s$ and use a Beta$(a,b)$ prior, where $a,b>0$.
-Here $L(\theta)$ is the likelihood for the count $S=s$. The chapter
-used the sequence $y$. Both give the same posterior because the number
-of sequences with this count is independent of $\theta$.
+Work on paper. Let $S$ count outperforming months out of $n$.
+Write $L(\theta)=P(S=s\mid\theta)$. Use a Beta$(a,b)$ prior with $a,b>0$. Derive the update for $S=s$.
+You will use it with $s=9$ and $n=12$ in Exercise 2.
 
 1. Write down the binomial likelihood and the prior density
 2. Multiply the two expressions and collect powers of $\theta$ and $1-\theta$.
@@ -208,12 +196,7 @@ Run the supplied cell once. The sample size `n` and count `s` are 12
 and 9. The prior parameters `a` and `b` are both 5. The variable `size`
 sets the number of grid cells to 100.
 
-The first plotting function displays the prior density and the count
-likelihood on separate axes. For the combined plot the second function
-divides each posterior cell probability by its width to estimate the density.
-It divides each likelihood value by the estimated area under the likelihood
-curve. With width $\Delta$ that area is $\Delta\sum_j L(\theta_j)$.
-This rescaling is only for comparing the curves.
+Use `plot_inputs` to inspect the prior and likelihood separately. Use `plot_update` once you have calculated the posterior cell probabilities.
 
 ```{python}
 import numpy as np
@@ -255,8 +238,9 @@ def plot_update(theta, prior, likelihood, mass):
 ### Python 1. Where do the prior and likelihood peak?
 
 For $J$ equal cells the width is $\Delta=1/J$. Cell $j$ runs from
-$j\Delta$ to $(j+1)\Delta$, where $j=0,\ldots,J-1$. Python starts at
-zero. Cell 61 in the chapter therefore has index 60. At each midpoint
+$j\Delta$ to $(j+1)\Delta$, where $j=0,\ldots,J-1$. The chapter numbers
+cells from 1 to 100. Its cell 61 covers 0.60 to 0.61. Python starts
+at zero, so this cell has index 60. At each midpoint
 evaluate the prior and likelihood for $a=b=5$, $n=12$ and $s=9$.
 
 1. Split the interval from zero to one into 100 equal cells. Store the
@@ -278,8 +262,9 @@ therefore 0.005 and 0.995.
 Use `stats.beta.pdf` for the density of the continuous parameter and
 `stats.binom.pmf` for the probability of the discrete count.
 The argument `s` is fixed at nine. Only the proposed probability changes.
-For large samples we often work with log weights because multiplying
-many small probabilities can give zero in floating-point arithmetic.
+With large samples the joint probabilities can become too small for a
+computer to store. We can then add the logarithms of the prior probabilities
+and the likelihoods. Here we can multiply the probabilities directly.
 
 ```{python}
 width = 1 / size
@@ -365,9 +350,10 @@ raised the probability assigned to this interval from 2.05% to 3.55%.
 The posterior density exceeds the prior density from about $\theta=0.54$
 to $\theta=0.90$. Near 0.3 it lies below the prior density.
 
-The plot divides each posterior probability by the cell width to recover
-a density. It divides the likelihood by its numerical integral so that
-the three curves can be compared on the same axis.
+The plot divides each posterior probability by the cell width $\Delta$
+to estimate the density. To compare all three curves on one scale, it
+divides the likelihood by its approximate area $\Delta\sum_j L(\theta_j)$.
+This rescaling affects only the plot.
 :::
 
 ### Python 3. What have we learned about the strategy?
@@ -379,8 +365,13 @@ Can it contribute to the probability that $\theta>0.5$?
 1. Calculate the posterior mean by weighting the midpoints by `mass`
 2. Add the probabilities of cells above 0.5. With 100 cells, 0.5 is
    exactly a cell boundary
-3. Compare with `stats.beta(a + s, b + n - s)`. Which result answers the
-   manager's question about next month?
+3. Check both answers against the exact posterior using the supplied line.
+   Which result answers the manager's question about next month?
+
+```python
+exact = stats.beta(a + s, b + n - s)
+exact.mean(), exact.sf(0.5)
+```
 
 ::: {.callout-note collapse="true"}
 ## Show Python 3
@@ -487,7 +478,7 @@ for alpha, endpoint in zip(levels, interval):
 print("Interpolated:", np.interp(levels, cumulative, theta + width / 2))
 ```
 
-The midpoint rule gives $[0.435,0.815]$. Each cumulative probability
+Reporting cell midpoints gives $[0.435,0.815]$. Each cumulative probability
 corresponds to a cell's right edge. Interpolating between these edges
 gives $[0.4304,0.8189]$, matching the exact interval $[0.4303,0.8189]$
 to three decimal places.
@@ -516,8 +507,8 @@ For Beta$(1,1)$, Beta$(5,5)$ and Beta$(50,50)$ the probabilities of
 $\theta>0.5$ are **0.954, 0.905 and 0.715**. The posterior means are
 $10/14$, $14/22$ and $59/112$. All three prior means
 are 0.5. Under Beta$(50,50)$ the prior mean receives weight
-$100/(100+12)\approx0.893$. Only $12/112$ of the estimate comes from
-the observed proportion, so this posterior mean stays closest to 0.5.
+$100/112\approx0.893$. The observed proportion receives weight $12/112$.
+This posterior mean stays closest to 0.5.
 :::
 
 ### C. More observations
@@ -548,12 +539,13 @@ for trials, wins in [(12, 9), (120, 90)]:
 | Beta(5,5) | [0.430, 0.819] | [0.652, 0.803] |
 | Beta(50,50) | [0.434, 0.618] | [0.572, 0.699] |
 
-All three intervals narrow. With the Beta(5,5) prior, the prior weight
+All three intervals narrow. To isolate the effect of sample size on the
+mean, hold the prior fixed at Beta(5,5). Its weight
 falls from $10/22$ to $10/130$. The posterior mean rises from $14/22$
 to $95/130$, closer to the observed frequency of 0.75.
 :::
 
-### D. More grid points
+### D. More grid cells
 
 Keep the original data and Beta(5,5) prior. Compare 25, 100 and 1,000
 cells. How do you handle the cell centred exactly at 0.5 on the first grid?
@@ -778,13 +770,13 @@ count of absences. This is called Laplace smoothing.
 ### G. Return to the hand calculation
 
 For Exercise 2 calculate the posterior variance and the expected number
-of outperforming months next year. A Beta$(a,b)$ distribution with mean
-$\mu$ has variance $\mu(1-\mu)/(a+b+1)$.
+of outperforming months next year. A Beta$(a_n,b_n)$ posterior with mean
+$\mu_n$ has variance $\mu_n(1-\mu_n)/(a_n+b_n+1)$. Here $a_n=14$ and $b_n=8$.
 
 ::: {.callout-note collapse="true"}
 ## Show the two calculations
 
-For the variance, $\mu=14/22$, $1-\mu=8/22$ and $14+8+1=23$.
+For the variance, $\mu_n=14/22$, $1-\mu_n=8/22$ and $14+8+1=23$.
 
 $$
 \operatorname{Var}(\theta\mid S=9)

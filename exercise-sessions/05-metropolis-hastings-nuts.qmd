@@ -18,12 +18,9 @@ profiles with 12 years of education, 10 years of experience and family
 income of 20,000 dollars excluding the woman's own earnings. Profile A
 has no children under six. Profile B has one.
 
-**Opening discussion (5 minutes).** In the supplied runs, MH accepts about 23% of its moves and
+**Opening discussion.** In the supplied runs, MH accepts about 23% of its moves and
 HMC accepts about 94%. Would you expect the second method to predict higher
 participation? Explain what each percentage measures.
-
-Spend 8 minutes working on each task and 7 minutes comparing solutions.
-Reserve the last 10 minutes for the economic interpretation.
 
 ## Exercise 1. Derive the target and its gradient
 
@@ -406,7 +403,7 @@ points. If the results disagree, check scaling and priors first, then
 the target, gradient, repeated states, mixing and divergence warnings.
 :::
 
-## Discussion (10 minutes)
+## Discussion
 
 Explain the difference between lower participation in one profile and a
 causal effect of having a young child. Why would another million iterations

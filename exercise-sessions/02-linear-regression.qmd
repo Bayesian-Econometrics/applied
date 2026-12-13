@@ -23,20 +23,9 @@ and $\beta=(\alpha,\beta_{\rm mkt})^\top$. Write $y=(y_1,\ldots,y_n)^\top$
 for the vector of observed fund excess returns and $x_i^\top=(1,r_{m,i})$
 for row $i$ of $X$. Then $x_i^\top\beta$ is the conditional mean of $y_i$.
 
-**Opening discussion (5 minutes).** Suppose $\alpha=0$ and $\beta_{\rm mkt}=1.2$.
+**Opening discussion.** Suppose $\alpha=0$ and $\beta_{\rm mkt}=1.2$.
 If $r_{m,i}=-5\%$, what is the expected fund excess return? Give an example
 of an error that would let the fund outperform the market that month.
-
-| Minutes | Activity | Independent work | Walkthrough |
-|:--|:--|--:|--:|
-| 0–5 | Discuss the client's claim | | |
-| 5–15 | Derive the coefficient update | 5 min | 5 min |
-| 15–30 | Calculate the four-observation example | 8 min | 7 min |
-| 30–40 | Python setup. Check units, simulate returns and specify the prior | | 10 min |
-| 40–55 | Python 1. Estimate the regression | 8 min | 7 min |
-| 55–65 | Python 2. Assess the evidence about market beta | 5 min | 5 min |
-| 65–80 | Python 3. Compare the two intervals | 8 min | 7 min |
-| 80–90 | Explain the results to the client and discuss questions | | |
 
 Keep the solution closed during independent work. The sample and the
 return units change between the hand calculation and Python 1.
@@ -58,7 +47,7 @@ $-R(\beta)/(2\sigma^2)$, where
 
 $$R(\beta)=(y-X\beta)^\top(y-X\beta)+(\beta-b_0)^\top P_0(\beta-b_0).$$
 
-For the five-minute derivation, start from the expanded expression below.
+Start from the expanded expression below.
 The solution shows the full expansion for revision.
 
 $$R(\beta)=\beta^\top(X^\top X+P_0)\beta
@@ -470,7 +459,7 @@ of two percentage points would give $-6\%+2\%=-4\%$, which exceeds the
 market return of −5%. A slope above one is compatible with this outcome.
 :::
 
-## Client discussion (10 minutes)
+## Client discussion
 
 Write two sentences for the client. Give one probability about market
 exposure and one about a single month. State the assumed market return.

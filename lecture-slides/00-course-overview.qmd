@@ -2,6 +2,11 @@
 title: "Course overview"
 subtitle: "Lecture 0 · Organisation, structure and examination"
 date: 2026-12-14
+format:
+  revealjs:
+    smaller: false
+    width: 1200
+    css: ../theme/lecture-room.css
 ---
 
 ## About me
@@ -17,31 +22,22 @@ date: 2026-12-14
 
 ## The course at a glance
 
-| | |
+**6 ECTS** · English · Python · 90-minute written exam
+
+180 hours in total, including 60 contact hours and 120 hours of independent study.
+The lecture and exercise session each carry 2 SWS.
+
+| Teaching block | Dates |
 |:--|:--|
-| Credit points | 6 ECTS |
-| Contact hours | 2 SWS lecture + 2 SWS exercise session |
-| Workload | 180 h: 60 h contact, 120 h independent study |
-| Language | English |
-| Software | Python |
-| Assessment | 90-minute written exam |
+| Lectures 1–5 | 14–18 December 2026 |
+| Lectures 6–10 | 18–22 January 2027 |
+| Lectures 11–15 | 1–5 February 2027 |
 
-Materials are on the course website. **ILIAS** is used for announcements and news.
+Lecture **08:15–09:45** · Exercises **10:15–11:45** · [Daily rooms](../course-information.qmd#dates)
 
-## Dates, times and registration
+Register for both in HISinOne. Separate exam registration is mandatory.
 
-Three teaching blocks of five days:
-
-- **Block 1:** 14–18 December 2026 (Lectures 1–5)
-- **Block 2:** 18–22 January 2027 (Lectures 6–10)
-- **Block 3:** 1–5 February 2027 (Lectures 11–15)
-
-Every day: **lecture 08:15–09:45**, **exercise session 10:15–11:45**.
-Rooms change between days: see the table on the
-[course information](../course-information.qmd#dates) page.
-
-Register in HISinOne for lecture **and** exercise session. Exam registration
-is separate and mandatory.
+Course materials are on the website. **ILIAS** carries news and announcements.
 
 ## What you will learn
 
