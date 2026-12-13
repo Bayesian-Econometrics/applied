@@ -17,10 +17,10 @@ format:
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}
 
-- A regression describes how the **expected return** changes with market conditions. Individual returns also vary around that expectation
-- Under a **Normal–Inverse-Gamma prior**, the observations and prior contribute separate terms to the same quadratic expression. Completing the square gives the posterior
-- Averaging over the unknown error variance gives a **Student-$t$ distribution** for each coefficient
-- A forecast for one new month includes the uncertainty about the regression line and the variation around it
+- Market beta measures how expected bank excess returns change when the market excess return rises by one percentage point.
+- The posterior combines prior information with the observed returns.
+- Averaging over the unknown error variance gives a Student-$t$ distribution for beta.
+- The posterior probability that bank beta exceeds one is 98.2%. If the market excess return is −5%, the probability that banks underperform the market that month is 64.2%.
 :::
 
 ## How much market risk do banks carry? {#sec-motivation}
@@ -69,7 +69,7 @@ return. The manager has three questions.
 3. How wide a range should we allow for **one month's** bank return?
 
 The first two concern unknown features of the relationship. The third also
-requires a forecast of the next disturbance.
+requires us to account for the error in a new month.
 
 ## How do we combine prior and sample information? {#sec-intuition}
 
@@ -77,34 +77,61 @@ Imagine starting with the simpler model in which every month has the same
 expected return $\mu$. This is a regression with just an intercept.
 It lets us see how Bayesian updating works before introducing matrices.
 
-### Learn one mean before learning several coefficients
+### Estimating a mean when the variance is known
 
 Take four illustrative monthly excess returns of $1,2,2,3$ percentage
-points. Their sample mean is $\bar y=2$. Assume independent Normal returns
-with a known standard deviation of two percentage points. For this example
-we work in percentage points throughout.
+points. Their sample mean is $\bar y=(1+2+2+3)/4=2$. Assume independent
+Normal returns with a known standard deviation of two percentage points,
+so the variance is $2^2=4$. Before seeing the sample, assign the unknown
+mean $\mu$ a Normal prior with mean zero and standard deviation two
+percentage points. These are illustrative assumptions.
 
 $$Y_i\mid\mu\sim N(\mu,4),\qquad \mu\sim N(0,4).$$
 
-The second argument of $N$ is a variance. The two fours have different jobs.
-The first measures how much returns vary around their mean. The second
-measures our prior uncertainty about the mean itself. Write $m_0=0$ and
-$v_0=4$ for the prior mean and variance, and $\sigma^2=4$ for return variance.
+The second argument of $N$ is a variance. Write $\sigma^2=4$ for the
+variance of a monthly return conditional on $\mu$, and $m_0=0$, $v_0=4$
+for the prior mean and variance of $\mu$. The two variances happen to
+be equal in this example. They describe different sources of uncertainty.
 
-Why does the likelihood have a Normal shape in $\mu$? Independence lets us
-multiply the four Normal densities. Ignoring factors independent of $\mu$,
+Write $y_i$ for the observed return in month $i$ and $y$ for the vector
+of $n=4$ returns. Conditional independence gives the likelihood
 
-$$p(y\mid\mu)\propto
-\exp\left[-\frac{1}{2\sigma^2}\sum_{i=1}^n(y_i-\mu)^2\right].$$
+$$
+\begin{aligned}
+p(y\mid\mu)
+&=\prod_{i=1}^n\frac{1}{\sqrt{2\pi\sigma^2}}
+\exp\left[-\frac{(y_i-\mu)^2}{2\sigma^2}\right]\\
+&=(2\pi\sigma^2)^{-n/2}
+\exp\left[-\frac{\sum_i(y_i-\mu)^2}{2\sigma^2}\right].
+\end{aligned}
+$$
 
-Write $y_i-\mu=(y_i-\bar y)+(\bar y-\mu)$ and expand the square. The cross term
-vanishes because $\sum_i(y_i-\bar y)=0$, leaving
+How does the likelihood change as we vary $\mu$? Write each deviation
+as $y_i-\mu=(y_i-\bar y)+(\bar y-\mu)$. Squaring and summing gives
 
-$$\sum_i(y_i-\mu)^2=\sum_i(y_i-\bar y)^2+n(\mu-\bar y)^2.$$
+$$
+\begin{aligned}
+\sum_i(y_i-\mu)^2
+&=\sum_i(y_i-\bar y)^2
++2(\bar y-\mu)\sum_i(y_i-\bar y)+n(\bar y-\mu)^2\\
+&=\sum_i(y_i-\bar y)^2+n(\bar y-\mu)^2.
+\end{aligned}
+$$
 
-The first term does not depend on $\mu$. The likelihood therefore has the shape
-of a Normal density centred at $\bar y$, with variance $\sigma^2/n=1$.
-**Individual observations are noisy, but their average is more informative.**
+In this sample the deviations from 2 are $-1,0,0,1$. They sum to
+zero, so the middle term is zero. Their squares sum to 2 regardless of
+the proposed mean. Hold the observations fixed and vary $\mu$. We call
+the resulting function $L(\mu)=p(y\mid\mu)$ the likelihood. Dropping
+factors that are constant in $\mu$ gives
+
+$$
+L(\mu)\propto\exp\left[-\frac{(\mu-\bar y)^2}{2(\sigma^2/n)}\right].
+$$
+
+Compare the exponent with $-(\mu-m)^2/(2v)$ in a Normal density for
+$\mu$. Its centre is $m=\bar y=2$ and its variance parameter is
+$v=\sigma^2/n=4/4=1$. This describes the shape of the likelihood.
+To obtain a posterior density for $\mu$ we also need the prior.
 
 ### Precision tells us how to combine information
 
@@ -114,20 +141,70 @@ $$p(\mu\mid y)\propto
 \exp\left[-\frac12\left\{\frac{(\mu-m_0)^2}{v_0}
 +\frac{n(\mu-\bar y)^2}{\sigma^2}\right\}\right].$$
 
-After expanding, the coefficient on $\mu^2$ is $1/v_0+n/\sigma^2$ and the
-coefficient on $-2\mu$ is $m_0/v_0+n\bar y/\sigma^2$. Matching these with
-$(\mu-m_1)^2/v_1$ gives
+To identify the posterior mean and variance, first expand the two
+squares inside the braces. Group the terms by powers of $\mu$.
 
-$$\frac1{v_1}=\frac1{v_0}+\frac n{\sigma^2},\qquad
-m_1=v_1\left(\frac{m_0}{v_0}+\frac{n\bar y}{\sigma^2}\right).$$
+$$
+\begin{aligned}
+\frac{(\mu-m_0)^2}{v_0}+\frac{n(\mu-\bar y)^2}{\sigma^2}
+&=\frac{\mu^2-2\mu m_0+m_0^2}{v_0}
++\frac{n(\mu^2-2\mu\bar y+\bar y^2)}{\sigma^2}\\
+&=\left(\frac1{v_0}+\frac n{\sigma^2}\right)\mu^2
+-2\mu\left(\frac{m_0}{v_0}+\frac{n\bar y}{\sigma^2}\right)+C.
+\end{aligned}
+$$
 
-The inverse of a variance is its **precision**. The prior contributes precision
-$1/4$ and the sample contributes precision $4/4=1$. Their sum is $1.25$, so
+Here $C=m_0^2/v_0+n\bar y^2/\sigma^2$ is independent of $\mu$.
+For a Normal posterior with mean $m_1$ and variance $v_1$, the corresponding
+expression is
 
-$$v_1=0.8,\qquad m_1=0.8(0+2)=1.6.$$
+$$
+\frac{(\mu-m_1)^2}{v_1}
+=\frac{\mu^2}{v_1}-2\mu\frac{m_1}{v_1}+\frac{m_1^2}{v_1}.
+$$
 
-The posterior mean gives weight 0.2 to the prior mean and 0.8 to the sample mean.
-It lies closer to the sample mean because the sample supplies more precision.
+Constants in $\mu$ affect only the normalising factor. Equating the
+coefficients of $\mu^2$ and $-2\mu$ gives
+
+$$
+\frac1{v_1}=\frac1{v_0}+\frac n{\sigma^2},\qquad
+\frac{m_1}{v_1}=\frac{m_0}{v_0}+\frac{n\bar y}{\sigma^2}.
+$$
+
+The reciprocal of a variance is its **precision**. The prior precision
+is $1/v_0=1/4$. The sample mean has precision $n/\sigma^2=4/4=1$
+because we have four observations, each with variance four.
+Invert the first equation to find $v_1$. Multiply the second by $v_1$
+to find $m_1$.
+
+$$
+\begin{aligned}
+v_1&=(1/4+1)^{-1}=0.8,\\
+m_1&=v_1\left(\frac{m_0}{v_0}+\frac{n\bar y}{\sigma^2}\right)
+=0.8\left(\frac04+\frac{4\cdot2}{4}\right)=1.6.
+\end{aligned}
+$$
+
+Thus $\mu\mid y\sim N(1.6,0.8)$. To see how much each source of
+information contributes, substitute the expression for $v_1$ into $m_1$.
+
+$$
+m_1=\frac{m_0/v_0+n\bar y/\sigma^2}{1/v_0+n/\sigma^2}
+=w m_0+(1-w)\bar y,\qquad
+w=\frac{1/v_0}{1/v_0+n/\sigma^2}.
+$$
+
+One observation contributes precision $1/\sigma^2$. The prior contributes
+as much precision as $(1/v_0)/(1/\sigma^2)=\sigma^2/v_0=4/4=1$
+observation at the prior mean. The prior therefore receives weight
+$1/(1+4)=1/5$ and the four observations together receive $4/5$.
+The posterior mean is $(1/5)0+(4/5)2=1.6$ percentage points.
+We call this movement from the sample estimate toward the prior mean
+**shrinkage**.
+
+The figure uses standard deviations as inputs to the Normal density.
+They are $2$ for the prior, $1$ for the likelihood rescaled to unit area
+and $\sqrt{0.8}$ for the posterior.
 
 ```{python}
 #| label: setup-regression
@@ -164,7 +241,7 @@ plt.tight_layout()
 plt.show()
 ```
 
-**Pause and reason.** If observation variance were larger, should the posterior
+**Pause and reason.** If the error variance were larger, should the posterior
 mean move toward the prior or the sample? Which precision term changes? If we
 collect more observations at the same variance, which source gains weight?
 
@@ -178,15 +255,19 @@ In the warm-up every observation helped estimate the same mean. Now each
 month has its own conditional mean $\alpha+\beta_{\rm mkt}r_{m,i}$.
 Ordinary least squares (OLS) estimates the line by minimising the sum
 of squared residuals. To understand why this sum reappears in Bayesian
-regression, we need a probability model for those residuals.
+regression, we need a probability model for the errors $\varepsilon_i$.
 
 Collect the two coefficients in $\beta=(\alpha,\beta_{\rm mkt})^\top$.
 The vector $x_i=(1,r_{m,i})^\top$ includes the intercept and the market
 return. Its transpose is one row of the design matrix.
-For the −5% scenario the row $(1,-0.05)$ times this column gives
+In decimal units, $-5\%=-0.05$. Multiplying the row $(1,-0.05)$ by the column $\beta$ gives
 $\alpha-0.05\beta_{\rm mkt}$. Stacking one row per month gives the
 design matrix $X$. From here on $\beta$ denotes the whole coefficient
-vector and $\beta_{\rm mkt}$ denotes its market slope.
+vector and $\beta_{\rm mkt}$ denotes its market slope. In index notation,
+$\beta_1=\alpha$ and $\beta_2=\beta_{\rm mkt}$. We use $b_1$ for the
+posterior mean vector and $\sigma^2 B_1$ for the posterior covariance
+conditional on the error variance. Thus $b_{1,j}$ is entry $j$ of $b_1$
+and $B_{1,jj}$ is diagonal entry $j$ of $B_1$.
 
 ### From individual observations to the likelihood
 
@@ -205,9 +286,13 @@ $$\underbrace{y}_{n\times1}=\underbrace{X}_{n\times k}
 \underbrace{\beta}_{k\times1}+\underbrace{\varepsilon}_{n\times1},\qquad
 y\mid\beta,\sigma^2,X\sim N_n(X\beta,\sigma^2I_n).$$
 
-The identity matrix encodes independent errors with a common variance. This is
-a modelling assumption, not a consequence of Bayes' theorem. Conditioning on
-$X$ does not itself establish exogeneity or causality.
+The model assumes **strict exogeneity**. At the true parameters,
+$E[\varepsilon_i\mid X]=0$ for every month, even when we condition on
+market returns in all other months. The Normal model also assumes
+independent errors with common variance $\sigma^2$. We assume that the
+distribution of $X$ contains no information about $(\beta,\sigma^2)$.
+These are economic and statistical assumptions we make before applying
+Bayes' theorem.
 
 One observation contributes
 
@@ -215,102 +300,189 @@ $$p(y_i\mid\beta,\sigma^2,x_i)
 =(2\pi\sigma^2)^{-1/2}
 \exp\left[-\frac{(y_i-x_i^\top\beta)^2}{2\sigma^2}\right].$$
 
-Multiplication across observations adds the squared residuals in the exponent:
+Multiplying the densities adds the squared deviations
+$(y_i-x_i^\top\beta)^2$ in the exponent.
 
 $$p(y\mid\beta,\sigma^2,X)
 =(2\pi\sigma^2)^{-n/2}
 \exp\left[-\frac{(y-X\beta)^\top(y-X\beta)}{2\sigma^2}\right].$$
 
-For fixed variance, coefficients receive higher likelihood when they produce
-smaller squared residuals. The factor $(\sigma^2)^{-n/2}$ also matters: without
-it, increasing variance could always make residuals look less surprising.
-It cannot be discarded when variance is unknown.
+How does this likelihood relate to OLS? Taking logarithms gives
+
+$$
+\log p(y\mid\beta,\sigma^2,X)
+=-\frac n2\log(2\pi\sigma^2)
+-\frac{(y-X\beta)^\top(y-X\beta)}{2\sigma^2}.
+$$
+
+At any fixed $\sigma^2>0$, maximising this expression over $\beta$
+is equivalent to minimising the residual sum of squares. Thus the
+Normal likelihood and OLS give the same coefficient estimate. When
+estimating $\sigma^2$ we must also keep the first term because it
+varies with the proposed variance.
 
 ### What can the observations tell us about the slope?
 
-If every market return were zero, the fitted return would equal $\alpha$
-for every value of the slope. The likelihood would provide no information
-about market beta. More generally, if all market returns were equal,
-many intercept and slope combinations would give the same fitted line at
-that single market return.
+Suppose the market excess return is 2% every month. With intercept zero
+and slope one the fitted return is $0+1(0.02)=0.02$. With intercept
+0.01 and slope 0.5 it is $0.01+0.5(0.02)=0.02$. Each month has the
+same fitted value under either choice. The two likelihoods are equal
+at any given error variance.
 
-With an intercept, the sample information about the slope after fitting
-the intercept depends on $\sum_i(r_{m,i}-\bar r_m)^2$. To see why, subtract
-the sample average from each fitted value. The intercept cancels and the
-deviation becomes $\beta_{\rm mkt}(r_{m,i}-\bar r_m)$. Moving the slope by
-$\delta$ changes these deviations by $\delta(r_{m,i}-\bar r_m)$. The sum of
-squared changes is $\delta^2\sum_i(r_{m,i}-\bar r_m)^2$. A wider spread of
-market returns makes competing slopes easier to distinguish at a given
-noise level.
+What changes when market returns vary? For any proposed slope
+$\tilde\beta_{\rm mkt}$, the intercept that minimises the residual sum
+of squares is $\bar y-\tilde\beta_{\rm mkt}\bar r_m$, where $\bar r_m$
+is the sample mean market return. This choice makes the residuals sum
+to zero. The fitted return is then
+$\bar y+\tilde\beta_{\rm mkt}(r_{m,i}-\bar r_m)$.
+
+Start at the OLS slope and increase it by $\delta$. After refitting the
+intercept, the fitted return changes by $\delta(r_{m,i}-\bar r_m)$.
+Write $\hat e_i$ for the original OLS residual. The new sum of squares is
+
+$$
+\begin{aligned}
+\sum_i[\hat e_i-\delta(r_{m,i}-\bar r_m)]^2
+&=\sum_i\hat e_i^2-2\delta\sum_i\hat e_i(r_{m,i}-\bar r_m)
+  +\delta^2\sum_i(r_{m,i}-\bar r_m)^2\\
+&=RSS(\hat\beta)+\delta^2\sum_i(r_{m,i}-\bar r_m)^2.
+\end{aligned}
+$$
+
+The OLS normal equations give $\sum_i\hat e_i=0$ and
+$\sum_i\hat e_i r_{m,i}=0$, so the middle term is zero.
+The log likelihood falls by the increase in the sum of squares divided
+by $2\sigma^2$. At a given error variance, a larger spread of market
+returns makes the likelihood fall faster as we move away from the OLS slope.
 
 ## Why choose a joint prior for coefficients and variance?
 
-Our target is $p(\beta,\sigma^2\mid y,X)$. To update two unknowns we
-need their joint prior. The multiplication rule from Lecture 1 gives
+The slope measures market exposure. The error variance measures the
+variation in bank excess returns left unexplained by the market.
+Both are unknown, and the precision with which we estimate the slope
+depends on the error variance. Our target is therefore the joint
+posterior $p(\beta,\sigma^2\mid y,X)$. By the multiplication rule,
+we can specify a joint prior as
 $p(\beta,\sigma^2)=p(\beta\mid\sigma^2)p(\sigma^2)$.
 
-Hold $\sigma^2$ fixed in the likelihood. The exponent is quadratic in
-$\beta$, just like the Normal likelihood for one mean. A Normal coefficient
-prior adds another quadratic. Now hold $\beta$ fixed. The remaining factors
-are a power of $\sigma^2$ and an exponential involving $1/\sigma^2$.
-The Inverse-Gamma distribution has exactly these factors and only allows
-positive variances. These observations motivate the following choice.
+In Lecture 1 a Beta prior gave a Beta posterior. A prior is **conjugate**
+when the posterior belongs to the same distribution family as the prior.
+Which joint prior has this property for our regression?
+Consider the likelihood first as a function of one unknown and then
+as a function of the other.
 
-Use the **Normal–Inverse-Gamma (NIG)** prior
+1. **Fix $\sigma^2$.** The log likelihood is quadratic in $\beta$.
+   A Normal prior for $\beta$ adds a second quadratic expression,
+   just as in the intercept-only regression.
+2. **Fix $\beta$.** Let $RSS(\beta)=(y-X\beta)^\top(y-X\beta)$.
+   The likelihood as a function of the variance is proportional to
+   $(\sigma^2)^{-n/2}\exp[-RSS(\beta)/(2\sigma^2)]$.
+
+We need a distribution for a positive error variance. The **Inverse-Gamma**
+distribution $IG(a_0,d_0)$ has shape $a_0>0$ and scale parameter $d_0>0$.
+Its density is
+
+$$
+p(\sigma^2)=\frac{d_0^{a_0}}{\Gamma(a_0)}
+(\sigma^2)^{-(a_0+1)}\exp(-d_0/\sigma^2),\qquad \sigma^2>0.
+$$
+
+Here $\Gamma$ denotes the Gamma function. The first fraction makes the
+density integrate to one. Removing this constant leaves the **kernel**.
+Multiplying it by the likelihood at a fixed $\beta$ adds the powers of
+$\sigma^2$ and adds $RSS(\beta)/2$ to $d_0$. The kernel retains its form.
+Increasing $d_0$ at fixed shape shifts probability toward larger variances.
+Increasing $a_0$ at fixed $d_0$ shifts it toward smaller variances.
+For $a_0>1$ the prior mean is $E[\sigma^2]=d_0/(a_0-1)$.
+
+Let $b_0$ be the conditional prior mean of $\beta$ and let $B_0$ be a
+positive-definite matrix. The **Normal–Inverse-Gamma (NIG)** prior is
 
 $$\beta\mid\sigma^2\sim N_k(b_0,\sigma^2B_0),\qquad
-\sigma^2\sim IG(a_0,d_0),$$
+\sigma^2\sim IG(a_0,d_0).$$
 
-where $B_0$ is positive definite and $a_0,d_0>0$. Our Inverse-Gamma convention is
-
-$$p(\sigma^2)=\frac{d_0^{a_0}}{\Gamma(a_0)}
-(\sigma^2)^{-(a_0+1)}\exp\left(-\frac{d_0}{\sigma^2}\right),
-\qquad \sigma^2>0.$$
-
-Thus $E[\sigma^2]=d_0/(a_0-1)$ when $a_0>1$. This density definition removes
-ambiguity about rate and scale conventions in software and textbooks.
+This is the natural conjugate prior. In terms of the precision
+$1/\sigma^2$ it is called the Normal–Gamma prior.
 
 | Prior quantity | Interpretation |
 |:--|:--|
-| $b_0$ | Prior centre for the regression coefficients. |
-| $B_0$ | Coefficient covariance relative to the noise variance. |
-| $a_0,d_0$ | Shape and scale governing uncertainty about noise variance. |
-| $P_0=B_0^{-1}$ | Coefficient precision apart from the common factor $1/\sigma^2$. |
+| $b_0$ | Conditional prior mean of the coefficient vector |
+| $B_0$ | Conditional prior covariance of the coefficients divided by $\sigma^2$ |
+| $a_0,d_0$ | Shape and scale of the prior for the error variance |
+| $P_0=B_0^{-1}$ | Coefficient precision apart from the common factor $1/\sigma^2$ |
 
-**The scaling by $\sigma^2$ is important.** A larger noise variance comes with
-a more dispersed conditional coefficient prior. Consequently, $\beta$ and
-$\sigma^2$ are not independent under this joint prior. This restriction makes
-the closed-form update possible. It should be an explicit modelling choice.
+To interpret $P_0$, imagine prior observations with design matrix $X_0$
+and outcomes $X_0b_0$. Their sum of squared deviations at $\beta$ would be
+$(\beta-b_0)^\top X_0^\top X_0(\beta-b_0)$. Thus $P_0$ plays the role of
+$X_0^\top X_0$, just as the scalar prior contributed one observation above.
 
-When $a_0>1$, the unconditional prior covariance is
+**What does multiplying $B_0$ by $\sigma^2$ assume?** Suppose the prior mean of
+the market beta is one and $B_{0,22}=100$. At an error standard deviation
+of 0.02 the conditional prior standard deviation of the slope is
+$\sqrt{0.02^2\cdot100}=0.2$. At 0.04 it is 0.4. The prior mean remains
+one in both cases. This illustrative prior allows greater uncertainty
+about exposure when returns vary more around the regression line.
+Thus $\beta$ and $\sigma^2$ are dependent under the prior. This can be
+reasonable if our prior information comes from a fixed number of earlier
+months. A noisier relationship would have made the slope harder to estimate.
 
-$$\operatorname{Var}(\beta)=E[\sigma^2]B_0=\frac{d_0}{a_0-1}B_0.$$
+The scaling also has a computational consequence. The likelihood and
+the coefficient prior both divide their quadratic forms by $2\sigma^2$.
+We can add their numerators before deriving the posterior. In Lecture 4
+we consider a prior in which the dispersion of the coefficients is
+independent of the error variance.
 
-To specify an economically meaningful prior standard deviation for a coefficient,
-we must account for the variance prior too. We will do so in the CAPM application.
+Before conditioning on a particular variance, the law of total variance
+gives, for $a_0>1$,
+
+$$
+\begin{aligned}
+\operatorname{Var}(\beta)
+&=E[\operatorname{Var}(\beta\mid\sigma^2)]
+ +\operatorname{Var}(E[\beta\mid\sigma^2])\\
+&=E[\sigma^2]B_0+\operatorname{Var}(b_0)
+=\frac{d_0}{a_0-1}B_0.
+\end{aligned}
+$$
+
+The second term is zero because $b_0$ is fixed. In the bank application
+we use this equation to select $B_0$ from prior standard deviations
+expressed in the units of the coefficients.
 
 ## How do we derive the posterior?
 
 ### Multiply the three densities
 
-Bayes' theorem gives
+Bayes' theorem divides the product of the likelihood and prior by
+$p(y\mid X)$. This marginal likelihood is constant in both unknowns,
+so we can omit it when identifying the posterior. The NIG prior also
+lets us calculate it in closed form for model comparison in Lecture 9.
+For now we need only the proportionality
 
 $$p(\beta,\sigma^2\mid y,X)\propto
 p(y\mid\beta,\sigma^2,X)p(\beta\mid\sigma^2)p(\sigma^2).$$
 
-To track the powers of $\sigma^2$, write the conditional Normal prior
-explicitly. With $P_0=B_0^{-1}$ and $|B_0|$ denoting its covariance
-scale determinant,
+Let $P_0=B_0^{-1}$ and let $|B_0|$ denote the determinant of $B_0$.
+To determine which factors depend on the error variance, write out the
+conditional prior density of the coefficients.
 
 $$p(\beta\mid\sigma^2)=
 \frac{\exp[-(\beta-b_0)^\top P_0(\beta-b_0)/(2\sigma^2)]}
 {(2\pi\sigma^2)^{k/2}|B_0|^{1/2}}.$$
 
-The factor $(\sigma^2)^{-k/2}$ comes from scaling a $k$-dimensional
-covariance matrix. It matters because we are also estimating the variance.
+Multiplying each of the $k$ columns of $B_0$ by $\sigma^2$ gives
+$|\sigma^2 B_0|=(\sigma^2)^k|B_0|$. The reciprocal square root in the
+Normal density therefore contributes $(\sigma^2)^{-k/2}$.
 
-The three densities supply powers $-n/2$, $-k/2$ and $-(a_0+1)$ of $\sigma^2$.
-Their exponential terms combine into
+| Density | Power of $\sigma^2$ | Numerator when the exponent is written as $-\text{numerator}/(2\sigma^2)$ |
+|:--|--:|:--|
+| Likelihood | $-n/2$ | $(y-X\beta)^\top(y-X\beta)$ |
+| Conditional coefficient prior | $-k/2$ | $(\beta-b_0)^\top P_0(\beta-b_0)$ |
+| Variance prior | $-(a_0+1)$ | $2d_0$ |
+
+Multiplying the densities adds the entries in each of the last two
+columns. The last numerator is $2d_0$ because $-d_0/\sigma^2=-2d_0/(2\sigma^2)$.
+The joint posterior is therefore proportional to the following expression.
 
 $$p(\beta,\sigma^2\mid y,X)\propto
 (\sigma^2)^{-[a_0+(n+k)/2+1]}
@@ -321,8 +493,11 @@ where
 $$R(\beta)=(y-X\beta)^\top(y-X\beta)
 +(\beta-b_0)^\top P_0(\beta-b_0).$$
 
-Our aim is to derive $p(\beta\mid\sigma^2,y,X)$ first. For fixed
-$\sigma^2$, all the terms involving $\beta$ appear in $R(\beta)$.
+We factor the joint posterior as
+$p(\beta\mid\sigma^2,y,X)\,p(\sigma^2\mid y,X)$.
+We first identify the coefficient distribution at a given variance.
+We then integrate out the coefficients to obtain the variance distribution.
+For fixed $\sigma^2$, all the terms involving $\beta$ appear in $R(\beta)$.
 We will **complete the square** to identify the mean and covariance
 of this conditional Normal distribution.
 
@@ -330,8 +505,9 @@ of this conditional Normal distribution.
 
 The vector $y$ contains the $n$ observed excess returns. For any proposed
 coefficient vector $\beta$, the $i$th element of $X\beta$ is the fitted
-return $\alpha+\beta_{\rm mkt}r_{m,i}$. The difference $y_i-x_i^\top\beta$
-is the residual for month $i$. Squaring it gives
+return $\alpha+\beta_{\rm mkt}r_{m,i}$. The deviation $y_i-x_i^\top\beta$
+equals the error $\varepsilon_i$ if $\beta$ is the true coefficient vector.
+Squaring the deviation gives
 
 $$
 (y_i-x_i^\top\beta)^2
@@ -439,20 +615,64 @@ $-Q/(2\sigma^2)$. We must retain it when deriving the posterior of $\sigma^2$.
 
 ### Recognise the posterior distributions
 
-The completed square contains all dependence on $\beta$. Pair it with
-$(\sigma^2)^{-k/2}$ to form a Normal density in $\beta$. This leaves
-$(\sigma^2)^{-(a_0+n/2+1)}$ and $\exp[-(d_0+Q/2)/\sigma^2]$. Matching these
-terms with the Inverse-Gamma density gives $a_1=a_0+n/2$ and $d_1=d_0+Q/2$. The posterior kernel becomes
+**What is the posterior of $\beta$ at a given variance?** Substitute
+the completed square into the joint posterior. Separating the terms
+that depend on $\beta$ gives
 
-$$\underbrace{(\sigma^2)^{-k/2}
-\exp\left[-\frac{(\beta-b_1)^\top B_1^{-1}(\beta-b_1)}{2\sigma^2}\right]}_{
-\text{Normal kernel in }\beta\text{ conditional on }\sigma^2}
-\underbrace{(\sigma^2)^{-(a_1+1)}\exp(-d_1/\sigma^2)}_{
-\text{Inverse-Gamma kernel in }\sigma^2}.$$
+$$
+-\frac{2d_0+R(\beta)}{2\sigma^2}
+=-\frac{(\beta-b_1)^\top P_1(\beta-b_1)}{2\sigma^2}-\frac{d_0+Q/2}{\sigma^2}.
+$$
 
-The first factor has the correct variance-dependent normalisation for a Normal
-density. Integrating that conditional density over $\beta$ leaves the
-Inverse-Gamma marginal. We therefore obtain
+Only the first term depends on $\beta$. Compare it with the exponent
+of a multivariate Normal density, $-(\beta-b)^\top V^{-1}(\beta-b)/2$.
+We obtain $b=b_1$ and $V^{-1}=P_1/\sigma^2$, hence $V=\sigma^2 B_1$.
+
+**What is the posterior of $\sigma^2$ after integrating out $\beta$?**
+The Normal density we just identified includes a factor
+$(\sigma^2)^{-k/2}$. To isolate the entire density, split the power of
+$\sigma^2$ in the joint posterior as follows.
+
+$$
+(\sigma^2)^{-[a_0+(n+k)/2+1]}
+=(\sigma^2)^{-k/2}(\sigma^2)^{-(a_0+n/2+1)}.
+$$
+
+To obtain a complete Normal density, multiply and divide by
+$(2\pi)^{k/2}|B_1|^{1/2}$. The denominator combines with
+$(\sigma^2)^{-k/2}$ to give the normalising factor of the Normal density.
+The numerator is independent of both unknowns, so we absorb it into
+the proportionality constant.
+
+$$
+\begin{aligned}
+p(\beta,\sigma^2\mid y,X)
+&\propto
+\underbrace{\frac{\exp[-(\beta-b_1)^\top P_1(\beta-b_1)/(2\sigma^2)]}
+{(2\pi\sigma^2)^{k/2}|B_1|^{1/2}}}_{p(\beta\mid\sigma^2,y,X)}\\
+&\quad\times(\sigma^2)^{-(a_0+n/2+1)}
+\exp\left[-\frac{d_0+Q/2}{\sigma^2}\right].
+\end{aligned}
+$$
+
+For each fixed $\sigma^2$, the first factor integrates to one over
+$\mathbb R^k$. The second factor is constant in $\beta$ and can be
+taken outside the integral. Therefore
+
+$$
+\begin{aligned}
+p(\sigma^2\mid y,X)
+&=\int_{\mathbb R^k}p(\beta,\sigma^2\mid y,X)\,d\beta\\
+&\propto (\sigma^2)^{-(a_0+n/2+1)}
+\exp\left[-\frac{d_0+Q/2}{\sigma^2}\right].
+\end{aligned}
+$$
+
+In an $IG(a,d)$ density the power of $\sigma^2$ is $-(a+1)$ and the
+coefficient on $-1/\sigma^2$ in the exponent is $d$. Comparing terms
+gives $a_1=a_0+n/2$ and $d_1=d_0+Q/2$. This explains why the shape
+parameter increases by $n/2$ even though the joint density contained
+$(n+k)/2$.
 
 ::: {.callout-note}
 ## The conjugate update {.unnumbered}
@@ -468,37 +688,72 @@ $$\beta\mid\sigma^2,y,X\sim N_k(b_1,\sigma^2B_1),\qquad
 \sigma^2\mid y,X\sim IG(a_1,d_1).$$
 :::
 
-The Inverse-Gamma here is the **marginal** posterior for variance: it does not
+This Inverse-Gamma distribution is the **marginal posterior** of the error variance. It does not
 condition on a particular coefficient vector. The joint posterior is the
 product of this marginal and the conditional Normal, not the product of two
 independent marginal distributions.
 
-### Read the update before using it
+### How does the posterior mean differ from OLS?
 
 When $X$ has full column rank, the OLS estimate is
 $\hat\beta=(X^\top X)^{-1}X^\top y$. Thus
 
 $$b_1=(P_0+X^\top X)^{-1}(P_0b_0+X^\top X\hat\beta).$$
 
-As in the warm-up, information adds before we compute the new centre.
-Conditional on $\sigma^2$, actual precision contributions are $P_0/\sigma^2$
-and $X^\top X/\sigma^2$; the common factor cancels from the mean. With correlated
-regressors these are matrix weights: each coefficient need not lie between
-its own prior mean and its own OLS estimate.
+This equation generalises the weighted average in the intercept-only
+model. To see the connection, premultiply the bracketed terms by $B_1$.
+
+$$
+b_1=(B_1P_0)b_0+(B_1X^\top X)\hat\beta,\qquad
+B_1P_0+B_1X^\top X=B_1P_1=I_k.
+$$
+
+The two matrices sum to the identity, just as the scalar weights sum to
+one. If both matrices are diagonal, each posterior mean is a weighted
+average of its own prior mean and OLS estimate. Off-diagonal weights
+can arise if $P_0$ is non-diagonal or the columns of $X$ are not
+orthogonal. For example, the cross product of the intercept column
+and the market return column is $n\bar r_m$. When the corresponding
+weight is nonzero, the OLS slope also influences the posterior intercept.
 
 The variance update has an equally useful interpretation. Evaluate $R(\beta)$
 at its minimum $\beta=b_1$ to obtain
 
-$$Q=\underbrace{\|y-Xb_1\|^2}_{\text{residual misfit}}
+$$Q=\underbrace{\|y-Xb_1\|^2}_{\text{residual sum of squares}}
 +\underbrace{(b_1-b_0)^\top P_0(b_1-b_0)}_{\text{departure from the prior}}.$$
 
-Both terms are nonnegative. A strong prior that conflicts with the data can
-increase the variance scale because fitting both sources of information is
-harder. For computation, this sum avoids subtracting large, nearly equal numbers.
+How much does prior disagreement add to the OLS residual sum of squares?
+Write $A=X^\top X$ and $\Delta=\hat\beta-b_0$. The OLS normal equations
+give $X^\top(y-X\hat\beta)=0$. Expanding the residual sum of squares
+around $\hat\beta$ therefore gives
+
+$$
+\|y-Xb_1\|^2=RSS(\hat\beta)+(b_1-\hat\beta)^\top A(b_1-\hat\beta).
+$$
+
+The posterior normal equations imply
+$A(\hat\beta-b_1)=P_0(b_1-b_0)$. Call this common vector $u$.
+Then $\hat\beta-b_1=A^{-1}u$ and $b_1-b_0=B_0u$.
+Adding gives $\Delta=(A^{-1}+B_0)u$. Substitute both differences into $Q$.
+
+$$
+\begin{aligned}
+Q&=RSS(\hat\beta)+(\hat\beta-b_1)^\top u+(b_1-b_0)^\top u\\
+ &=RSS(\hat\beta)+\Delta^\top[B_0+(X^\top X)^{-1}]^{-1}\Delta.
+\end{aligned}
+$$
+
+The extra term is nonnegative. It is zero when the prior mean equals OLS.
+For a fixed disagreement, tightening the prior in that direction increases
+the penalty. Half of this penalty enters the Inverse-Gamma scale parameter
+$d_1=d_0+Q/2$. In Python we use the two sums of squares above to avoid
+subtracting large, nearly equal numbers.
 
 ### A matrix update small enough to do by hand
 
-Use three illustrative observations, not financial data:
+Consider a regression with an intercept and one regressor. The three
+observations below are illustrative. We use them to check the matrix
+algebra before working with bank returns.
 
 $$X=\begin{pmatrix}1&-1\\1&0\\1&1\end{pmatrix},\qquad
 y=\begin{pmatrix}-1\\2\\3\end{pmatrix},\qquad
@@ -520,7 +775,7 @@ X^\top y=\begin{pmatrix}-1+2+3\\(-1)(-1)+0(2)+1(3)\end{pmatrix}
 =\begin{pmatrix}4\\4\end{pmatrix}.
 $$
 
-The OLS normal equations are $3\hat\alpha=4$ and $2\hat\beta_2=4$.
+The OLS normal equations are $3\hat\alpha=4$ and $2\hat\beta_{\rm mkt}=4$.
 The OLS intercept is therefore $4/3$ and the slope is 2.
 
 For the Bayesian update, $P_0=B_0^{-1}=I_2$. Adding $P_0$ to $X^\top X$
@@ -560,96 +815,137 @@ $$
 
 ## How probable is a market beta above one?
 
-For a given error variance, we already know how to answer the manager's
-question. Draw a vertical line at a market beta of one and calculate the
-area to its right under the conditional Normal curve.
-
-But which variance should we use? A low variance gives a narrow curve.
-A higher variance gives a wider one. Each variance has its own posterior
-weight, so we average the curves using those weights.
+To answer the manager's first question we need the posterior of the
+market slope alone. The conditional Normal distribution derived above
+still depends on the unknown error variance. Which variance should we
+use when calculating the probability that the slope exceeds one?
 
 ### Why the marginal coefficient posterior is Student-t
 
-In the integral below the first factor is a conditional curve and the
-second tells us how much weight to give it.
-
-$$p(\beta\mid y,X)=\int_0^\infty
-p(\beta\mid\sigma^2,y,X)p(\sigma^2\mid y,X)\,d\sigma^2.$$
-
-Some plausible noise variances imply narrow Normal distributions for the
-coefficients and others imply wide ones. Averaging them puts more probability on very large deviations
-from the centre than fixing variance at its posterior mean. This mixture is a
-**Student-$t$ distribution**: its heavier tails account for uncertainty about
-how noisy the observations are.
-
-With $t_\nu(m,S)$ denoting a Student-$t$ with centre $m$ and **scale matrix** $S$,
-the result is
-
-$$\boxed{\beta\mid y,X\sim t_{2a_1}\left(b_1,\frac{d_1}{a_1}B_1\right).}$$
-
-Each coefficient has a univariate marginal:
-
-$$\beta_j\mid y,X\sim t_{2a_1}\left(b_{1j},
-\text{scale}=\sqrt{\frac{d_1}{a_1}B_{1,jj}}\right).$$
-
-The scale is not the standard deviation. When $a_1>1$,
-
-$$E[\beta\mid y,X]=b_1,\qquad
-\operatorname{Var}(\beta\mid y,X)=\frac{d_1}{a_1-1}B_1.$$
-
-For the hand example the slope has centre $5/3$, scale
-$s=\sqrt{(10/3)/(9/2)\times(1/3)}=\sqrt{20/81}$ and nine degrees of freedom.
-How much of this distribution lies above one? Subtract the centre and
-divide by the scale to express the threshold in standard Student-$t$ units.
-If $F_9$ gives the probability to the left of a threshold, then
-
-$$P(\beta_{\rm mkt}>1\mid y,X)
-=1-F_9\left(\frac{1-5/3}{\sqrt{20/81}}\right)
-\approx 0.89.$$
-
-This is the area to the right of one under the Student-$t$ curve below.
-We will repeat this calculation with the bank data.
-
-::: {.callout-note collapse="true"}
-## Optional derivation: integrate out the variance {.unnumbered}
-
-Let $q=(\beta-b_1)^\top B_1^{-1}(\beta-b_1)$. Multiplying the densities inside
-the integral gives, apart from constants independent of $\beta$,
-
-$$\int_0^\infty (\sigma^2)^{-(a_1+k/2+1)}
-\exp\left[-\frac{d_1+q/2}{\sigma^2}\right]d\sigma^2.$$
-
-To evaluate the integral, recall that an $IG(c,D)$ density is
-$D^c v^{-(c+1)}e^{-D/v}/\Gamma(c)$ for $v>0$. Its integral is one.
-Dividing by $D^c/\Gamma(c)$ gives
+In Lecture 1 we averaged the probability of a future outcome over all
+possible values of an unknown parameter. Here we average the conditional
+density of a coefficient over possible values of the error variance.
+For coefficient $j$, let $B_{1,jj}$ be diagonal entry $j$ of $B_1$.
+For any given variance,
 
 $$
-\int_0^\infty v^{-(c+1)}e^{-D/v}\,dv=\frac{\Gamma(c)}{D^c}.
+\beta_j\mid\sigma^2,y,X\sim N(b_{1,j},\sigma^2 B_{1,jj}).
 $$
 
-Here the integration variable is $v=\sigma^2$, the shape is
-$c=a_1+k/2$ and $D=d_1+q/2$. Only $q$ depends on $\beta$. Therefore
+Doubling the error standard deviation doubles the conditional standard
+deviation of the slope. The conditional mean remains $b_{1,j}$.
+
+Which of these Normal densities should we use? We weight each by the
+posterior density of $\sigma^2$ and integrate over all positive variances.
+This mixture gives more probability to extreme slopes than we would obtain
+by fixing the variance at its posterior mean, as the figure below illustrates.
+
+$$
+p(\beta_j\mid y,X)=\int_0^\infty
+p(\beta_j\mid\sigma^2,y,X)p(\sigma^2\mid y,X)\,d\sigma^2.
+$$
+
+The Normal density contributes $(\sigma^2)^{-1/2}$ and the Inverse-Gamma
+density contributes $(\sigma^2)^{-(a_1+1)}$. Combining their exponents gives
+
+$$
+-\frac{d_1}{\sigma^2}-\frac{(\beta_j-b_{1,j})^2}{2\sigma^2 B_{1,jj}}
+=-\frac{d(\beta_j)}{\sigma^2},\qquad
+d(\beta_j)=d_1+\frac{(\beta_j-b_{1,j})^2}{2B_{1,jj}}.
+$$
+
+To evaluate the integral, use the fact that the normalising constant of
+$IG(a,d)$ is $d^a/\Gamma(a)$.
+Since the density integrates to one, dividing by that constant gives
+the following identity for $a,d>0$.
+
+$$\int_0^\infty v^{-(a+1)}e^{-d/v}\,dv=\frac{\Gamma(a)}{d^a}.$$
+
+Use $v=\sigma^2$, $a=a_1+1/2$ and $d=d(\beta_j)$. Up to factors
+independent of $\beta_j$, the marginal density is
+
+$$
+\int_0^\infty (\sigma^2)^{-(a_1+1/2+1)}
+e^{-d(\beta_j)/\sigma^2}\,d\sigma^2
+=\frac{\Gamma(a_1+1/2)}{[d(\beta_j)]^{a_1+1/2}}.
+$$
+
+Factor $d_1$ out of $d(\beta_j)$ and drop factors independent of $\beta_j$.
+To identify the distribution, let $T$ have a standard Student-$t$
+distribution with $\nu$ degrees of freedom. Then $b+sT$ has location
+$b$ and Student-$t$ scale $s>0$. Compare the expression we obtained
+with this density at location $b_{1,j}$ and scale $s_j$.
 
 $$
 \begin{aligned}
-p(\beta\mid y,X)&\propto
-\frac{\Gamma(a_1+k/2)}{(d_1+q/2)^{a_1+k/2}}\\
-&\propto\left[1+\frac{q}{2d_1}\right]^{-(2a_1+k)/2}.
+p(\beta_j\mid y,X)&\propto
+\left[1+\frac{(\beta_j-b_{1,j})^2}{2d_1 B_{1,jj}}\right]^{-(2a_1+1)/2},\\
+p_t(\beta_j)&\propto
+\left[1+\frac{(\beta_j-b_{1,j})^2}{\nu s_j^2}\right]^{-(\nu+1)/2}.
 \end{aligned}
 $$
 
-The second line factors $d_1$ out of the denominator. A multivariate
-Student-$t$ density with location $b_1$, scale matrix $S$ and $\nu$
-degrees of freedom has kernel
+The powers agree when $\nu=2a_1$. Equating the denominators gives
+$2a_1s_j^2=2d_1B_{1,jj}$, hence $s_j^2=(d_1/a_1)B_{1,jj}$.
+We write $t_\nu(b,S)$ with **squared scale** $S=s^2$ for a scalar
+and scale matrix $S$ for a vector. Integrating out the variance for the
+whole vector gives
+
+$$\boxed{\beta\mid y,X\sim t_{2a_1}\left(b_1,\frac{d_1}{a_1}B_1\right).}$$
+
+For one coefficient this gives
+
+$$\beta_j\mid y,X\sim t_{2a_1}\left(b_{1,j},\frac{d_1}{a_1}B_{1,jj}\right).$$
+
+For $\nu>2$, a standard Student-$t$ variable has variance $\nu/(\nu-2)$.
+Adding a constant leaves variance unchanged and multiplying by $s_j$
+multiplies variance by $s_j^2$. Thus for $a_1>1$,
 
 $$
-\left[1+\frac{(\beta-b_1)^\top S^{-1}(\beta-b_1)}{\nu}\right]^{-(\nu+k)/2}.
+\operatorname{Var}(\beta_j\mid y,X)
+=s_j^2\frac{\nu}{\nu-2}
+=\frac{d_1}{a_1}B_{1,jj}\frac{2a_1}{2a_1-2}
+=\frac{d_1}{a_1-1}B_{1,jj}.
 $$
 
-Comparing the exponents gives $\nu=2a_1$. Comparing the quadratic forms
-gives $S^{-1}/(2a_1)=B_1^{-1}/(2d_1)$. Multiplying by $2a_1$ and
-inverting yields $S=(d_1/a_1)B_1$.
-:::
+We can check this for the whole vector using the law of total variance.
+The conditional mean $b_1$ is constant in $\sigma^2$ and the conditional
+covariance is $\sigma^2 B_1$. Thus
+
+$$
+\operatorname{Var}(\beta\mid y,X)
+=E[\sigma^2\mid y,X]B_1+\operatorname{Var}(b_1\mid y,X)
+=\frac{d_1}{a_1-1}B_1+0.
+$$
+
+In the three-observation example, $a_1=9/2$, $d_1=10/3$ and
+$B_{1,22}=1/3$. The slope $\beta_{\rm mkt}$ has mean $5/3$ and $2a_1=9$
+degrees of freedom. Compare the two quantities.
+
+$$
+\begin{aligned}
+\text{Student-}t\text{ scale}&=\sqrt{\frac{10/3}{9/2}\cdot\frac13}
+=\sqrt{20/81}\approx0.497,\\
+\text{Standard deviation}&=\sqrt{\frac{10/3}{9/2-1}\cdot\frac13}
+=\sqrt{20/63}\approx0.563.
+\end{aligned}
+$$
+
+To find the probability that the slope exceeds one, standardise the
+threshold using the **scale**. Subtract the posterior mean and divide
+by $0.497$ to obtain $(1-5/3)/0.497\approx-1.34$.
+Let $F_9$ denote the standard Student-$t$ distribution function with
+nine degrees of freedom. The probability above the threshold is
+
+$$P(\beta_{\rm mkt}>1\mid y,X)
+=1-F_9\left(\frac{1-5/3}{\sqrt{20/81}}\right)
+\approx 0.894.$$
+
+The shaded area to the right of one is the posterior probability of a
+slope above one. The brown curve fixes $\sigma^2$ at its posterior mean
+$d_1/(a_1-1)$. The resulting Normal density has the same mean and
+variance as the Student-$t$ density. The second figure enlarges the
+right tail so that we can see the effect of averaging over $\sigma^2$.
 
 ```{python}
 #| label: fig-regression-t-marginal
@@ -664,6 +960,8 @@ slope_grid = np.linspace(-1, 4.5, 600)
 fig, ax = plt.subplots(figsize=(9, 4.5))
 ax.plot(slope_grid, hand_t.pdf(slope_grid), color=BLUE, lw=2, label="Student-t")
 ax.plot(slope_grid, hand_normal.pdf(slope_grid), color=BROWN, ls="--", label="Normal")
+ax.fill_between(slope_grid, hand_t.pdf(slope_grid), where=slope_grid > 1, color=BLUE, alpha=0.2)
+ax.axvline(1, color=GREY, linestyle=":")
 ax.set(xlabel="Slope coefficient", ylabel="Density")
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
 ax.grid(axis="y", alpha=0.3)
@@ -681,67 +979,136 @@ ax.plot(slope_grid, hand_t.pdf(slope_grid), color=BLUE, lw=2, label="Student-t")
 ax.plot(slope_grid, hand_normal.pdf(slope_grid), color=BROWN, ls="--", label="Normal")
 ax.set(xlabel="Slope coefficient", ylabel="Density")
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
-ax.set(xlim=(3, 4.5), ylim=(0, 0.06))
+ax.set(xlim=(3.1, 4.5), ylim=(0, 0.06))
 ax.grid(axis="y", alpha=0.3)
 ax.spines[["top", "right"]].set_visible(False)
 fig.tight_layout()
 plt.show()
 ```
 
+::: {.callout-note collapse="true"}
+## Optional derivation: integrate out the variance {.unnumbered}
+
+Let $M(\beta)=(\beta-b_1)^\top B_1^{-1}(\beta-b_1)$. Multiplying the densities inside
+the integral gives, apart from constants independent of $\beta$,
+
+$$\int_0^\infty (\sigma^2)^{-(a_1+k/2+1)}
+\exp\left[-\frac{d_1+M(\beta)/2}{\sigma^2}\right]d\sigma^2.$$
+
+To evaluate the integral, recall that an $IG(c,d)$ density is
+$d^c v^{-(c+1)}e^{-d/v}/\Gamma(c)$ for $v>0$. Its integral is one.
+Dividing by $d^c/\Gamma(c)$ gives
+
+$$
+\int_0^\infty v^{-(c+1)}e^{-d/v}\,dv=\frac{\Gamma(c)}{d^c}.
+$$
+
+Here the integration variable is $v=\sigma^2$, the shape is
+$c=a_1+k/2$ and $d=d_1+M(\beta)/2$. Only $M(\beta)$ depends on $\beta$. Therefore
+
+$$
+\begin{aligned}
+p(\beta\mid y,X)&\propto
+\frac{\Gamma(a_1+k/2)}{(d_1+M(\beta)/2)^{a_1+k/2}}\\
+&\propto\left[1+\frac{M(\beta)}{2d_1}\right]^{-(2a_1+k)/2}.
+\end{aligned}
+$$
+
+The second line factors $d_1$ out of the denominator. A multivariate
+Student-$t$ density with location $b_1$, scale matrix $S$ and $\nu$
+degrees of freedom has kernel
+
+$$
+\left[1+\frac{(\beta-b_1)^\top S^{-1}(\beta-b_1)}{\nu}\right]^{-(\nu+k)/2}.
+$$
+
+Comparing the exponents gives $\nu=2a_1$. Comparing the quadratic forms
+gives $S^{-1}/(2a_1)=B_1^{-1}/(2d_1)$. Multiplying by $2a_1$ and
+inverting yields $S=(d_1/a_1)B_1$.
+:::
+
 ## How uncertain is a new return?
 
-At a specified future regressor vector $x_*$, the conditional mean is
-$m_*=x_*^\top\beta$. A new observation also contains a new disturbance:
+The manager specifies a market excess return of −5%. In decimal units
+the corresponding regressor vector is $x_*=(1,-0.05)^\top$. Consider
+two quantities at this same value of $x_*$.
 
-$$y_*=x_*^\top\beta+\varepsilon_*,\qquad
-\varepsilon_*\mid\sigma^2\sim N(0,\sigma^2).$$
+- The conditional mean bank excess return is $m_*=x_*^\top\beta=\alpha-0.05\beta_{\rm mkt}$.
+- The realised bank excess return in one new month is $y_*=m_*+\varepsilon_*$.
 
-Assume the future disturbance is independent of past observations and
-coefficients conditional on $\sigma^2$ and the regressors. At fixed variance, a linear combination of Normal coefficients is Normal.
-Its mean is $x_*^\top b_1$. Its variance is
-$x_*^\top(\sigma^2 B_1)x_*$. The new disturbance has mean zero and
-variance $\sigma^2$. Independence makes the covariance term zero, so
+If we knew the coefficients, we would know $m_*$ exactly. We would
+still face uncertainty about the new error $\varepsilon_*$.
 
-$$\operatorname{Var}(y_*\mid\sigma^2,y,X,x_*)
-=\sigma^2 x_*^\top B_1x_*+\sigma^2.$$
+**1. Uncertainty about the conditional mean.** Hold $\sigma^2$ fixed
+and use the conditional posterior $\beta\mid\sigma^2,y,X\sim
+N_k(b_1,\sigma^2B_1)$. A linear combination of Normal coefficients is
+Normal. Its mean and variance follow from the rules for linear combinations.
 
-Combining these results gives
+$$
+\begin{aligned}
+E[m_*\mid\sigma^2,y,X,x_*]&=x_*^\top b_1,\\
+\operatorname{Var}(m_*\mid\sigma^2,y,X,x_*)
+&=x_*^\top(\sigma^2 B_1)x_*=\sigma^2 q_*,
+\qquad q_*=x_*^\top B_1x_*.
+\end{aligned}
+$$
 
-$$y_*\mid\sigma^2,y,X,x_*\sim
-N\left(x_*^\top b_1,\sigma^2[1+x_*^\top B_1x_*]\right).$$
+For the bank scenario, matrix multiplication gives
+$q_*=B_{1,11}-2(0.05)B_{1,12}+0.05^2B_{1,22}$.
+The off-diagonal term accounts for posterior dependence between the
+intercept and slope.
 
-Integrating variance as before yields
+**2. Uncertainty about one month's return.** Assume that conditional
+on $\sigma^2$ and the regressors, the new error is independent
+of the coefficients and past errors, with distribution $N(0,\sigma^2)$.
+The conditional mean stays the same because the error has mean
+zero. For the variance, suppress the common conditioning arguments.
 
-$$y_*\mid y,X,x_*\sim t_{2a_1}\left(x_*^\top b_1,
-\text{scale}=\sqrt{\frac{d_1}{a_1}(1+x_*^\top B_1x_*)}\right).$$
+$$
+\begin{aligned}
+\operatorname{Var}(y_*)&=\operatorname{Var}(m_*)+
+2\operatorname{Cov}(m_*,\varepsilon_*)+\operatorname{Var}(\varepsilon_*)\\
+&=\sigma^2 q_*+0+\sigma^2=\sigma^2(1+q_*).
+\end{aligned}
+$$
 
-For the conditional mean $m_*$, remove the **1** inside the square root.
-That 1 represents new observation noise; $x_*^\top B_1x_*$ represents
-uncertainty about the fitted mean. Neither is Monte Carlo error. A prediction
-conditional on a specified $x_*$ is not yet an unconditional forecast if future
-explanatory variables are themselves unknown.
+**3. Account for the unknown variance.** In each case we have a Normal
+distribution with mean $x_*^\top b_1$ and variance equal to $\sigma^2$
+times a known multiplier. Integrating over the same $IG(a_1,d_1)$
+posterior as for a coefficient gives two Student-$t$ distributions.
+
+| Quantity | Location | Degrees of freedom | Scale |
+|:--|:--|--:|:--|
+| Conditional mean $m_*$ | $x_*^\top b_1$ | $2a_1$ | $\sqrt{(d_1/a_1)q_*}$ |
+| New observation $y_*$ | $x_*^\top b_1$ | $2a_1$ | $\sqrt{(d_1/a_1)(1+q_*)}$ |
+
+The extra one multiplying $d_1/a_1$ comes from the variance of the new
+error. The predictive interval is therefore wider. Both calculations
+take the market return as given. Forecasting the bank return before knowing
+the market return would also require a model for the market.
 
 ## What do the bank returns tell us? {#sec-empirical}
 
 ### What is the market exposure of a banking portfolio? {#sec-data}
 
-Use the US banking industry portfolio from the Kenneth French data snapshot.
-We estimate a one-factor market regression, commonly used to estimate CAPM beta:
+For the US banking industry portfolio in the Kenneth French data,
+we estimate the same market regression as above.
 
-$$R_t^{\mathrm{banks}}-R_{f,t}
-=\alpha+\beta_{\mathrm{mkt}}(R_{m,t}-R_{f,t})+\varepsilon_t.$$
+$$y_i=\alpha+\beta_{\rm mkt}r_{m,i}+\varepsilon_i.$$
+
+Here $y_i$ is the bank portfolio return minus the risk-free rate and
+$r_{m,i}$ is the market return minus the same rate in month $i$.
 
 If $\beta_{\mathrm{mkt}}=1.2$, a one-percentage-point higher market excess
 return corresponds to a 1.2-percentage-point higher conditional expected bank
-excess return. This is an exposure, not a probability or a causal effect.
+excess return. The slope measures market exposure.
 The intercept $\alpha$ is the conditional expected excess return when market
 excess return is zero. An unrestricted intercept lets the data inform us about
 it rather than imposing the CAPM restriction $\alpha=0$.
 
 We use **January 2015–December 2019**, a fixed 60-month historical window,
 to keep the application comparable with the session's 60-observation classroom
-sample. This window is an illustration, not evidence that beta is constant
-across all periods. Source files and units are documented in
+sample. Source files and units are documented in
 [Data sources](../data/SOURCES.md).
 
 The factor file already supplies market excess returns. Industry returns are
@@ -765,8 +1132,8 @@ print(f"Sample: {panel.index[0]:%b %Y}–{panel.index[-1]:%b %Y}, {n} months")
 
 ### Translate economic judgements into prior parameters
 
-Centre alpha at zero and market beta at one. These are useful benchmark
-beliefs, not restrictions that the coefficients must satisfy. Set marginal
+Set the prior means of the intercept and market beta to zero and one,
+respectively. Set marginal
 prior standard deviations to 0.01 for monthly alpha and 0.5 for beta.
 For the variance choose $a_0=3$ and $d_0=0.0032$. The Inverse-Gamma mean is
 $d_0/(a_0-1)=0.0032/2=0.0016$. Its square root is $0.04$, or 4% per month.
@@ -788,17 +1155,48 @@ $$b_0=\begin{pmatrix}0\\1\end{pmatrix},\qquad
 B_0=\frac{1}{0.0016}
 \begin{pmatrix}0.01^2&0\\0&0.5^2\end{pmatrix}.$$
 
-This prior is specified for teaching, not estimated from the same sample.
-Its coefficient marginals are Student-$t$, not Normal: the Normal applies
-conditional on variance. We will check the effect of tightening the beta prior.
+What distribution does this imply for the slope before we see the data?
+Integrate the conditional Normal prior over $IG(a_0,d_0)$. The calculation
+is the same as for the marginal posterior with the subscript 1 replaced by 0.
+
+$$
+\beta_j\sim t_{2a_0}\left(b_{0,j},\frac{d_0}{a_0}B_{0,jj}\right).
+$$
+
+For market beta the Student-$t$ scale is
+$\sqrt{(0.0032/3)156.25}\approx0.408$. The prior standard deviation is
+$\sqrt{0.0016\cdot156.25}=0.5$. SciPy's `scale` argument takes the
+first of these two numbers.
 
 ### Calculate the posterior with matrix algebra
 
-Each line below corresponds to an equation in the boxed update. Solving
-$P_1b_1=P_0b_0+X^\top y$ finds the posterior centre without explicitly inverting
-$P_1$ for that calculation. We also obtain $B_1$ because its diagonal is needed
-for coefficient scales. The residual form of $Q$ keeps its two contributions
-visible.
+We have $n=60$ months and $k=2$ coefficients. In the code, `X.T @ X`
+is the $2\times2$ matrix of regressor cross products and `X.T @ y`
+contains the two cross products with the dependent variable.
+Solving $P_1b_1=P_0b_0+X^\top y$ gives the posterior mean vector.
+Solving $P_1B_1=I_2$ gives the matrix needed for posterior uncertainty.
+
+For the variance update, use the residuals at $b_1$ and the deviation
+$b_1-b_0$ to calculate $Q$. Then $a_1=3+60/2=33$ and
+$d_1=0.0032+Q/2$. Each marginal coefficient posterior has $2a_1=66$
+degrees of freedom. Let $t_{0.975,66}$ denote the 97.5% quantile of
+a standard Student-$t$ distribution with 66 degrees of freedom.
+For coefficient $j$, the central 95% credible interval is
+
+$$
+b_{1,j}\ \pm\ t_{0.975,66}\sqrt{(d_1/a_1)B_{1,jj}}.
+$$
+
+Here $t_{0.975,66}=1.9966$. The central interval leaves 2.5% in each
+tail. For the symmetric, unimodal Student-$t$ it is also the 95% highest
+posterior density interval. For the skewed Inverse-Gamma posterior of
+$\sigma^2$ these intervals generally differ.
+
+SciPy's `scale` argument expects the Student-$t$ scale $s_j$.
+The code therefore passes $\sqrt{(d_1/a_1)B_{1,jj}}$. The table also reports
+the posterior standard deviation, which uses $a_1-1$ in the denominator.
+To interpret the variance update, compare the posterior mean
+$d_1/(a_1-1)=d_1/32$ with the prior mean of 0.0016.
 
 ```{python}
 #| label: capm-matrix-update
@@ -826,13 +1224,30 @@ summary = pd.DataFrame({
 }, index=["Monthly alpha (decimal)", "Market beta"])
 print(summary.round(4).to_string())
 beta_post = stats.t(2 * a1, loc=b1[1], scale=coefficient_scale[1])
-print(f"P(market beta > 1 | data) = {beta_post.sf(1):.3f}")
+print(f"P(market beta > 1 | data) = {beta_post.sf(1):.4f}")
 ```
 
-The posterior mean of market beta is **1.22**, with a central 95% credible
-interval of **1.02 to 1.42**. A one percentage point change in market
+The posterior mean of market beta is **1.2192**, with a central 95% credible
+interval of **1.0158 to 1.4226**. A one percentage point change in market
 excess return is associated with an estimated 1.22 percentage point
 change in expected bank excess return in this sample.
+
+```{python}
+#| echo: false
+#| output: asis
+alpha_low, alpha_high = summary.iloc[0, 2:]
+alpha_text = (
+    f"At zero market excess return, the estimated monthly bank excess return "
+    f"is **{b1[0]:.4%}** (posterior SD {coefficient_sd[0]:.4%}, "
+    f"95% interval [{alpha_low:.4%}, {alpha_high:.4%}]). "
+    f"The posterior SD of market beta is {coefficient_sd[1]:.4f}.\n"
+)
+print(alpha_text.replace("-", "−"))
+print(f"The residual and prior terms sum to $Q={Q:.6f}$. "
+f"Adding half of this to {d0:.4f} gives $d_1={d1:.6f}$. "
+      f"The posterior mean error variance is $d_1/32={d1 / (a1 - 1):.8f}$ "
+      "in squared decimal returns.")
+```
 
 To calculate the probability that the slope exceeds one, standardise
 the threshold using the Student-$t$ location and scale. Write
@@ -841,25 +1256,24 @@ and $F_\nu$ for the standard Student-$t$ distribution function. Then
 
 $$
 P(\beta_{\rm mkt}>1\mid y,X)
-=1-F_{2a_1}\left(\frac{1-b_{1,\rm mkt}}{s}\right)
-\approx 1-0.018=0.982.
+=1-F_{2a_1}\left(\frac{1-b_{1,2}}{s}\right)
+\approx 1-0.0175=0.9825.
 $$
 
 The function `beta_post.sf(1)` evaluates this upper tail directly.
 The **98.2%** refers to the slope. Whether banks underperform in a
-particular downturn also depends on the intercept and the disturbance.
+particular downturn also depends on the intercept and the error.
 
 ### See the relationship and the two kinds of uncertainty
 
-The inner band below is a pointwise 95% credible interval for the conditional
-mean. The outer band is a pointwise 95% predictive interval for one new month's
-bank excess return at a specified market return. It is wider because it includes
-new observation noise. The observed points help us judge the linear, constant-
-variance description; they are not an out-of-sample validation set.
+At each market return the inner band shows a 95% credible interval
+for the conditional mean. The outer band adds the variation due to a new
+error and gives a 95% predictive interval for a single month.
+Read the bands vertically at a specified market return.
 
 ```{python}
 #| label: fig-capm-relationship
-#| fig-cap: "Bank and market excess returns, 2015–2019. The narrow band concerns the conditional mean; the wide band concerns one new observation at a given market return. Bands are pointwise, not simultaneous."
+#| fig-cap: "Bank and market excess returns, 2015–2019. The inner band shows uncertainty about the mean. The outer band covers one new observation."
 #| code-fold: true
 market_grid = np.linspace(panel["mkt_rf"].min(), panel["mkt_rf"].max(), 150)
 X_new = np.column_stack([np.ones(len(market_grid)), market_grid])
@@ -887,11 +1301,17 @@ plt.show()
 
 Set the market excess return to $-0.05$ in decimal units. The first entry
 of $x_*=(1,-0.05)^\top$ selects the intercept. The second multiplies the
-slope. Both forecasts have centre $b_{1,\alpha}-0.05b_{1,\rm mkt}$.
+slope. Both distributions have mean $b_{1,1}-0.05b_{1,2}$.
 
-For the conditional mean the variance multiplier is $x_*^\top B_1x_*$.
-For one new month it is $1+x_*^\top B_1x_*$. The code changes just that
-term and converts both intervals back to percentage points.
+For the conditional mean the variance multiplier is $q_*=x_*^\top B_1x_*$.
+One new month has multiplier $1+q_*$. Banks underperform if their excess
+return falls below $-0.05$. Standardise that threshold using the predictive
+Student-$t$ scale and evaluate the lower tail.
+
+$$
+P(y_*<-0.05\mid y,X,x_*)=
+F_{66}\left(\frac{-0.05-x_*^\top b_1}{\sqrt{(d_1/a_1)(1+q_*)}}\right).
+$$
 
 ```{python}
 #| label: capm-down-market
@@ -905,15 +1325,22 @@ for target, extra in [("Expected return", 0), ("One new month", 1)]:
     print(f"{target}: {centre:.2%}, 95% interval [{low:.2%}, {high:.2%}]")
 ```
 
-The code evaluates $b_{1,\alpha}-0.05b_{1,\rm mkt}$ using the unrounded
-posterior means. The fitted excess return is **−6.10%**. To see the size
-of the slope contribution alone, multiply $-0.05$ by the rounded estimate
-$1.22$. This gives $-0.061$, or $-6.1\%$. The estimated intercept is
-close to zero. The two intervals differ in width because a realised
-return also includes a new disturbance.
+The fitted excess return is **−6.10%**. Nearly all of it comes from the
+slope term, $-0.05\times1.22=-0.061$, or −6.1%. The estimated intercept
+is close to zero. Both intervals use the unrounded posterior means.
 
-- The 95% credible interval for the **mean** runs from −7.45% to −4.76%
-- The 95% predictive interval for **one month** runs from −12.13% to −0.08%
+- The 95% credible interval for the **mean** runs from −7.45% to −4.76%.
+- The 95% predictive interval for **one month** runs from −12.13% to −0.08%.
+
+```{python}
+#| echo: false
+#| output: asis
+new_return = stats.t(2 * a1, loc=centre, scale=np.sqrt(d1 / a1 * (1 + mean_multiplier)))
+print(f"For the bank data, $q_*={mean_multiplier:.5f}$. "
+      f"The probability that banks underperform in this scenario is "
+      f"**{new_return.cdf(-0.05):.1%}**. The posterior probability that "
+      f"market beta exceeds one is **{beta_post.sf(1):.1%}**.")
+```
 
 A bank return of −10% is plausible for an individual month even though
 it lies well outside the interval for the mean. Learning the line more
@@ -926,10 +1353,11 @@ market scenarios, just as we averaged over parameter values in Lecture 1.
 
 ### How much did we learn about market beta?
 
-Compare the marginal prior and posterior on the same axis. The dotted vertical
-line is the OLS estimate, included as a familiar benchmark. Unlike the warm-up's
-scaled likelihood, it is only a point estimate; there is no unique curve for
-beta alone until we specify how to treat the other unknown parameters.
+Compare the marginal prior and posterior for market beta. The solid
+vertical line marks the OLS estimate of **1.24**. The likelihood depends
+jointly on $\alpha$, $\beta_{\rm mkt}$ and $\sigma^2$. Drawing a likelihood
+curve for the slope alone would require a further choice, such as fixing
+the other parameters or maximising over them at each slope.
 
 ```{python}
 #| label: fig-capm-beta-learning
@@ -948,7 +1376,7 @@ ax.plot(beta_grid, beta_post.pdf(beta_grid), color=BLUE, lw=2,
 ax.fill_between(beta_grid, 0, beta_post.pdf(beta_grid), where=beta_grid > 1,
                 color=BLUE, alpha=0.2)
 ax.axvline(1, color=BROWN, linestyle="--", label="Beta = 1")
-ax.axvline(b_ols[1], color=GREY, linestyle=":", label="OLS estimate")
+ax.axvline(b_ols[1], color=GREY, linestyle="-", label="OLS estimate")
 ax.set(xlabel="Market beta", ylabel="Density")
 ax.grid(axis="y", alpha=0.3)
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
@@ -956,21 +1384,27 @@ plt.tight_layout()
 plt.show()
 ```
 
-Concentration relative to the prior shows learning about beta. Movement of the
-centre shows which exposure the observations support. Whether posterior mass
-above one is large or small must be read from the actual calculation; it should
-not be assumed from the portfolio's industry label.
+Before seeing the bank returns, the prior was symmetric about one,
+so it assigned probability 0.5 to $\beta_{\rm mkt}>1$. The shaded
+area under the posterior density is 0.9825. The change from 50% to
+98.2% measures how the sample altered our assessment of market exposure.
 
-### Prior sensitivity and uncertainty about noise
+### Prior sensitivity and uncertainty about the error variance
 
-Keep the prior centre and variance prior, but change the marginal prior standard
-deviation for beta. A smaller value expresses stronger confidence around one.
-Recompute all four posterior parameters: changing the coefficient prior can
-also change the variance posterior through $Q$.
+How much of the estimate of 1.22 is attributable to the choice of prior?
+Keep the data, the prior mean of one and the prior on $\sigma^2$ fixed.
+Use marginal prior standard deviations of 0.15, 0.5 and 1 for the slope.
+For a marginal prior standard deviation $\tau_0$, the second diagonal entry
+of $B_0$ is $\tau_0^2/0.0016$. A smaller $\tau_0$ gives greater prior precision.
+
+For each choice, recompute $B_1,b_1,Q$ and $d_1$. The shape
+$a_1=3+60/2=33$ stays fixed. Compare the posterior means and the central
+95% intervals. The change in $d_1$ matters because the slope's scale
+depends on both $B_{1,22}$ and $d_1$.
 
 ```{python}
 #| label: fig-capm-prior-sensitivity
-#| fig-cap: "Posterior mean and 95% credible interval for beta under three prior strengths. Observations and the variance prior are unchanged. A narrower interval can reflect stronger assumptions, not better predictive performance."
+#| fig-cap: "Posterior mean and 95% credible interval for market beta at three prior standard deviations."
 #| code-fold: true
 beta_prior_sds = [0.15, 0.5, 1.0]
 fig, ax = plt.subplots()
@@ -994,13 +1428,21 @@ plt.tight_layout()
 plt.show()
 ```
 
-The noise variance has its own posterior. A concentrated beta posterior does
-not mean that returns lie close to the fitted line: residual variance may still
-be economically large. The next plot separates these two ideas.
+For prior standard deviations of 0.15, 0.5 and 1, the posterior means
+are **1.12, 1.22 and 1.23**. OLS gives 1.24. Doubling the prior standard
+deviation from 0.5 to 1 changes the estimate by only 0.01. Reducing
+the prior standard deviation from 0.5 to 0.15 lowers
+$P(\beta_{\rm mkt}>1\mid y,X)$ from **98.2% to 94.2%**. The central
+95% credible interval **[0.97, 1.28]** now includes one.
+
+We now turn to the second unknown, the error variance. How much do
+individual bank returns vary around the regression line? The prior mean
+was $0.0032/(3-1)=0.0016$ in squared decimal returns. Compare the
+prior and posterior distributions of that variance below.
 
 ```{python}
 #| label: fig-capm-variance
-#| fig-cap: "Prior and posterior for unexplained return variance. Units are squared decimal returns. This is variation around the regression, not uncertainty about market beta."
+#| fig-cap: "Prior and posterior distributions of the error variance in squared decimal returns."
 #| code-fold: true
 variance_prior = stats.invgamma(a0, scale=d0)
 variance_post = stats.invgamma(a1, scale=d1)
@@ -1011,7 +1453,7 @@ ax.plot(variance_grid, variance_prior.pdf(variance_grid), color=GREY,
         linestyle=":", lw=2, label="Prior variance density")
 ax.plot(variance_grid, variance_post.pdf(variance_grid), color=BLUE,
         lw=2, label="Posterior variance density")
-ax.set(xlabel="Residual variance", ylabel="Density")
+ax.set(xlabel="Error variance", ylabel="Density")
 ax.grid(axis="y", alpha=0.3)
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
 plt.tight_layout()
@@ -1022,55 +1464,79 @@ plt.show()
 
 ### What should stay with you?
 
-The scalar and matrix calculations followed the same argument: write a model
-for observations, multiply its likelihood by a prior, collect the quadratic
-terms, and identify a posterior. Matrix notation changes the bookkeeping, not
-the logic of learning. The NIG posterior gives coefficient probabilities,
-variance uncertainty and predictions without a simulation algorithm.
+The banking portfolio illustrates three uses of a single posterior.
+All results below condition on the data, the market model and the stated prior.
 
-Our CAPM result is conditional on a constant linear relationship and independent
-Normal disturbances with common variance. More factors, changing betas and
-changing volatility are economically meaningful extensions. Later lectures let coefficients drift, add explanatory factors and model
-volatility explicitly. Each extension changes the economic assumptions while
-retaining the prior–likelihood–posterior logic.
+| Manager's question | Posterior quantity | Bank sample, 2015–2019 |
+|:--|:--|:--|
+| Is exposure greater than one? | $P(\beta_{\rm mkt}>1\mid y,X)$ | 98.2% |
+| What is the expected bank excess return if the market excess return is −5%? | Posterior mean of $x_*^\top\beta$ and central 95% credible interval | −6.10%, interval [−7.45%, −4.76%] |
+| What might the portfolio earn in one such month? | Central 95% predictive interval for $y_*$ | [−12.13%, −0.08%] |
 
-A macroeconomic regression uses the same algebra. For example, an AR(1) model
-for a growth rate replaces market return with lagged growth. Interpretation and
-time-series assumptions then need attention: a Normal coefficient prior does
-not enforce stationarity. The update is reusable; the economic assumptions
-must still be justified for each application.
+A market beta above one describes how the **conditional mean** changes
+with the market return. It does not imply that banks underperform in
+every downturn. Even at a given market return, a bank-specific error
+can increase or decrease the realised return.
+
+**What the estimates assume.** We assume constant coefficients and independent
+Normal errors with common variance over 2015–2019. The slope describes an
+association. A causal interpretation would require additional assumptions.
+We chose the prior for illustration before fitting the model. Its means
+are benchmarks, and a tighter prior can narrow intervals without improving
+forecasts. The bands are pointwise. Each 95% interval applies at one
+specified market return. It does not give 95% coverage across all
+market returns simultaneously. We fitted the bands
+to the observations in the plot, so the plot does not test out-of-sample
+forecast accuracy. Later lectures allow coefficients and volatility to
+change over time.
 
 ::: {.callout-note collapse="true"}
 ## When do credible and OLS confidence intervals coincide? {.unnumbered}
 
-With abundant informative data and a sufficiently weak proper prior, posterior
-centres often lie close to OLS. There is also an exact classical correspondence
-under the separate improper reference prior $p(\beta,\sigma^2)\propto1/\sigma^2$:
-for full-rank $X$, $n>k$ and positive OLS residual sum of squares,
+With informative data and a weak prior the posterior mean can be close
+to OLS. An exact correspondence for intervals requires a particular
+reference prior. An **improper prior** has infinite integral and cannot
+be normalised to a probability density. Consider the prior proportional
+to $1/\sigma^2$ with respect to $d\beta\,d\sigma^2$.
+
+Changing variables changes the density. For precision $h=1/\sigma^2$,
+multiply by $|d\sigma^2/dh|=1/h^2$ to obtain $h/h^2=1/h$.
+For standard deviation $\sigma$, multiply by $2\sigma$ to obtain a
+density proportional to $1/\sigma$.
+
+For full-rank $X$, $n>k$ and positive OLS residual sum of squares, define
+$\hat\sigma_{\rm OLS}^2=\|y-X\hat\beta\|^2/(n-k)$. Then
 
 $$\beta_j\mid y,X\sim t_{n-k}\left(\hat\beta_j,
-\text{scale}=s\sqrt{[(X^\top X)^{-1}]_{jj}}\right),\qquad
-s^2=\frac{\|y-X\hat\beta\|^2}{n-k}.$$
+\hat\sigma_{\rm OLS}^2[(X^\top X)^{-1}]_{jj}\right).$$
 
-Equal-tailed credible intervals then have the same endpoints as the usual
-Normal-error OLS $t$ confidence intervals. Their interpretations remain those
-of Lecture 1. This reference prior is not a proper NIG prior with small positive
-parameters, and we do not need it to run this update.
+Under this reference prior, equal-tailed credible intervals have the same
+endpoints as the usual OLS $t$ confidence intervals under Normal errors.
+Their interpretations differ as discussed in Lecture 1.
+
+**Why do some texts obtain $n$ degrees of freedom?** In the NIG update,
+hold $b_0$ fixed and let $P_0$, $a_0$ and $d_0$ tend to zero.
+The conditional Normal prior still contributes $(\sigma^2)^{-k/2}$.
+The limiting joint prior kernel is therefore $(\sigma^2)^{-(k/2+1)}$.
+The update gives $b_1\to\hat\beta$, $B_1\to(X^\top X)^{-1}$,
+$d_1\to RSS(\hat\beta)/2$ and $2a_1\to n$. Substitution gives
+
+$$\beta_j\mid y,X\sim t_n\left(\hat\beta_j,
+\frac{RSS(\hat\beta)}{n}[(X^\top X)^{-1}]_{jj}\right).$$
+
+Dividing by $n$ instead of $n-k$ reduces the squared scale. The higher
+degrees of freedom also reduce the 97.5% quantile. Both changes narrow
+the central 95% interval relative to OLS.
 
 :::
 
 ### Check your understanding
 
-1. Explain why the coefficient prior contains $\sigma^2B_0$ rather than simply
-   $B_0$. What dependence does that introduce into the joint prior?
-2. Reproduce the three-observation matrix update and verify both expressions
-   for $Q$. State the dimensions of every matrix product
-3. Explain why $d_1/a_1$ enters the Student-$t$ scale while $d_1/(a_1-1)$ enters
-   its variance. What uncertainty produces the Student-$t$ tails?
-4. At a given market return, distinguish an interval for expected bank return
-   from an interval for one new bank return. Identify the extra term in the latter
-5. Tighten the beta prior. Explain changes in posterior centre and width
-   separately, without assuming that tighter means better
+1. Suppose the error standard deviation doubles. How does that change the conditional prior standard deviation of each coefficient under the NIG prior?
+2. Reproduce the three-observation update. Verify $Q$ first using residuals and then using the constant terms in the two quadratic forms.
+3. Explain why the slope's Student-$t$ scale uses $d_1/a_1$ while its variance uses $d_1/(a_1-1)$.
+4. In the −5% scenario, which interval should a manager use to assess the risk of losing more than 10 percentage points relative to the risk-free rate? Explain why.
+5. Reduce the prior standard deviation of the market beta. What happens to its posterior mean and credible interval in the bank sample?
 
 ### The Python exercise
 
@@ -1098,13 +1564,19 @@ will then have a concrete computational purpose.
 
 ### Reading guide
 
-- **Koop (2003), *Bayesian Econometrics*, Chapters 2–3:** the Normal linear regression model, conjugate analysis and interpretation of posterior quantities
-- **Bauwens, Lubrano and Richard (1999), *Bayesian Inference in Dynamic Econometric Models*, Sections 2.7 and 5.3:** conjugate regression analysis; Section 4.2 discusses prior elicitation
-- **Box and Tiao (1973), *Bayesian Inference in Statistical Analysis*:** background on Normal-model inference and Bayesian uncertainty
+- **Koop (2003), *Bayesian Econometrics*, Chapters 2–3:** the Normal linear regression model, conjugate analysis and interpretation of posterior quantities.
+- **Bauwens, Lubrano and Richard (1999), *Bayesian Inference in Dynamic Econometric Models*, Sections 2.7 and 5.3:** conjugate regression analysis; Section 4.2 discusses prior elicitation.
+- **Box and Tiao (1973), *Bayesian Inference in Statistical Analysis*:** background on Normal-model inference and Bayesian uncertainty.
 
 When a source uses precision $h=1/\sigma^2$, our $IG(a_0,d_0)$ for variance
 corresponds to a Gamma distribution for $h$ with shape $a_0$ and **rate** $d_0$.
-For the inverted-gamma-2 convention with kernel
-$(\sigma^2)^{-(\nu_0/2+1)}\exp[-s_0/(2\sigma^2)]$, the translation is
-$\nu_0=2a_0$ and $s_0=2d_0$. Compare density definitions before translating
-hyperparameters; identical symbols do not guarantee identical conventions.
+In the inverted-gamma-2 convention the exponent is minus the scale
+parameter divided by $2\sigma^2$. Matching it to $-d_0/\sigma^2$
+gives a scale parameter of $2d_0$ and degrees of freedom $\nu_0=2a_0$.
+
+In Sylvia Frühwirth-Schnatter's *Bayesian Computing* (Part II, Section 2.3),
+$N$ counts observations and $d$ counts regressors, our $n$ and $k$.
+The conjugate model uses $G^{-1}(c_0,C_0)$ for our $IG(a_0,d_0)$,
+with $c_0=a_0$ and $C_0=d_0$. The coefficient update gives
+$b_N=b_1$ and $B_N=B_1$. For the variance, $S_\varepsilon=Q$,
+so $c_N=c_0+N/2=a_1$ and $C_N=C_0+S_\varepsilon/2=d_1$.

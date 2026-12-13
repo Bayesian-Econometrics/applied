@@ -104,19 +104,6 @@ Lecture 15: review and questions.
 The full plan, with readings and exercises, is on the
 [course information](../course-information.qmd#weekly-plan) page.
 
-## Reading
-
-Koop's *Bayesian Econometrics* (2003) is the starting point. Each chapter has
-its own reading guide.
-
-- Chan et al., *Bayesian Econometric Methods*, 2019
-- Gelman et al., *Bayesian Data Analysis*, 2013
-- Geweke, *Contemporary Bayesian Econometrics and Statistics*, 2005
-- Koop, *Bayesian Econometrics*, 2003
-- Lambert, *A Student's Guide to Bayesian Statistics*, 2018
-
-You do not need to read every book.
-
 ## Examination
 
 - **Written exam, 90 minutes.** The grade is 100% the exam
@@ -130,15 +117,10 @@ You do not need to read every book.
 The binding rules are in your programme's examination regulations. Exam
 announcements are posted on ILIAS.
 
-## How to prepare
-
-- Work through every exercise yourself during the term, rather than reading
-  the reference solutions
-- Use the cheat sheet as a revision tool: condensing the course onto one page
-  is itself good preparation
-- Ask questions early, in the sessions or via ILIAS
+Prepare by solving the exercises before reading the solutions.
+Use your handwritten page to summarise the course. Ask questions in
+class or via ILIAS.
 
 ## Next: Lecture 1
 
-**The Bayesian paradigm**: from a positive test result to posterior
-distributions and predictions.
+**The Bayesian paradigm** — from seven heads in ten tosses to posterior distributions and predictions.
