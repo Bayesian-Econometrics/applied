@@ -14,6 +14,27 @@ project:
     - "exercise-sessions/*.qmd"
 
 website:
+  drafts:   # lectures not released yet; delete a line to publish it
+    - lecture-notes/06-minnesota-priors.qmd
+    - lecture-notes/07-bvar-identification.qmd
+    - lecture-notes/08-state-space-tvp.qmd
+    - lecture-notes/09-prediction-bma.qmd
+    - lecture-notes/10-causal-inference.qmd
+    - lecture-notes/11-variable-selection.qmd
+    - lecture-notes/12-stochastic-volatility.qmd
+    - lecture-notes/13-portfolio-choice.qmd
+    - lecture-notes/14-bayesian-machine-learning.qmd
+    - lecture-notes/15-review.qmd
+    - exercise-sessions/06-minnesota-priors.qmd
+    - exercise-sessions/07-bvar-identification.qmd
+    - exercise-sessions/08-state-space-tvp.qmd
+    - exercise-sessions/09-prediction-bma.qmd
+    - exercise-sessions/10-causal-inference.qmd
+    - exercise-sessions/11-variable-selection.qmd
+    - exercise-sessions/12-stochastic-volatility.qmd
+    - exercise-sessions/13-portfolio-choice.qmd
+    - exercise-sessions/14-bayesian-machine-learning.qmd
+    - exercise-sessions/15-review.qmd
   title: "Applied Bayesian Econometrics"
   description: "Master-level course on Bayesian inference for economics and finance, University of Freiburg."
   site-url: "https://bayesian-econometrics.github.io/applied-bayesian-econometrics-homepage/"

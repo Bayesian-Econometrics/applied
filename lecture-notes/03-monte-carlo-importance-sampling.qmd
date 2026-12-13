@@ -34,15 +34,15 @@ We used that one distribution to answer two questions.
 | How likely is a head on the next toss? | $E[\theta\mid y]=9/14\approx 0.643$ |
 | How likely is it that heads are more probable than tails? | $P(\theta>0.5\mid y)\approx 0.867$ |
 
-Suppose someone sends you a file of independent draws from this posterior.
-Could you recover both answers from the file alone?
+Suppose we can simulate draws from the posterior but cannot evaluate
+these two expressions analytically. Which calculation would we perform
+on the draws to estimate each quantity?
 
-This matters in regression too. In Lecture 2, the bank portfolio manager
-wanted the probability that market beta exceeds one. A second manager
-might ask how much a contract pays on average when a return crosses a
-threshold. A formula for the posterior need not give us a convenient
-formula for every payment rule. We want a calculation we can reuse when
-the question changes.
+In the bank regression, the same distinction arises between estimating
+the market beta and calculating the probability that it exceeds one.
+We will use the coin example to establish the method, then apply it to
+a regression forecast and to an option whose value depends on an
+unknown variance.
 
 ## Two answers from the same five draws {#sec-intuition}
 
@@ -158,13 +158,23 @@ The subscript emphasises that this expectation concerns repeated simulations
 with the observed data held fixed. If $E[|g(\theta)|\mid y]<\infty$, the law
 of large numbers gives $\widehat I_M\to I$ almost surely as $M\to\infty$.
 
-With independent draws and finite $V_g=\operatorname{Var}(g(\theta)\mid y)$,
-variances add:
+Let $V_g=\operatorname{Var}(g(\theta)\mid y)$ be finite.
+Multiplying a random variable by $1/M$ multiplies its variance by
+$1/M^2$. Independence makes the covariances between different draws
+zero, so the variance of their sum is the sum of their variances.
 
-$$\operatorname{Var}_{\mathrm{sim}}(\widehat I_M)
-=\frac1{M^2}\sum_m\operatorname{Var}(G_m)=\frac{V_g}{M}.$$
+$$
+\begin{aligned}
+\operatorname{Var}_{\mathrm{sim}}(\widehat I_M)
+&=\frac1{M^2}\operatorname{Var}_{\mathrm{sim}}\left(\sum_m G_m\right)\\
+&=\frac1{M^2}\sum_m\operatorname{Var}_{\mathrm{sim}}(G_m)
+=\frac{M V_g}{M^2}=\frac{V_g}{M}.
+\end{aligned}
+$$
 
-Replacing $V_g$ by the sample variance gives the estimated numerical error:
+Taking the square root gives the standard deviation of the estimator
+across repeated simulations. We estimate the unknown $V_g$ by the
+sample variance $s_g^2$. This gives the Monte Carlo standard error
 
 $$\widehat{\operatorname{MCSE}}(\widehat I_M)
 =\frac{s_g}{\sqrt M},\qquad
@@ -287,14 +297,31 @@ $$I=\frac{\int g(\theta)L(\theta)p(\theta)\,d\theta}
 {\int L(\theta)p(\theta)\,d\theta}
 =\frac{E_{\rm prior}[g(\theta)L(\theta)]}{E_{\rm prior}[L(\theta)]}.$$
 
-We can estimate both expectations using the same prior draws. The two
-factors $1/M$ cancel. Each draw now receives a weight proportional to
-how well it explains the observations.
+Replace each prior expectation by a sample average using the same
+$M$ draws. Write $L_m=L(\theta^{(m)})$. Dividing the two averages gives
 
-For a small illustration, take two prior draws, 0.4 and 0.6. Their
-likelihood ratio is $(0.6/0.4)^{7-3}=5.0625$. The second draw therefore
-gets about 83.5% of the weight. The weighted mean is approximately 0.567.
-Two draws explain the arithmetic but leave considerable numerical error.
+$$
+\widehat I=
+\frac{M^{-1}\sum_m g(\theta^{(m)})L_m}{M^{-1}\sum_m L_m}
+=\sum_m\frac{L_m}{\sum_j L_j}g(\theta^{(m)}).
+$$
+
+For example, suppose the prior draws are 0.4 and 0.6. Which draw
+receives more weight after seven heads and three tails?
+
+$$
+\frac{L(0.6)}{L(0.4)}
+=\frac{0.6^7\,0.4^3}{0.4^7\,0.6^3}
+=\left(\frac{0.6}{0.4}\right)^4=5.0625.
+$$
+
+Divide both likelihoods by $L(0.4)$. Their relative weights are now
+1 and 5.0625. Dividing by their sum gives normalised weights
+$1/6.0625\approx0.165$ and $5.0625/6.0625\approx0.835$.
+For $g(\theta)=\theta$ the weighted average is
+$0.165(0.4)+0.835(0.6)=0.567$. The exact posterior mean is
+$9/14\approx0.643$. With only two draws, even the larger draw is
+below the value we are trying to estimate.
 
 ```{python}
 #| label: prior-importance
@@ -330,7 +357,7 @@ w(\theta)=\frac{p(\theta\mid y)}{q(\theta)}.$$
 
 The proposal must put positive density wherever the posterior has
 positive density. A weight cannot compensate for a region we never visit.
-When we know the normalised posterior, we can simply average the products
+When we know the normalised posterior, we can average the products
 $g(\theta^{(m)})w(\theta^{(m)})$ over independent proposal draws.
 
 ### When we only know the posterior kernel
@@ -502,23 +529,44 @@ Let $v$ be annual variance and $\Delta t=1/252$. The estimation model is
 
 $$\varepsilon_i\mid v\overset{\mathrm{ind}}\sim N(0,v\Delta t).$$
 
-For the pricing calculation, assume a constant-variance risk-neutral model
+Let $S_0$ be today's asset price, $S_T$ the price at maturity and $r$
+the continuously compounded annual risk-free rate. Time $T$ is measured
+in years. For pricing we assume the following distribution under the
+risk-neutral probability measure $\mathbb Q$,
 
 $$S_T=S_0\exp\left[(r-v/2)T+\sqrt{vT}\,Z\right],\qquad Z\sim N(0,1).$$
 
-We use a six-month call with current price and strike both 100 and a
-continuously compounded annual risk-free rate of 2%. These are illustrative
-inputs. The pricing model uses the same variance we estimate from historical
-returns. A traded option can reflect a different assessment of risk.
+Under this measure the expected discounted asset price equals $S_0$.
+We use historical returns to estimate $v$ and assume that the same
+variance applies under $\mathbb Q$. This assumption allows us to use
+the posterior draws of $v$ in the pricing equation.
+
+Set $S_0=K=100$, $T=6/12=0.5$ and $r=0.02$. For an illustrative draw
+$v=0.04$ and shock $Z=1$, the drift term is $(0.02-0.04/2)0.5=0$
+and $\sqrt{vT}=\sqrt{0.02}$. The simulated price is
+$100\exp(\sqrt{0.02})\approx115.19$. Exercising the call pays $15.19$
+in six months, worth approximately $15.19e^{-0.02(0.5)}=15.04$ today.
+A draw with $S_T\le100$ contributes zero to the average.
 
 ::: {.callout-note collapse="true"}
 ## Why subtract half the variance in the exponent?
 
-For a standard Normal shock, completing the square gives
-$E[\exp(aZ)]=\exp(a^2/2)$. With $a=\sqrt{vT}$ the shock contributes a factor
-$\exp(vT/2)$. The term $-vT/2$ cancels it. The expected discounted asset
-price under the risk-neutral measure $\mathbb Q$ is therefore $S_0$.
-This gives us a practical check on the simulator.
+Let $\phi$ denote the standard Normal density. To find the mean
+of $e^{aZ}$, combine its exponent with the exponent in $\phi(z)$.
+
+$$az-z^2/2=-(z-a)^2/2+a^2/2.$$
+
+Consequently $e^{az}\phi(z)=e^{a^2/2}\phi(z-a)$. The shifted Normal
+density integrates to one, so $E[e^{aZ}]=e^{a^2/2}$. Set $a=\sqrt{vT}$
+and substitute into the terminal price equation.
+
+$$
+E^{\mathbb Q}[S_T\mid v]
+=S_0e^{(r-v/2)T}e^{vT/2}=S_0e^{rT}.
+$$
+
+Discounting by $e^{-rT}$ gives today's price $S_0$. Omitting $-vT/2$
+would overstate the expected discounted price by a factor $e^{vT/2}$.
 :::
 
 ### Learn variance before simulating the payoff
@@ -540,22 +588,51 @@ earlier in the lecture applies. A very small probability beyond the bound
 does not by itself guarantee a finite second moment.
 :::
 
-One Normal observation contributes a factor $v^{-1/2}$ and an exponent
-$-\varepsilon_i^2/(2v\Delta t)$ after dropping constants independent of $v$.
-Independence lets us multiply those factors and add the exponents.
-Multiplying the resulting likelihood by the prior gives
+For a daily innovation the Normal density is
 
-$$\begin{aligned}
-p(v\mid \varepsilon)&\propto v^{-n/2}\exp\left[-\frac{\sum_i \varepsilon_i^2}{2v\Delta t}\right]
- v^{-(a_0+1)}e^{-d_0/v}\,\mathbf{1}\{0<v<1\}\\
-&\propto v^{-(a_1+1)}e^{-d_1/v}\,\mathbf{1}\{0<v<1\},\\
-a_1&=a_0+n/2,\qquad d_1=d_0+\frac{\sum_i \varepsilon_i^2}{2\Delta t}.
-\end{aligned}$$
+$$
+p(\varepsilon_i\mid v)
+=(2\pi\Delta t)^{-1/2}v^{-1/2}
+ \exp[-\varepsilon_i^2/(2v\Delta t)].
+$$
 
-The posterior is an Inverse-Gamma restricted to the same interval. To sample
-it, draw uniformly between zero and the unrestricted Inverse-Gamma CDF at the
-upper bound, then apply its inverse CDF. This simply samples the retained part
-of the distribution. It is direct sampling, not importance sampling or MCMC.
+The first factor depends only on the length of the observation period.
+Multiplying the $n$ remaining factors gives $n$ powers of $v^{-1/2}$
+and a sum of squared innovations $S=\sum_i\varepsilon_i^2$. For $0<v<1$,
+
+$$
+\begin{aligned}
+p(v\mid\varepsilon)
+&\propto
+\underbrace{v^{-n/2}e^{-S/(2v\Delta t)}}_{\text{likelihood}}
+\underbrace{v^{-(a_0+1)}e^{-d_0/v}}_{\text{prior}}\\
+&=v^{-(a_0+n/2+1)}
+\exp\left[-\frac{d_0+S/(2\Delta t)}{v}\right].
+\end{aligned}
+$$
+
+Compared with the Inverse-Gamma density, the exponent of $v$ is
+$-(a_1+1)$ and the coefficient of $-1/v$ is $d_1$. The sample contains
+64 daily returns in decimal units. The sum of their squares is $0.00451069$,
+calculated as `eps @ eps`. Since $1/(2\Delta t)=252/2=126$,
+
+$$
+\begin{aligned}
+a_1&=4+64/2=36,\\
+d_1&=0.12+126(0.00451069)=0.68834694.
+\end{aligned}
+$$
+
+The unrestricted posterior mean would be $d_1/(a_1-1)=0.68834694/35
+\approx0.01967$. Its square root is approximately $0.140$, or 14%
+annual volatility. This gives a benchmark for the calculation below.
+
+To impose the upper bound, let $F$ be the distribution function of
+$IG(36,0.68834694)$. For $0<v<1$, the conditional probability of a
+draw below $v$ given that it is below one is $F(v)/F(1)$. Setting this
+equal to a uniform draw $u$ gives $v=F^{-1}(uF(1))$. This is why the
+code draws uniformly between zero and `retained_mass` before applying
+the inverse distribution function.
 
 ```{python}
 #| label: option-variance-posterior
@@ -625,16 +702,45 @@ print(f"Posterior-averaged call value: {price_mc:.4f}; MCSE: {price_mcse:.4f}")
 
 ### Integrate out the price shock to reduce numerical error
 
-For this simple contract, the conditional expectation is available as the
-Black–Scholes call value $C(v)$. With $\Phi$ the standard Normal CDF,
+In the first simulation each variance draw produced one terminal
+price and hence one payoff. Suppose instead we held that variance
+fixed and simulated thousands of terminal prices. Their average
+discounted payoff would approach the conditional option value $C(v)$.
+
+For this contract we can calculate that conditional expectation directly.
+The option pays only when $S_T>K$. Consequently,
+
+$$
+\begin{aligned}
+C(v)&=e^{-rT}E^{\mathbb Q}[(S_T-K)\mathbf 1\{S_T>K\}\mid v]\\
+&=e^{-rT}E^{\mathbb Q}[S_T\mathbf 1\{S_T>K\}\mid v]
+-Ke^{-rT}P^{\mathbb Q}(S_T>K\mid v).
+\end{aligned}
+$$
+
+The first term values the asset received on exercise. The second values
+the strike paid on exercise. To calculate the exercise probability,
+take logs in the terminal price equation and isolate the Normal shock.
+
+$$
+S_T>K\quad\Longleftrightarrow\quad
+Z>\frac{\log(K/S_0)-(r-v/2)T}{\sqrt{vT}}=-d_-.
+$$
+
+By symmetry of the standard Normal distribution this probability is
+$\Phi(d_-)$. For the asset term use the identity
+$e^{az-a^2/2}\phi(z)=\phi(z-a)$, obtained by completing the square
+in the Normal density $\phi$. With $a=\sqrt{vT}$ the asset term becomes
+$S_0\int_{-d_-}^\infty\phi(z-a)\,dz=S_0\Phi(d_-+a)$.
+Writing $d_+=d_-+\sqrt{vT}$ gives the Black–Scholes formula
 
 $$C(v)=S_0\Phi(d_+)-Ke^{-rT}\Phi(d_-),\qquad
-d_+=\frac{\log(S_0/K)+(r+v/2)T}{\sqrt{vT}},\quad d_-=d_+-\sqrt{vT}.$$
+d_+=\frac{\log(S_0/K)+(r+v/2)T}{\sqrt{vT}}.$$
 
-We use this analytical conditional expectation as a benchmark; deriving option
-pricing theory is not the goal of this lecture. Averaging $C(v^{(m)})$ targets
-the same posterior-averaged value as the simulated payoffs while removing the
-extra noise from $Z^{(m)}$.
+In the code we evaluate $C(v^{(m)})$ once per posterior draw. Its
+average estimates the same posterior expectation as the average of
+$H_m$. We have integrated out the price shock while retaining uncertainty
+about the variance.
 
 ```{python}
 #| label: option-conditional-expectation
@@ -663,9 +769,13 @@ What did we gain by doing part of the calculation analytically?
 - The average discounted payoff is **4.404** with MCSE **0.0454**
 - Averaging conditional call values gives **4.436** with MCSE **0.0023**
 
-The estimates differ by about 0.032, less than one standard error of
-the first estimate. Both target the same value. Conditioning reduces the
-estimated numerical error by a factor of about **19.5**.
+The difference between the estimates is $4.436-4.404=0.032$.
+For comparison, the estimated standard error of the first estimate
+is $0.0454$. To measure the gain in precision, divide the first MCSE
+by the second. The displayed values give $0.0454/0.0023\approx19.7$.
+Using the unrounded standard errors gives a ratio of about **19.5**.
+Both estimators use the same variance draws. Only the first also
+simulates the terminal price conditional on each variance draw.
 
 Pricing at the posterior mean variance gives **4.452**, about **0.016**
 above the average conditional value. That difference has another source.

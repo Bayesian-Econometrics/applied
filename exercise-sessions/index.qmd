@@ -4,7 +4,7 @@ title: "Exercises"
 
 Each session follows the lecture schedule. Derive the update first, implement it in Python, then explain the output. Open the reference implementation after attempting the core task. The additional questions extend the lecture examples.
 
-- [Lecture 1 — Grid search](01-introduction.qmd)
+- [Lecture 1 — Grid approximation of the posterior](01-introduction.qmd)
 
 - [Lecture 2 — Matrix update](02-linear-regression.qmd)
 
@@ -14,22 +14,22 @@ Each session follows the lecture schedule. Derive the update first, implement it
 
 - [Lecture 5 — HMC versus MH](05-metropolis-hastings-nuts.qmd)
 
-- [Lecture 6 — Prior tuning](06-minnesota-priors.qmd)
+- Lecture 6 — Prior tuning
 
-- [Lecture 7 — BVAR lab](07-bvar-identification.qmd)
+- Lecture 7 — BVAR lab
 
-- [Lecture 8 — TVP filter](08-state-space-tvp.qmd)
+- Lecture 8 — TVP filter
 
-- [Lecture 9 — Backtesting](09-prediction-bma.qmd)
+- Lecture 9 — Backtesting
 
-- [Lecture 10 — Policy impact](10-causal-inference.qmd)
+- Lecture 10 — Policy impact
 
-- [Lecture 11 — SSVS sampler](11-variable-selection.qmd)
+- Lecture 11 — SSVS sampler
 
-- [Lecture 12 — SV sampler](12-stochastic-volatility.qmd)
+- Lecture 12 — SV sampler
 
-- [Lecture 13 — Robust allocation](13-portfolio-choice.qmd)
+- Lecture 13 — Robust allocation
 
-- [Lecture 14 — Non-linear Bayes](14-bayesian-machine-learning.qmd)
+- Lecture 14 — Non-linear Bayes
 
-- [Lecture 15 — Review and troubleshooting](15-review.qmd)
+- Lecture 15 — Review and troubleshooting

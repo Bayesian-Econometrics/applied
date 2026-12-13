@@ -25,19 +25,23 @@ format:
 
 ## What if we cannot draw a full conditional? {#sec-motivation}
 
-In Lecture 4 we studied wages. Suppose we take a step back and ask
-whether someone participates in the labour force at all. The observation
-is now a one or a zero. We want a probability between zero and one.
+The wage regression in Lecture 4 describes earnings among people
+who work. We now ask a different question. How does the probability
+of participating in the labour force vary with education, experience
+and family circumstances?
 
-We will see that a familiar model for this probability, logistic regression,
-gives us a straightforward formula for the posterior density up to a constant.
-But the coefficient updates no longer look like the Normal draws in the wage
-regression. Knowing how to **evaluate** a density and knowing how to **draw**
-from it are different abilities.
+The dependent variable is binary. We observe whether an individual
+participates, and we use a logit model to estimate the conditional
+probability of participation. For any proposed coefficient vector
+we can evaluate the likelihood and the prior. Their product gives
+the posterior density up to a constant. The conditional posterior
+of a logit coefficient, however, no longer has the Normal form we
+used for Gibbs sampling.
 
-Can we use the first ability to obtain the second? We start with the coin
-from Lecture 1 because we know the exact answer. We can check what any
-new sampling rule does before trusting it in a more difficult model.
+**How can we simulate from a posterior when we can evaluate its
+density but cannot draw from it directly?** We first derive a sampling
+rule for the coin example from Lecture 1. Its known Beta posterior
+lets us check the rule before applying it to the logit model.
 
 ```{python}
 #| label: setup-mh
@@ -225,9 +229,16 @@ We have changed the computation while keeping the observations and prior fixed.
 
 ## Where does the Hastings correction come from? {#sec-methodology}
 
-Suppose there are just two states with probabilities 0.8 and 0.2.
-Imagine 100 chains, 80 in $A$ and 20 in $B$. From $A$ we propose $B$
-half the time. From $B$ we always propose $A$.
+Consider a separate example with just two possible states. The target
+probabilities are $P(A)=0.8$ and $P(B)=0.2$. Suppose 80 of 100 chains
+are in $A$ and 20 in $B$. From $A$ we propose $B$ with probability
+0.5. From $B$ we always propose $A$.
+
+We expect $80(0.5)=40$ proposals from $A$ to $B$ but only $20(1)=20$
+in the reverse direction. To maintain the expected number of chains
+in each state, the expected numbers of accepted moves must agree.
+If we accept all 20 moves from $B$ to $A$, we can accept only 20 of
+the 40 moves from $A$ to $B$. This gives the fraction $20/40=0.5$.
 
 | Direction | Expected proposals | Fraction accepted | Expected moves |
 |:--|--:|--:|--:|
@@ -253,9 +264,30 @@ between each pair to be equal in both directions.
 
 $$F\alpha(\theta,\theta')=R\alpha(\theta',\theta).$$
 
-We can accept at most the smaller of the two flows in both directions.
-Choose that amount. Dividing by $F$ gives
-$\min(F,R)/F=\min(1,R/F)$. Substituting $\pi=k/Z$ cancels $Z$ and gives
+Let $D$ denote the common value of the two sides. An acceptance
+probability cannot exceed one, so $D\le F$ and $D\le R$. The largest
+value satisfying both inequalities is $D=\min(F,R)$. This is the
+Metropolis–Hastings choice. For a forward proposal with $F>0$,
+
+$$
+\alpha(\theta,\theta')=\frac{D}{F}
+=\frac{\min(F,R)}{F}
+=\min\left(1,\frac{R}{F}\right).
+$$
+
+In the two-state example $F=0.8(0.5)=0.4$ and $R=0.2(1)=0.2$.
+The forward acceptance probability is $0.2/0.4=0.5$.
+For a continuous parameter the same ratio uses densities. Substituting
+$\pi(\theta)=k(\theta)/Z$ gives
+
+$$
+\frac RF=
+\frac{[k(\theta')/Z]q(\theta\mid\theta')}
+     {[k(\theta)/Z]q(\theta'\mid\theta)}.
+$$
+
+The normalising constant $Z$ is the same at both parameter values.
+Cancelling it gives the acceptance probability
 
 $$\boxed{\alpha(\theta,\theta')=\min\left\{1,
 \frac{k(\theta')q(\theta\mid\theta')}{k(\theta)q(\theta'\mid\theta)}
@@ -296,18 +328,30 @@ updates for the others. This is **Metropolis-within-Gibbs**.
 
 ## How do we model labour force participation?
 
-Let $y_i=1$ for participation and $y_i=0$ otherwise. Write $p_i$ for
-the probability of participation at observed characteristics $x_i$.
-A linear expression $x_i^\top\beta$ can take any real value. To use it
-without predicting impossible probabilities we model **log odds**.
+For individual $i$, let $y_i=1$ if she participates in the labour
+force and $y_i=0$ otherwise. Let $x_i$ contain an intercept and observed
+characteristics such as education and experience. We want to estimate
+$p_i=P(y_i=1\mid x_i,\beta)$. A linear index $\eta_i=x_i^\top\beta$
+can be negative or greater than one. How can we use it to specify a
+probability?
 
-At $p_i=0.75$, the odds of participation are $0.75/0.25=3$. At $p_i=0.5$
-the odds equal one and the log odds are zero. Set
-$\log[p_i/(1-p_i)]=\eta_i=x_i^\top\beta$. Exponentiate and solve for $p_i$.
+The **odds** are the ratio $p_i/(1-p_i)$. At $p_i=0.75$ they are
+$0.75/0.25=3$, or three to one. The logarithm of the odds can take
+any real value. The logit model assumes that this logarithm is linear
+in the regressors. To recover the probability, exponentiate both sides,
+multiply by $1-p_i$ and collect terms in $p_i$.
 
-$$p_i=(1-p_i)e^{\eta_i}
-\quad\Longrightarrow\quad
-p_i=\frac{e^{\eta_i}}{1+e^{\eta_i}}=\frac1{1+e^{-\eta_i}}.$$
+$$
+\begin{aligned}
+\log[p_i/(1-p_i)]&=\eta_i,\\
+p_i/(1-p_i)&=e^{\eta_i},\\
+p_i&=e^{\eta_i}-p_ie^{\eta_i},\\
+p_i(1+e^{\eta_i})&=e^{\eta_i},\\
+p_i&=\frac{e^{\eta_i}}{1+e^{\eta_i}}=\frac1{1+e^{-\eta_i}}.
+\end{aligned}
+$$
+
+For example, $\eta_i=\log 3$ gives $p_i=3/(1+3)=0.75$.
 
 ```{python}
 #| label: fig-logit-link
@@ -330,19 +374,36 @@ plt.show()
 
 ### Build the likelihood one person at a time
 
-A participant contributes probability $p_i$ and a nonparticipant contributes
-$1-p_i$. The single formula $p_i^{y_i}(1-p_i)^{1-y_i}$ selects the appropriate
-factor. Under conditional independence we multiply over people. Taking
-logs converts this product into a sum.
+If $y_i=1$, the probability of observing the outcome is $p_i$.
+If $y_i=0$, it is $1-p_i$. The expression $p_i^{y_i}(1-p_i)^{1-y_i}$
+covers both cases because the factor with exponent zero equals one.
+Assuming conditional independence across individuals gives
 
-Because $\log p_i=\eta_i-\log(1+e^{\eta_i})$ and
-$\log(1-p_i)=-\log(1+e^{\eta_i})$, the contribution from person $i$ is
+$$
+L(\beta)=\prod_{i=1}^n p_i^{y_i}(1-p_i)^{1-y_i}.
+$$
 
-$$y_i\log p_i+(1-y_i)\log(1-p_i)
-=y_i\eta_i-\log(1+e^{\eta_i}).$$
+For the logit model, $p_i=e^{\eta_i}/(1+e^{\eta_i})$ and
+$1-p_i=1/(1+e^{\eta_i})$. Take logs and substitute these two expressions
+for one observation.
 
-Use independent Normal priors with mean zero and variance $\tau^2$ for all
-coefficients including the intercept. Adding their log densities gives
+$$
+\begin{aligned}
+\log[p_i^{y_i}(1-p_i)^{1-y_i}]
+&=y_i\log p_i+(1-y_i)\log(1-p_i)\\
+&=y_i[\eta_i-\log(1+e^{\eta_i})]
+ -(1-y_i)\log(1+e^{\eta_i})\\
+&=y_i\eta_i-\log(1+e^{\eta_i}).
+\end{aligned}
+$$
+
+In the last line the coefficients on the logarithm add to
+$-y_i-(1-y_i)=-1$. Summing over individuals gives the log likelihood.
+
+Use independent $N(0,\tau^2)$ priors for the coefficients, including the
+intercept. Adding the log prior densities gives
+$-\sum_j\beta_j^2/(2\tau^2)=-\beta^\top\beta/(2\tau^2)$ up to a constant.
+With $\eta_i=x_i^\top\beta$, the log posterior up to a constant is
 
 $$\ell(\beta)=\sum_i\left[y_i x_i^\top\beta-\log(1+e^{x_i^\top\beta})\right]
 -\frac{\beta^\top\beta}{2\tau^2}.$$
@@ -353,49 +414,79 @@ We can still evaluate this expression at two vectors and apply MH.
 
 ### What extra information does the gradient give us?
 
-First differentiate the contribution from one person with respect to the
-log odds. The derivative of $\log(1+e^{\eta_i})$ is
-$e^{\eta_i}/(1+e^{\eta_i})=p_i$, leaving $y_i-p_i$.
-Since $\partial\eta_i/\partial\beta=x_i$, the chain rule gives
-$x_i(y_i-p_i)$. Sum over observations and differentiate the prior term.
+The gradient is the vector of partial derivatives of the log
+posterior, one per coefficient. First differentiate one observation's
+log likelihood with respect to the index $\eta_i$.
+
+$$
+\begin{aligned}
+\frac{\partial}{\partial\eta_i}
+[y_i\eta_i-\log(1+e^{\eta_i})]
+&=y_i-\frac{1}{1+e^{\eta_i}}e^{\eta_i}\\
+&=y_i-p_i.
+\end{aligned}
+$$
+
+For regressor $j$, the derivative of $\eta_i=\sum_j x_{ij}\beta_j$
+with respect to $\beta_j$ is $x_{ij}$. By the chain rule, observation
+$i$ therefore contributes $x_{ij}(y_i-p_i)$. A participant with
+$p_i=0.2$ contributes $0.8$ to the intercept derivative because
+$x_{i1}=1$. A nonparticipant with the same probability contributes $-0.2$.
+
+The prior term for coefficient $j$ is $-\beta_j^2/(2\tau^2)$.
+Its derivative is $-\beta_j/\tau^2$. Adding the contributions gives
+
+$$
+\frac{\partial\ell}{\partial\beta_j}
+=\sum_i x_{ij}(y_i-p_i)-\frac{\beta_j}{\tau^2}.
+$$
+
+Let $y=(y_1,\ldots,y_n)^\top$ and $p=(p_1,\ldots,p_n)^\top$.
+Row $j$ of $X^\top$ contains the observations on regressor $j$.
+Multiplying it by $y-p$ gives exactly the sum above. For all coefficients,
 
 $$\boxed{\nabla\ell(\beta)=X^\top(y-p)-\beta/\tau^2.}$$
-
-For a participant whose predicted probability is 0.2 the residual is 0.8.
-For a nonparticipant at the same probability it is $-0.2$. Multiplying
-by the covariates tells us which direction locally increases the log
-likelihood. The prior adds a pull towards zero. How can we use this
-direction to explore the posterior while still allowing downhill moves?
 
 ## How can a gradient help us travel farther?
 
 ### Why introduce momentum?
 
-A random walk discovers promising directions by trial and error. HMC uses
-the gradient to move through a sequence of nearby positions in a coordinated
-way. To understand the construction, picture a particle moving over a
-landscape whose height is the negative log posterior. High posterior density
-is low potential energy. Momentum lets the particle travel through the
-landscape, including uphill sections, rather than stopping at its lowest point.
+The gradient tells us how the log posterior changes locally.
+Following it until the density stops increasing would give an
+optimisation procedure. For posterior simulation we also need draws
+away from the mode. Hamiltonian Monte Carlo (HMC) uses a random
+initial direction and adjusts it using the gradient.
 
-Momentum is an auxiliary simulation variable.
-After introducing it, the marginal distribution of the coefficients must
-remain our original posterior.
+Introduce a vector $r$ of the same dimension as $\beta$, called
+**momentum**. At the start of a trajectory draw $r\sim N(0,M)$
+independently of $\beta$. The positive-definite covariance matrix $M$
+is called the mass matrix. We use $M=I$ in the implementation.
 
-Introduce artificial momentum $r\sim N(0,M)$ independently of $\beta$.
-The augmented target has energy
+Write $\pi(\beta)$ for the posterior density and $\ell(\beta)$ for
+its logarithm up to a constant. Independence gives the joint density
+
+$$
+\pi(\beta,r)=\pi(\beta)p(r)
+\propto\exp\left[\ell(\beta)-\tfrac12 r^\top M^{-1}r\right].
+$$
+
+Why can we introduce an extra variable? Integrating over $r$ gives
+$\pi(\beta)\int p(r)\,dr=\pi(\beta)$. The marginal distribution of
+the coefficients remains the posterior we want.
+
+Define the **Hamiltonian** as the negative log joint density up to
+an additive constant,
 
 $$H(\beta,r)=-\ell(\beta)+\tfrac12r^\top M^{-1}r.$$
 
-Indeed, $\exp[-H(\beta,r)]$ is proportional to the posterior kernel times
-the Normal momentum density. Integrating out $r$ recovers the posterior
-for $\beta$. The positive-definite matrix $M$ controls the momentum
-scales; for the classroom implementation we use $M=I$.
+Hamilton's equations specify how the pair changes during a trajectory.
+Differentiate $H$ with respect to momentum for the first equation and
+take the negative derivative with respect to the coefficients for the second.
 
-Hamilton's differential equations are
-
-$$\frac{d\beta}{dt}=M^{-1}r,\qquad
-\frac{dr}{dt}=\nabla\ell(\beta).$$
+$$
+\frac{d\beta}{dt}=\nabla_r H=M^{-1}r,\qquad
+\frac{dr}{dt}=-\nabla_\beta H=\nabla\ell(\beta).
+$$
 
 The first changes position using momentum. The second changes momentum
 using the posterior gradient. The time here is artificial simulation time,
@@ -424,11 +515,30 @@ energy and always be accepted. Discretisation introduces energy error,
 which explains the MH correction. A large step size may create serious
 integration error even if the direction of the initial gradient is correct.
 
-For a numerical check take a standard Normal target, so $\ell(\beta)=-\beta^2/2$
-up to a constant and $\nabla\ell=-\beta$. With $\beta=1$, $r=0$, $M=1$
-and $\epsilon=0.2$, the first half step makes momentum $-0.1$. The position
-becomes $1+0.2(-0.1)=0.98$. The final half step gives $-0.198$. Energy
-changes from 0.5 to $(0.98^2+0.198^2)/2=0.499802$, a small numerical error.
+Consider one coefficient with a standard Normal posterior.
+Then $\ell(\beta)=-\beta^2/2+C$ and its derivative is $-\beta$.
+Start at $\beta=1$ with momentum $r=0$, mass $M=1$ and step size
+$\epsilon=0.2$. A half step has length $0.1$.
+
+$$
+\begin{aligned}
+r_{1/2}&=0+0.1(-1)=-0.1,\\
+\beta'&=1+0.2(-0.1)=0.98,\\
+r'&=-0.1+0.1(-0.98)=-0.198.
+\end{aligned}
+$$
+
+The last line evaluates the derivative at the proposed coefficient
+$0.98$. Omitting the same additive constant from both energies gives
+
+$$
+H_{\rm old}=(1^2+0^2)/2=0.5,\qquad
+H_{\rm new}=(0.98^2+0.198^2)/2=0.499802.
+$$
+
+Here $H_{\rm old}-H_{\rm new}=0.000198>0$, so the acceptance
+probability is $\min(1,e^{0.000198})=1$. If the numerical step had
+increased the energy, the acceptance probability would be below one.
 
 The next figure uses a standard Normal target, whose energy contours are
 circles in position–momentum space when $M=1$. It isolates the numerical
@@ -465,18 +575,22 @@ plt.show()
 ### What NUTS automates
 
 In our HMC implementation each proposal takes $L$ steps of size $\epsilon$.
-Two choices determine how much work we do. A small step follows the path
-more accurately. More steps take us farther along it.
+The step size $\epsilon$ determines how closely the numerical solution
+approximates Hamilton's equations. The number of steps $L$ sets the
+total simulation time $L\epsilon$. How should we choose $L$?
 
-Imagine drawing a circle with a pencil. Stop almost immediately and the
-endpoint lies close to the start. Walk almost a full circle and the endpoint
-is close to the start again, despite the extra work. The previous figure
-shows exactly this behaviour for a Normal target.
+In the preceding Normal example, the equations reduce to
+$d\beta/dt=r$ and $dr/dt=-\beta$. Starting from $(1,0)$, the exact
+solution is $\beta(t)=\cos t$ and $r(t)=-\sin t$. At $t=\pi$ the
+coefficient is $-1$. At $t=2\pi$ it has returned to 1. Doubling the
+integration time in this example produces a proposal identical to
+the initial value.
 
-The **No-U-Turn Sampler (NUTS)** chooses how long to explore on each
-iteration. It extends a path forwards and backwards, checking for a turn.
-It then chooses a point from the explored path using a rule that preserves
-the target distribution. Simply keeping the last point would change that rule.
+The **No-U-Turn Sampler (NUTS)** adapts the trajectory length at each
+iteration. It extends the trajectory forwards and backwards and checks
+whether continued integration would bring the endpoints closer together.
+It selects a draw from the trajectory using a sampling rule that preserves
+the posterior distribution.
 
 During warm-up the software learns an appropriate step size and usually
 a mass matrix that accounts for different parameter scales. After warm-up
@@ -843,11 +957,16 @@ fig.tight_layout()
 plt.show()
 ```
 
-The fitted probabilities average about **61% and 40%**. The estimated
-difference is about **−21 percentage points**, with a central 95% credible
-interval of roughly −29 to −13 points. This interval describes uncertainty
-about the difference in probabilities. An individual outcome is still
-either zero or one.
+For profile A, which has no child under six, the posterior mean
+participation probability is about **61%**. For profile B, which has
+one child under six, it is about **40%**. The estimated difference is
+$100(0.40-0.61)=-21$ percentage points.
+
+To obtain the interval, calculate the difference at every draw using
+the same coefficients for both profiles. The 2.5th and 97.5th percentiles
+of these differences are approximately −29 and −13 percentage points.
+The interval describes uncertainty about the difference between two
+conditional probabilities. An individual outcome is either zero or one.
 
 This comparison describes an association within a historical sample.
 Childcare arrangements and preferences may be related to both family size

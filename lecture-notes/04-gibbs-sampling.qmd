@@ -51,22 +51,26 @@ Suppose previous studies guide our beliefs about schooling while we know
 little about wage dispersion in this sample. We might prefer to specify
 the two priors independently.
 
-### Where direct simulation gets stuck
+### Why does the choice of prior affect direct simulation?
 
-We use $\sigma^2$ for error variance throughout and `v` for its value in Python. In Lecture 2 the coefficient
-prior covariance was $\sigma^2B_0$. The likelihood and coefficient prior therefore
-had the same divisor $\sigma^2$ in their exponents. We could combine the two
-squares before integrating out the coefficients.
+In Lecture 2, the conditional covariance of $\beta$ was $\sigma^2B_0$.
+Both the residual sum of squares and the prior quadratic form were
+therefore divided by $2\sigma^2$ in the exponent. Completing the square
+gave a conditional posterior mean $b_1$ independent of $\sigma^2$.
+Integrating out $\beta$ left an Inverse-Gamma distribution for $\sigma^2$.
 
-With a fixed coefficient prior covariance $V_0$, the likelihood still
-divides squared errors by $\sigma^2$, but the coefficient prior no longer does.
-The marginal $p(\sigma^2\mid y,X)$ generally loses its familiar Inverse-Gamma
-form. The first step in our direct sampler is missing.
+Now suppose the prior covariance of $\beta$ is a fixed matrix $V_0$.
+Changing $\sigma^2$ changes the weight of the observations relative
+to the prior. In particular, as $\sigma^2$ increases, a given residual
+provides less evidence against a proposed coefficient vector. The
+conditional posterior mean now depends on $\sigma^2$. The marginal
+posterior of $\sigma^2$ generally has no Inverse-Gamma form.
 
-There are two easier calculations. Given a variance, we can learn the
-coefficients as in a regression with known noise. Given coefficients, we
-can compute the residuals and learn their variance. **Can we alternate
-between these calculations and recover the joint posterior?**
+We can still perform two standard calculations. Given $\sigma^2$, estimate
+the coefficients in a regression with known error variance. Given $\beta$,
+compute the residuals and update the error variance. **Can we alternate
+draws from these two conditional distributions to simulate from the joint
+posterior?** We write $\sigma^2$ for the variance and use `v` in Python.
 
 ```{python}
 #| label: setup-gibbs
@@ -124,15 +128,37 @@ others held fixed. For example, dividing this joint density by $p(\sigma^2\mid y
 gives $p(\mu\mid \sigma^2,y)$. That divisor depends only on the fixed $\sigma^2$.
 We can therefore recognise the shape in $\mu$ without evaluating the divisor.
 
-**Hold $\sigma^2$ fixed.** Expand the residual sum of squares as
-$\sum_i y_i^2-2\mu\sum_i y_i+n\mu^2$. The terms involving $\mu$ in
-the log density are
+**Hold $\sigma^2$ fixed.** We need the terms that depend on $\mu$.
+Expanding each squared deviation and summing gives
 
-$$-\tfrac12\left[\left(\tfrac14+\tfrac nv\right)\mu^2
--2\mu\frac{\sum_i y_i}{\sigma^2}\right].$$
+$$
+\sum_i(y_i-\mu)^2=\sum_i y_i^2-2\mu\sum_i y_i+n\mu^2.
+$$
 
-Compare this with $-(\mu-b_\mu)^2/(2V_\mu)$. The quadratic coefficient
-gives the precision and the linear one gives the centre.
+The first term does not depend on $\mu$. Denote all constants in the
+conditional log density by $C$. The prior contributes $-\mu^2/8$, so
+
+$$
+\begin{aligned}
+\log p(\mu\mid\sigma^2,y)
+&=C-\frac{n\mu^2-2\mu\sum_i y_i}{2\sigma^2}-\frac{\mu^2}{8}\\
+&=C-\frac12\left[
+\left(\frac14+\frac{n}{\sigma^2}\right)\mu^2
+-2\mu\frac{\sum_i y_i}{\sigma^2}\right].
+\end{aligned}
+$$
+
+A Normal distribution with mean $b_\mu$ and variance $V_\mu$ has
+exponent $-(\mu-b_\mu)^2/(2V_\mu)$. Expanding its numerator gives
+$\mu^2-2\mu b_\mu+b_\mu^2$. The coefficients of $\mu^2$ and $\mu$
+in the two expressions must agree. Thus
+
+$$
+\frac1{V_\mu}=\frac14+\frac n{\sigma^2},\qquad
+\frac{b_\mu}{V_\mu}=\frac{\sum_i y_i}{\sigma^2}.
+$$
+
+Invert the first equation and multiply the second by $V_\mu$ to obtain
 
 $$V_\mu=(1/4+n/\sigma^2)^{-1},\qquad b_\mu=V_\mu\sum_i y_i/\sigma^2,\qquad
 \mu\mid \sigma^2,y\sim N(b_\mu,V_\mu).$$
@@ -316,20 +342,32 @@ $$
 \end{aligned}
 $$
 
-Terms without $\beta$ are constant **for this conditional**. The remaining
-log density is
+Hold $\sigma^2$ fixed. The terms $y^\top y$ and $b_0^\top V_0^{-1}b_0$
+do not involve $\beta$. Denote all terms independent of $\beta$ by $C$.
+The conditional log density becomes
 
-$$-\frac12\left\{\beta^\top A\beta-2\beta^\top c\right\},
-\quad A=V_0^{-1}+\frac{X^\top X}{\sigma^2},\quad
-c=V_0^{-1}b_0+\frac{X^\top y}{\sigma^2}.$$
+$$
+\begin{aligned}
+\log p(\beta\mid\sigma^2,y,X)
+&=C-\frac{\beta^\top X^\top X\beta-2\beta^\top X^\top y}{2\sigma^2}\\
+&\quad-\frac{\beta^\top V_0^{-1}\beta-2\beta^\top V_0^{-1}b_0}{2}.
+\end{aligned}
+$$
 
-Set $V=A^{-1}$ and $b=Vc$. Then
-$(\beta-b)^\top A(\beta-b)=\beta^\top A\beta-2\beta^\top c+b^\top Ab$.
-The final term is constant in $\beta$, so the kernel is precisely a Normal
-density centred at $b$ with covariance $V$. Collecting quadratic
-and linear terms in $\beta$ therefore gives precision
-$V_0^{-1}+X^\top X/\sigma^2$ and information vector
-$V_0^{-1}b_0+X^\top y/\sigma^2$. Completing the square gives
+Only the likelihood term is divided by $\sigma^2$ because the prior
+covariance here is $V_0$. Collect the quadratic and linear terms as
+$C-\tfrac12(\beta^\top A\beta-2\beta^\top c)$, where
+
+$$
+A=V_0^{-1}+X^\top X/\sigma^2,\qquad
+c=V_0^{-1}b_0+X^\top y/\sigma^2.
+$$
+
+As in Lecture 2, expand $(\beta-b)^\top A(\beta-b)$.
+Its linear term is $-2\beta^\top Ab$. To reproduce $-2\beta^\top c$
+we need $Ab=c$, hence $b=A^{-1}c$. The remaining term $b^\top Ab$
+is independent of $\beta$. The conditional Normal distribution therefore
+has precision $A$ and covariance $V=A^{-1}$.
 
 $$V=(V_0^{-1}+X^\top X/\sigma^2)^{-1},\quad
 b=V(V_0^{-1}b_0+X^\top y/\sigma^2),\quad
@@ -341,21 +379,53 @@ less precision. If it is small, the data receive more weight. A coefficient
 prior need not move every estimate towards zero: it moves the vector towards
 the chosen prior information, accounting for the dependence among regressors.
 
-### Derive the variance conditional by recognising its kernel
+Both $V$ and $b$ depend on the current draw of $\sigma^2$. We must
+therefore recompute them each time the variance changes.
 
-For the variance conditional, hold $\beta$ fixed. Its Normal prior contributes
-no $\sigma^2$ term, so
+### Derive the conditional posterior of the error variance
 
-$$\sigma^2\mid\beta,y,X\sim
-IG\left(a_0+\frac n2,\ d_0+\frac12\|y-X\beta\|^2\right).$$
+Hold $\beta$ at its most recent draw. We can now compute each residual
+$y_i-x_i^\top\beta$ and the residual sum of squares
+$RSS(\beta)=\sum_i(y_i-x_i^\top\beta)^2$. Throughout this update
+$RSS(\beta)$ is a known number.
 
-Both $b$ and $V$ change with the current variance draw. This is why we cannot
-reuse the fixed $b_1,B_1$ update of the scaled-prior model.
+By Bayes' theorem, the conditional posterior is proportional to the
+likelihood times the conditional prior of $\sigma^2$ given $\beta$.
+Here the priors are independent, so $p(\sigma^2\mid\beta)=p(\sigma^2)$.
+Multiplying the two densities gives
 
-Here the residual sum of squares is a known number once $\beta$ is fixed.
-Comparing $(\sigma^2)^{-(a+1)}e^{-d/\sigma^2}$ with the joint kernel immediately identifies
-the new shape and scale. We do **not** discard the likelihood's power of
-$\sigma^2$: it depends on the variable whose distribution we are deriving.
+$$
+\begin{aligned}
+p(\sigma^2\mid\beta,y,X)
+&\propto
+(\sigma^2)^{-n/2}\exp\left[-\frac{RSS(\beta)}{2\sigma^2}\right]\\
+&\quad\times(\sigma^2)^{-(a_0+1)}\exp\left[-\frac{d_0}{\sigma^2}\right].
+\end{aligned}
+$$
+
+Add the powers of $\sigma^2$ and then add the exponents of the two
+exponential factors.
+
+$$
+\begin{aligned}
+-n/2-(a_0+1)&=-(a_0+n/2+1),\\
+-\frac{RSS(\beta)}{2\sigma^2}-\frac{d_0}{\sigma^2}
+&=-\frac{d_0+RSS(\beta)/2}{\sigma^2}.
+\end{aligned}
+$$
+
+In an $IG(a,d)$ density the power of $\sigma^2$ is $-(a+1)$ and the
+coefficient of $-1/\sigma^2$ is $d$. Comparing with the two lines above gives
+
+$$
+\sigma^2\mid\beta,y,X\sim
+IG\left(a_0+\frac n2,\ d_0+\frac{RSS(\beta)}2\right).
+$$
+
+For example, suppose four residuals at the current coefficient draw
+are $(-1,0,1,2)$. Then $RSS=1+0+1+4=6$. With $a_0=3$ and $d_0=2$,
+the shape is $3+4/2=5$ and the scale is $2+6/2=5$. We draw from
+$IG(5,5)$ and use that variance in the next coefficient update.
 
 ::: {.callout-important}
 ## A different prior means a different posterior
@@ -409,21 +479,36 @@ reconstructed pairs.
 
 ### One update preserves the joint posterior
 
-Write the two blocks as $(\beta,\sigma^2)$. If they already have the joint posterior,
-replacing $\beta$ by a draw from its full conditional preserves that joint law:
+Suppose the current pair $(\beta_{\rm old},\sigma^2)$ has the joint
+posterior distribution. The first Gibbs update retains $\sigma^2$ and
+replaces $\beta_{\rm old}$. What is the distribution of the new pair?
 
-$$\int p(\beta_{\rm new}\mid \sigma^2,y)\,p(\beta_{\rm old},\sigma^2\mid y)
-\,d\beta_{\rm old}
-=p(\beta_{\rm new}\mid \sigma^2,y)p(\sigma^2\mid y)
-=p(\beta_{\rm new},\sigma^2\mid y).$$
+First, retaining the variance leaves its marginal distribution unchanged.
+Integrating the joint density over the old coefficients gives
 
-The variance update has the same property. Their composition therefore leaves
-the posterior invariant. Convergence from an arbitrary starting value also
-requires suitable irreducibility and ergodicity conditions; invariance alone
-does not establish that our finite run is representative.
+$$
+\int p(\beta_{\rm old},\sigma^2\mid y,X)\,d\beta_{\rm old}
+=p(\sigma^2\mid y,X).
+$$
 
-A distribution that stays unchanged after a transition is a **stationary
-distribution**. This argument assumes we started in that distribution.
+Second, for each retained variance we sample the new coefficients from
+$p(\beta_{\rm new}\mid\sigma^2,y,X)$. By the multiplication rule,
+the joint density after the update is
+
+$$
+p(\beta_{\rm new}\mid\sigma^2,y,X)p(\sigma^2\mid y,X)
+=p(\beta_{\rm new},\sigma^2\mid y,X).
+$$
+
+The variance update reverses these roles. It retains the marginal
+distribution of $\beta_{\rm new}$ and draws from the conditional
+distribution of $\sigma^2$ given $\beta_{\rm new}$. Each update
+therefore preserves the joint posterior.
+
+A distribution that remains unchanged after a transition is a
+**stationary distribution**. This argument starts with a pair already
+distributed according to the posterior. It does not establish how many
+sweeps are needed from a particular starting value.
 We actually start with a chosen variance. To approach the target, the chain
 must be able to reach all relevant regions and avoid getting trapped in a
 cycle. In our regression the Normal can reach any open region of coefficient
@@ -443,13 +528,36 @@ Let $g_s$ be the quantity recorded in sweep $s$, for example the education
 coefficient. The **lag-$\ell$ autocorrelation** $\rho_g(\ell)$ is the
 correlation between $g_s$ and $g_{s+\ell}$ in a stationary chain.
 
-In Lecture 3, independence made every covariance between different rows
-zero. Here each pair of rows $\ell$ steps apart contributes a covariance.
-There are $M-\ell$ such pairs, counted twice when we expand the variance
-of the sum. Dividing by $M^2$ gives
+Consider three successive draws. The variance of their sum contains
+three variance terms and three distinct covariances. Each covariance
+appears twice when we expand the square.
 
-$$\operatorname{Var}(\bar g)=\frac{\operatorname{Var}_p(g)}{M}
-\left[1+2\sum_{\ell=1}^{M-1}(1-\ell/M)\rho_g(\ell)\right].$$
+$$
+\begin{aligned}
+\operatorname{Var}(g_1+g_2+g_3)
+&=3V+2\operatorname{Cov}(g_1,g_2)\\
+&\quad+2\operatorname{Cov}(g_2,g_3)+2\operatorname{Cov}(g_1,g_3)\\
+&=3V+4V\rho_g(1)+2V\rho_g(2),
+\end{aligned}
+$$
+
+where $V=\operatorname{Var}_p(g)$ is the variance of a single draw.
+The first two pairs are one sweep apart. Only the last pair is two
+sweeps apart. For the average of three draws we divide this variance
+by $3^2$.
+
+For $M$ draws, the pairs at lag $\ell$ run from $(1,1+\ell)$ to
+$(M-\ell,M)$. There are $M-\ell$ such pairs, each with covariance
+$V\rho_g(\ell)$. Consequently,
+
+$$
+\begin{aligned}
+\operatorname{Var}(\bar g)
+&=\frac{MV+2V\sum_{\ell=1}^{M-1}(M-\ell)\rho_g(\ell)}{M^2}\\
+&=\frac{V}{M}
+\left[1+2\sum_{\ell=1}^{M-1}(1-\ell/M)\rho_g(\ell)\right].
+\end{aligned}
+$$
 
 Positive autocorrelations inflate numerical error. Negative ones can
 reduce it. For a long stationary run with summable autocorrelations,
@@ -517,15 +625,24 @@ of potential experience. The quadratic term lets the association with
 experience vary over a career. The model assumes a common schooling slope
 and independent errors of equal variance.
 
-Why use logs? The Normal error has median zero, so the median hourly wage
-at a given profile is $\exp(X_i\beta)$. Increasing schooling by one year
-adds $\beta_s$ to the log median. Dividing the two wage medians cancels
-the other terms, leaving $\exp(\beta_s)$. The percentage difference is
+For a given coefficient vector, let $m$ denote the fitted log wage of
+a worker with 12 years of schooling and a given level of experience.
+A worker with 13 years of schooling and the same experience has fitted
+log wage $m+\beta_s$. Under the Normal error assumption the conditional
+median of the log wage equals its conditional mean. Exponentiating gives
+the two median wages in dollars, $e^m$ and $e^{m+\beta_s}$.
 
-$$g(\beta_s)=100[\exp(\beta_s)-1].$$
+The percentage difference relative to the first worker is
 
-For example, $\beta_s=0.08$ implies about 8.33%. The exact threshold for
-an 8% difference is $\log(1.08)$, slightly below 0.08. This is a comparison
+$$
+g(\beta_s)=100\frac{e^{m+\beta_s}-e^m}{e^m}
+=100\left(\frac{e^me^{\beta_s}}{e^m}-1\right)
+=100(e^{\beta_s}-1).
+$$
+
+For example, $\beta_s=0.08$ implies $100(1.08329-1)=8.33\%$.
+Conversely, an 8% wage difference requires $e^{\beta_s}=1.08$, or
+$\beta_s=\log(1.08)\approx0.07696$. This is a comparison
 across workers. Unobserved factors such as family background could influence
 both schooling and wages. This regression alone cannot identify the causal
 effect of an extra year of education.

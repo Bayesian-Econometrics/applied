@@ -3,18 +3,6 @@ title: "Lectures"
 aliases:
   - /slides.html
 subtitle: "Bayesian econometrics, chapter by chapter"
-listing:
-  contents:
-    - "0*.qmd"
-    - "1*.qmd"
-  type: table
-  sort: "filename"
-  fields: [title, subtitle]
-  field-display-names:
-    title: "Lecture"
-    subtitle: "Topic"
-  filter-ui: false
-  page-size: 20
 toc: false
 number-sections: false
 ---
@@ -27,3 +15,24 @@ Each chapter links to its **exercise session** and, where available, its
 **presentation slides**. The slides support classroom presentations; use the
 chapter text for the full explanation and its reading guide for further study.
 
+| Lecture | Topic |
+|--:|:--|
+| 1 | [Introduction: the Bayesian paradigm](01-introduction.qmd) |
+| 2 | [The linear regression model](02-linear-regression.qmd) |
+| 3 | [Monte Carlo integration and importance sampling](03-monte-carlo-importance-sampling.qmd) |
+| 4 | [Gibbs sampling](04-gibbs-sampling.qmd) |
+| 5 | [Metropolis–Hastings and NUTS sampling](05-metropolis-hastings-nuts.qmd) |
+| 6 | Minnesota priors |
+| 7 | BVARs and identification |
+| 8 | State space and time-varying parameter models |
+| 9 | Prediction and Bayesian model averaging |
+| 10 | Causal inference |
+| 11 | Variable selection and big data |
+| 12 | Stochastic volatility |
+| 13 | Portfolio choice |
+| 14 | Bayesian machine learning |
+| 15 | Q&A and review |
+
+: {.striped}
+
+Lectures without a link are published as the course progresses.

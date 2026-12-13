@@ -35,24 +35,29 @@ BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
 - The observed proportion is evidence about an unknown probability
 - A **likelihood** describes how well parameter values explain the observations
 - A **prior** and the likelihood give a **posterior distribution**
-- The posterior supplies estimates, uncertainty statements and predictions
+- The posterior probability that heads are more likely than tails differs from the probability of heads on the next toss
 :::
 
 ## What can last year's returns tell us?
 
-An investor knows how often the market underperformed a risk-free investment last year.
+Let $\theta$ denote the probability that the market earns less than the
+risk-free rate in a month. How precisely can we estimate $\theta$ from
+twelve observations?
 
-- **Estimation.** How likely is underperformance in a month?
-- **Uncertainty.** How precise is our estimate after twelve observations?
-- **Prediction.** How many months of underperformance might we see next year?
+**Frequentist inference.** Interpret probability as a long-run frequency. Hold $\theta$ fixed. How would the sample
+proportion vary if we repeatedly observed twelve months?
 
-Frequentist methods assess procedures across repeated samples. Bayesian inference describes uncertainty about the parameter given the observations and prior information.
+**Bayesian inference.** Probability can also express a degree of belief. Given the sample and prior information, which
+values of $\theta$ remain plausible?
+
+**Prediction.** What probability should we assign to underperformance next month?
 
 ## Seven heads in ten tosses
 
 **H H T H H T H T H H**
 
-Let $\theta$ be the probability of heads. Our sample proportion is 0.7.
+Let $\theta$ denote the probability of heads. We observed seven heads
+in ten tosses, so the sample proportion is $7/10=0.7$.
 
 **How much evidence do we have that $\theta>0.5$?**
 
@@ -73,17 +78,19 @@ Given $B$, we can exclude TT. Two of the three remaining outcomes start with hea
 
 ## Joint probability and Bayes’ theorem
 
-HH and HT satisfy both conditions. Their **joint probability** is $P(A\cap B)=2/4$.
+HH and HT satisfy both $A$ and $B$. The **joint probability** is
+$P(A\cap B)=2/4$. Given $B$, divide by $P(B)=3/4$.
 
-Dividing by the probability of the information given yields
+$$P(A\mid B)=\frac{P(A\cap B)}{P(B)}=\frac{2/4}{3/4}=\frac23.$$
 
-$$P(A\mid B)=\frac{P(A\cap B)}{P(B)}=\frac{2/4}{3/4}.$$
-
-We can count those same outcomes starting with either event.
+We can calculate the joint probability in either order.
 
 $$P(B)P(A\mid B)=P(A\cap B)=P(A)P(B\mid A).$$
 
-Dividing by $P(B)$ gives $P(A\mid B)=P(B\mid A)P(A)/P(B)$.
+Divide both sides by $P(B)$. Since heads first guarantees at least one head,
+$P(B\mid A)=1$. **Bayes' theorem** gives
+
+$$P(A\mid B)=\frac{P(B\mid A)P(A)}{P(B)}=\frac{1\cdot(1/2)}{3/4}=\frac23.$$
 
 ## Where does the denominator come from?
 
@@ -100,48 +107,40 @@ The **law of total probability** adds the conditional probabilities weighted by 
 
 ## How probable is the observed sequence?
 
-**H H T H H T H T H H**
+Write $Y_i=1$ for heads and $Y_i=0$ for tails. We observe
+$y=(1,1,0,1,1,0,1,0,1,1)$.
 
-Assume a common heads probability and independent tosses given that probability.
+Assume that once $\theta$ is given, earlier tosses do not change the
+probability of heads on the next toss. This is **conditional independence**.
+Multiply seven factors of $\theta$ and three of $1-\theta$.
 
 | Proposed heads probability | Probability of this sequence |
-|:--|:--|
+|:--|--:|
 | $\theta=0.5$ | $0.5^{10}\approx0.000977$ |
-| $\theta=0.7$ | $0.7^7\times0.3^3\approx0.002224$ |
+| $\theta=0.7$ | $0.7^7(0.3)^3\approx0.002224$ |
 
-Independence lets us multiply seven head probabilities and three tail probabilities.
-
-$$\frac{P(\text{sequence}\mid\theta=0.7)}{P(\text{sequence}\mid\theta=0.5)}
-=\frac{0.7^7\times0.3^3}{0.5^{10}}\approx2.28.$$
-
-The observed sequence is **2.28 times as probable** under 0.7 as under 0.5.
+The sequence is $0.002224/0.000977\approx2.28$ times as probable
+under $\theta=0.7$ as under $\theta=0.5$.
 
 ## The likelihood compares all possible values
 
-Write $y$ for the observed sequence.
+Hold the observed sequence $y$ fixed and vary $\theta$. Which value
+maximises the probability of this sequence?
 
 $$L(\theta)=p(y\mid\theta)=\theta^7(1-\theta)^3.$$
 
-- Input: a proposed heads probability $\theta$
-- Output: the probability of our observed sequence under that value
+Taking logs preserves the maximum.
 
-The data stay fixed while we vary $\theta$.
+$$
+\begin{aligned}
+\log L(\theta)&=7\log\theta+3\log(1-\theta),\\
+\frac{d\log L}{d\theta}&=\frac7\theta-\frac3{1-\theta}
+=\frac{7-10\theta}{\theta(1-\theta)}.
+\end{aligned}
+$$
 
-The value maximising this function is the **maximum likelihood estimate**. Here $\frac{d\log L}{d\theta}=\frac{7-10\theta}{\theta(1-\theta)}$ changes from positive to negative at 0.7.
-
-For $s$ heads in $n$ tosses: $L(\theta)=\theta^s(1-\theta)^{n-s}$.
-
-## More observations sharpen the evidence
-
-With 70 heads and 30 tails, each exponent grows tenfold.
-
-$$\frac{0.7^{70}0.3^{30}}{0.5^{100}}
-=\left(\frac{0.7^7 0.3^3}{0.5^{10}}\right)^{10}
-\approx3{,}745.$$
-
-The relative support for 0.7 over 0.5 rises from **2.28 to about 3,745**.
-
-Both calculations assume independent tosses with a common heads probability.
+The derivative is positive below 0.7 and negative above it.
+The **maximum likelihood estimate** is $\hat\theta=7/10$.
 
 ## How much support remains at 0.5?
 
@@ -168,38 +167,43 @@ plt.tight_layout()
 plt.show()
 ```
 
-Each curve is divided by its own maximum. Compare how quickly support falls away from 0.7.
+For 70 heads in 100 tosses the likelihood ratio is
+$[(0.7^7\,0.3^3)/0.5^{10}]^{10}\approx3{,}745$. Both samples favour 0.7, by different amounts.
 
 ## From a sequence to a count
 
-For a known $\theta$, one head in two tosses can occur as HT or TH:
+Let $S$ count heads in $n$ tosses and let $s$ be the observed count.
+One head in two tosses can occur as HT or TH. Adding their probabilities gives
+$\theta(1-\theta)+(1-\theta)\theta=2\theta(1-\theta)$.
 
-$$P(\text{one head}\mid\theta)=2\theta(1-\theta).$$
+For $s$ heads, choose their positions in $\binom ns$ ways. Each sequence
+has the same probability. Their sum gives the **binomial distribution**.
 
-In general, $\binom mk=m!/[k!(m-k)!]$ counts sequences with $k$ heads in $m$ tosses.
-Here $m!$ is the product of integers from 1 to $m$, with $0!=1$.
+$$P(S=s\mid\theta)=\binom ns\theta^s(1-\theta)^{n-s}.$$
 
-Let $K$ be the head count in $m$ tosses. The **binomial distribution** gives
+For seven heads in ten tosses $\binom{10}{7}=10!/(7!3!)=120$.
+Multiplying both likelihoods by 120 leaves their ratio unchanged.
 
-$$P(K=k\mid\theta)=\binom mk\theta^k(1-\theta)^{m-k}.$$
+## Why do we need a prior?
 
-## How confident are we before the sample?
+The likelihood compares values of $\theta$ for a fixed sample.
+A probability density for $\theta$ must integrate to one. Does $L(\theta)$?
 
-Suppose you expect roughly five heads in ten tosses.
+$$\int_0^1\theta^7(1-\theta)^3\,d\theta
+=\frac18-\frac39+\frac3{10}-\frac1{11}=\frac1{1320}.$$
 
-**How surprised would you be to see nine?**
+We could divide by this area. Doing so treats intervals of equal width
+as equally probable before observing the sample.
 
-Two people may expect the same average and disagree about the chance of extreme results.
-
-Choosing a distribution that expresses those judgements is **prior elicitation**. We specify a centre and a spread.
-
-Subjective priors express judgement. Objective priors follow a formal rule.
+**Would you assign the same prior probability to an interval near 0.99
+as to one near 0.5?**
 
 ## A density assigns probabilities through areas
 
-The continuous parameter $\theta$ lies between zero and one.
-
-A density $p(\theta)$ describes our uncertainty:
+A **prior distribution** describes our uncertainty about $\theta$ before
+using the current sample. A subjective prior expresses a judgement based
+on earlier evidence. For a continuous parameter, probabilities are areas
+under the prior density $p(\theta)$.
 
 $$P(0.4<\theta<0.6)=\int_{0.4}^{0.6}p(\theta)\,d\theta.$$
 
@@ -209,14 +213,17 @@ The total area from zero to one must equal one.
 
 ## Build a Beta prior
 
-The Beta family, with $a,b>0$:
+We need a density on $[0,1]$. The Beta distribution has two positive
+shape parameters $a$ and $b$. Divide by the integral to obtain unit area.
 
-$$p(\theta)=\frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)},\qquad
-B(a,b)=\int_0^1\theta^{a-1}(1-\theta)^{b-1}\,d\theta.$$
+$$p(\theta)=\frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)},\quad
+B(a,b)=\int_0^1u^{a-1}(1-u)^{b-1}\,du.$$
 
-The Beta function $B(a,b)$ makes the total area one.
+For $a=b=2$, the numerator is $\theta(1-\theta)$.
 
-For $\operatorname{Beta}(2,2)$: $B(2,2)=1/6$, so $p(\theta)=6\theta(1-\theta)$.
+$$B(2,2)=\int_0^1(u-u^2)\,du=\frac12-\frac13=\frac16.$$
+
+Dividing by $1/6$ gives the prior density $p(\theta)=6\theta(1-\theta)$.
 
 ## How do the Beta parameters control spread?
 
@@ -224,22 +231,14 @@ The prior mean is $\mu=a/(a+b)$. The sum $a+b$ controls the spread for a fixed m
 
 $$\operatorname{Var}(\theta)=\frac{\mu(1-\mu)}{a+b+1}.$$
 
-Beta(2,2) and Beta(20,20) both have mean 0.5.
-Their standard deviations are about 0.224 and 0.078.
+For both priors $\mu=0.5$. Take square roots to compare standard deviations.
 
-Which would you choose if you had strong evidence of a fair coin?
+| Prior | Standard deviation |
+|:--|--:|
+| Beta$(2,2)$ | $\sqrt{0.25/5}\approx0.224$ |
+| Beta$(20,20)$ | $\sqrt{0.25/41}\approx0.078$ |
 
-## What makes a prior objective?
-
-A formal rule can use the sampling model to choose a prior.
-
-For Bernoulli data Jeffreys' rule gives
-
-$$p(\theta)\propto [\theta(1-\theta)]^{-1/2}.$$
-
-This is Beta$(1/2,1/2)$. It gives more weight to the ends of the interval than Beta$(1,1)$ does.
-
-Both priors have mean 0.5. Would they give the same forecast after seven heads in ten tosses?
+Which prior expresses greater confidence that $\theta$ is close to 0.5?
 
 ## What do different prior choices express?
 
@@ -260,21 +259,14 @@ fig.tight_layout()
 plt.show()
 ```
 
-Use **Beta(2,2)** for the worked update: centred at one half, with a broad spread.
-
-## What changes after observing the data?
-
-We have:
-
-- Prior density $p(\theta)$: initial uncertainty about the heads probability
-- Likelihood $p(y\mid\theta)$: probability of the observations at each proposed value
-
-We want the **posterior density** $p(\theta\mid y)$:
-uncertainty about the heads probability **given our observations**.
+We choose Beta$(2,2)$ for the example. Which curve represents greater
+prior confidence that $\theta$ is near 0.5?
 
 ## Multiply to obtain joint probabilities
 
-Consider a narrow interval around $\theta$, with width $\Delta$.
+The **posterior distribution** describes uncertainty about $\theta$ given $y$.
+How much probability does it assign to a narrow interval?
+First calculate their joint probability. Let $\Delta$ be the interval width.
 
 | Quantity | Approximation |
 |:--|:--|
@@ -282,51 +274,47 @@ Consider a narrow interval around $\theta$, with width $\Delta$.
 | Probability of the sequence at that parameter value | $p(y\mid\theta)$ |
 | Parameter in the interval **and** observed sequence | $p(y\mid\theta)p(\theta)\Delta$ |
 
-This uses the multiplication rule: probability of one event times the conditional probability of the other.
+Multiply the prior probability of the interval by the likelihood at its midpoint.
 
-## Divide by the total to condition on the data
+## Condition on the observed sequence
 
-Add the joint probabilities across parameter intervals to obtain $p(y)$.
+Sum the joint probabilities over all intervals. As the intervals narrow,
+the sum approaches the **marginal likelihood** of our data,
 
-Divide each interval's contribution by that total:
+$$p(y)=\int_0^1 p(y\mid u)p(u)\,du.$$
+
+Divide the joint probability of each interval and the sample by this total.
 
 $$p(\theta\mid y)\Delta\approx
 \frac{p(y\mid\theta)p(\theta)\Delta}{p(y)}.$$
 
-As intervals become arbitrarily narrow, cancel their width:
+Divide by $\Delta$ and take the limit. The denominator is constant in $\theta$.
 
-$$\boxed{p(\theta\mid y)=\frac{p(y\mid\theta)p(\theta)}{p(y)}}.$$
+$$p(\theta\mid y)=\frac{p(y\mid\theta)p(\theta)}{p(y)}
+\propto p(y\mid\theta)p(\theta).$$
 
-This is **Bayes' theorem**.
-
-## The denominator normalises the posterior
-
-Adding over all possible parameter values gives
-
-$$p(y)=\int_0^1p(y\mid\theta)p(\theta)\,d\theta.$$
-
-For the observed sample this is a constant with respect to $\theta$.
-
-To identify the posterior's shape, write
-
-$$\text{posterior}\propto\text{likelihood}\times\text{prior}.$$
-
-$\propto$ means “proportional to”. We normalise the resulting shape to calculate probabilities.
+Here $\propto$ means “proportional to”.
 
 ## Derive our posterior
 
-Seven heads, three tails, Beta(2,2) prior:
+Which Beta density describes uncertainty after seven heads and three tails?
 
-$$p(\theta\mid y)\propto
-\theta^7(1-\theta)^3\times6\theta(1-\theta)
-\propto\theta^8(1-\theta)^4.$$
+$$
+\begin{aligned}
+p(\theta\mid y)&\propto
+\underbrace{\theta^7(1-\theta)^3}_{\text{likelihood}}\,
+\underbrace{6\theta(1-\theta)}_{\text{prior}}\\
+&=6\theta^{7+1}(1-\theta)^{3+1}.
+\end{aligned}
+$$
 
-Match the Beta exponents: $a-1=8$, $b-1=4$.
+A Beta$(a,b)$ density has powers $a-1$ and $b-1$.
+Here $a-1=8$ and $b-1=4$, so $a=9$ and $b=5$.
 
-$$\boxed{\theta\mid y\sim\operatorname{Beta}(9,5)}.$$
+The factor 6 cancels when we divide by the integral.
 
-Here $\sim$ means “has distribution”. Its normalised density is
-$\theta^8(1-\theta)^4/B(9,5)$.
+$$p(\theta\mid y)=\frac{\theta^8(1-\theta)^4}{B(9,5)},
+\qquad \theta\mid y\sim\operatorname{Beta}(9,5).$$
 
 ## The same update for any sample
 
@@ -340,7 +328,8 @@ $$\boxed{\theta\mid y\sim\operatorname{Beta}(a+s,b+n-s)}.$$
 
 Add heads to the first parameter and tails to the second.
 
-A prior is **conjugate** when the posterior belongs to the same distribution family.
+The Beta family is **conjugate** for binomial sampling because the
+posterior remains Beta for every possible count.
 
 ## See what the observations changed
 
@@ -371,7 +360,8 @@ plt.tight_layout()
 plt.show()
 ```
 
-The posterior moves towards the sample proportion and remains spread over possible values.
+The scaled likelihood is Beta$(8,4)$, the posterior under a uniform
+prior. Our Beta$(2,2)$ prior gives Beta$(9,5)$ instead.
 
 ## Which priors stay in the same family?
 
@@ -386,18 +376,21 @@ Which assumption would change if we had to learn both the mean and variance?
 
 ## The posterior mean combines information
 
-$$E[\theta\mid y]=\frac{a+s}{a+b+n}
-=\frac{a+b}{a+b+n}\frac{a}{a+b}
-+\frac{n}{a+b+n}\frac{s}{n}.$$
+Why is the posterior mean below the sample proportion of 0.7?
 
-For our example:
+Split the numerator and express each term as a weight times a mean.
 
-$$\frac4{14}\times0.5+\frac{10}{14}\times0.7
-=\frac9{14}\approx0.643.$$
+$$
+\begin{aligned}
+E[\theta\mid y]&=\frac{a}{a+b+n}+\frac{s}{a+b+n}\\
+&=\frac{a+b}{a+b+n}\frac{a}{a+b}
++\frac{n}{a+b+n}\frac{s}{n}\\
+&=\frac4{14}(0.5)+\frac{10}{14}(0.7)=\frac9{14}\approx0.643.
+\end{aligned}
+$$
 
-The prior contributes a weight of four and the observations a weight of ten.
-
-**What happens to these weights as more observations arrive?**
+The prior mean receives weight $4/14$. With 100 observations its weight
+falls to $4/(4+100)=4/104$.
 
 ## What changes as the sample grows?
 
@@ -419,21 +412,21 @@ fig.tight_layout()
 plt.show()
 ```
 
-The samples keep the same heads proportion so we can isolate the effect of sample size.
+With 70 heads in 100 tosses the posterior is Beta$(72,32)$. Its mean is $72/104\approx0.692$ and its dispersion is smaller.
 
 ## Which single estimate should we report?
 
-Choose the report $c$ that minimises expected loss under the posterior.
+A loss function specifies the cost of reporting $c$ when the true value
+is $\theta$. Choose $c$ to minimise its posterior expected loss.
 
-| Cost of an error | Best report | Beta(9,5) |
+| Loss | Estimate | Beta$(9,5)$ |
 |:--|:--|--:|
-| Squared error | Mean | 0.643 |
-| Absolute error | Median | 0.650 |
-| Miss a shrinking tolerance interval | Mode in the limit | 0.667 |
+| Squared error | Mean | $9/14\approx0.643$ |
+| Absolute error | Median | 50th percentile $\approx0.650$ |
+| Error beyond a shrinking tolerance | Mode in the limit | $8/(8+4)\approx0.667$ |
 
-For squared loss, only the last term depends on $c$.
-
-$$E[(\theta-c)^2\mid y]=\operatorname{Var}(\theta\mid y)+(E[\theta\mid y]-c)^2.$$
+Squaring an error makes a mistake of 0.2 four times as costly as a
+mistake of 0.1. Absolute loss makes it twice as costly.
 
 ## How much uncertainty remains?
 
@@ -447,129 +440,68 @@ The 2.5% and 97.5% **quantiles** leave 2.5% of the area in each tail. Between th
 
 $$P(0.386<\theta<0.861\mid y)\approx0.95.$$
 
+A confidence interval instead describes the coverage of an estimation
+procedure across repeated samples.
+
 ## Is heads more likely than tails?
 
-Our opening question is $\theta>0.5$.
+Let $F(c)=P(\theta\le c\mid y)$ be the Beta$(9,5)$ distribution function.
+We want the posterior area **above** one half.
 
-$$P(\theta>0.5\mid y)
-=\int_{0.5}^1\frac{\theta^8(1-\theta)^4}{B(9,5)}\,d\theta
-\approx0.867.$$
+$$
+\begin{aligned}
+P(\theta>0.5\mid y)
+&=1-\int_0^{0.5}\frac{\theta^8(1-\theta)^4}{B(9,5)}\,d\theta\\
+&=1-F(0.5)\approx1-0.1334=0.8666.
+\end{aligned}
+$$
 
-About **87% of posterior probability** lies above one half.
-
-This answer uses the observed ten tosses, our model and the Beta(2,2) prior.
+Given our prior and ten observations, we assign **86.7%** probability
+to heads being more likely than tails.
 
 ## What does a frequentist test ask?
 
-Assume the null hypothesis $H_0:\theta=0.5$.
+Under $H_0:\theta=0.5$, all $2^{10}=1,024$ sequences are equally probable.
 
-For the alternative $\theta>0.5$, ask:
-**How often would a fair coin produce at least seven heads in ten tosses?**
+For the alternative $\theta>0.5$, the **one-sided p-value** is the
+probability of at least seven heads under $H_0$.
 
-Let $S$ count heads. Count all sequences with seven, eight, nine or ten heads.
-Their numbers are 120, 45, 10 and 1.
+$$
+\begin{aligned}
+P(S\ge7\mid\theta=0.5)
+&=\frac{\binom{10}7+\binom{10}8+\binom{10}9+\binom{10}{10}}{2^{10}}\\
+&=\frac{120+45+10+1}{1,024}\approx0.172.
+\end{aligned}
+$$
 
-$$P(S\geq7\mid\theta=0.5)=\frac{120+45+10+1}{2^{10}}\approx0.172.$$
-
-This is the **p-value**.
-
-## Two probabilities, two questions
-
-| Calculation | Information used as given | Question |
-|:--|:--|:--|
-| p-value 0.172 | Fair coin | How often would samples have at least seven heads? |
-| Posterior probability: 0.867 | Observed sample and prior | How probable is $\theta>0.5$? |
-
-The first considers possible samples at a specified parameter value.
-
-The second considers possible parameter values after observing the sample.
-
-## Confidence intervals concern repeated samples
-
-```{python}
-#| out-height: "430px"
-#| label: fig-confidence-coverage
-rng = np.random.default_rng(7)
-true_theta, sample_size = 0.7, 10
-successes = rng.binomial(sample_size, true_theta, size=60)
-lower = np.zeros(60)
-upper = np.ones(60)
-positive = successes > 0
-below_n = successes < sample_size
-lower[positive] = stats.beta.ppf(0.025, successes[positive],
-                                sample_size - successes[positive] + 1)
-upper[below_n] = stats.beta.ppf(0.975, successes[below_n] + 1,
-                               sample_size - successes[below_n])
-covers = (lower <= true_theta) & (true_theta <= upper)
-fig, ax = plt.subplots(figsize=(9, 6))
-ax.hlines(np.arange(60), lower, upper, color=np.where(covers, BLUE, BROWN), lw=1.5)
-ax.axvline(true_theta, color=GREY, linestyle="--")
-ax.set(xlabel="Heads probability", ylabel="Repeated sample", xlim=(0, 1))
-ax.grid(axis="y", alpha=0.3)
-plt.tight_layout()
-plt.show()
-```
-
-The exact procedure covers the fixed value 0.7 in at least 95% of repeated samples. A credible interval encloses 95% of posterior probability given our sample.
-
-## The posterior predictive distribution
-
-Let $y^*$ be a future observation. Each possible $\theta$ supplies a forecast. The law of total probability weights these forecasts by the posterior.
-
-$$p(y^*\mid y)=\int p(y^*\mid\theta,y)p(\theta\mid y)\,d\theta.$$
-
-For independent tosses given $\theta$, the earlier observations affect prediction through the posterior alone.
-
-$$\boxed{p(y^*\mid y)=\int p(y^*\mid\theta)p(\theta\mid y)\,d\theta}$$
+A fair coin produces seven or more heads in about **17.2%** of such samples.
 
 ## Does 86.7% mean an 86.7% chance of heads?
 
-If $\theta$ were 0.6, our heads forecast would be 0.6.
-If it were 0.8, the forecast would be 0.8.
+Let $Y_{11}$ be the indicator for heads on the next toss. At a given
+$\theta$, $P(Y_{11}=1\mid\theta,y)=\theta$.
 
-Average all possible forecasts using their **posterior weights**.
+| Possible $\theta$ | Indicator for $\theta>0.5$ | Probability of heads next |
+|---:|---:|---:|
+| 0.4 | 0 | 0.4 |
+| 0.6 | 1 | 0.6 |
+| 0.8 | 1 | 0.8 |
 
-For a small interval, its contribution is approximately
-$\theta p(\theta\mid y)\Delta$.
+For the **posterior predictive probability**, average the last column
+over the full posterior.
 
-Adding over all intervals gives
+$$P(Y_{11}=1\mid y)=\int_0^1\theta p(\theta\mid y)\,d\theta
+=E[\theta\mid y]=9/14\approx0.643.$$
 
-$$P(\text{next head}\mid y)=\int_0^1\theta p(\theta\mid y)\,d\theta
-=E[\theta\mid y]\approx0.643.$$
+## Three probabilities, three questions
 
-## What is the chance of ten heads in a row?
+| Question | Calculation | Result |
+|:--|:--|--:|
+| How often would a fair coin produce at least seven heads in ten tosses? | $P(S\ge7\mid\theta=0.5)$ | 17.2% |
+| Given the sample, how probable is it that heads are more likely than tails? | $P(\theta>0.5\mid y)$ | 86.7% |
+| Given the sample, how likely is a head on the next toss? | $P(Y_{11}=1\mid y)$ | 64.3% |
 
-Given $\theta$, independence gives a probability of $\theta^{10}$.
-
-| Forecast | Probability |
-|:--|--:|
-| Fix $\theta$ at its posterior mean | $(9/14)^{10}\approx1.2\%$ |
-| Average over the posterior | $\int_0^1\theta^{10}p(\theta\mid y)\,d\theta\approx3.8\%$ |
-
-High values of $\theta$ have a large influence when we raise them to the tenth power. Averaging the binomial probabilities over a Beta posterior gives the **Beta–binomial distribution**.
-
-## Parameter uncertainty changes the predicted count
-
-```{python}
-#| out-height: "430px"
-#| label: fig-predictive-counts
-future_n = 10
-counts = np.arange(future_n + 1)
-predictive = stats.betabinom(future_n, A + S, B + N - S)
-plugin = stats.binom(future_n, posterior.mean())
-fig, ax = plt.subplots()
-ax.bar(counts - 0.18, predictive.pmf(counts), width=0.36, color=BLUE,
-       label="Posterior predictive")
-ax.bar(counts + 0.18, plugin.pmf(counts), width=0.36, color=BROWN,
-       label="Probability fixed at posterior mean")
-ax.set(xlabel="Heads in ten future tosses", ylabel="Probability", xticks=counts)
-ax.grid(axis="y", alpha=0.3)
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), fontsize=9)
-plt.tight_layout()
-plt.show()
-```
-
-Both forecasts average 6.43 heads. Which gives more weight to extreme counts?
+The first calculation fixes $\theta$. The other two use the same Beta$(9,5)$ posterior to answer different questions.
 
 ## Sequential updating
 
@@ -585,13 +517,20 @@ $$\operatorname{Beta}(2+13,2+7)=\operatorname{Beta}(15,9).$$
 
 ## Transfer the calculation to market outcomes
 
-A **negative market excess return** means that the market underperformed the risk-free return.
+For month $t$, subtract the risk-free return $R_{f,t}$ from the
+market return $R_{m,t}$. Record whether the difference is negative.
 
-Let $y_t=1$ for a negative month and $y_t=0$ otherwise.
+$$
+y_t=\begin{cases}
+1 & \text{if } R_{m,t}-R_{f,t}<0,\\
+0 & \text{otherwise.}
+\end{cases}
+$$
 
-Now $\theta$ is the probability of a negative month.
+Now $\theta$ denotes the probability of monthly underperformance.
+We use January–December 2024 to forecast January 2025.
 
-Use monthly observations from **2024** to calculate a forecast at that year's end.
+**What information about the returns do we lose by using only their signs?**
 
 ## The observed market months
 
@@ -619,16 +558,21 @@ Kenneth French Data Library, documented course snapshot: **three negative months
 
 ## Update the probability of a negative month
 
-Write $L$ for the twelve monthly indicators. Assume independent months given a common probability, also applicable to the forecast period.
-Use the illustrative Beta(2,2) prior.
+Let $y=(y_1,\ldots,y_{12})$ denote the observed indicators. Assume that
+months are independent given a common $\theta$ that also applies next year.
 
-$$\theta\mid y\sim\operatorname{Beta}(2+3,2+9)=\operatorname{Beta}(5,11).$$
+Three negative months and nine other months give the likelihood
+$\theta^3(1-\theta)^9$. With our Beta$(2,2)$ prior,
 
-$$E[\theta\mid y]=\frac5{16}=0.3125.$$
+$$
+p(\theta\mid y)\propto\theta^3(1-\theta)^9\,\theta(1-\theta)
+=\theta^4(1-\theta)^{10}.
+$$
 
-Next month's probability of underperforming the risk-free return is **31.25%**.
+The exponents are $5-1$ and $11-1$, so $\theta\mid y\sim\operatorname{Beta}(5,11)$.
 
-Expected negative months in the next year: $12\times0.3125=3.75$.
+- Next month's probability of underperformance is $5/(5+11)=31.25\%$
+- The expected count next year is $12(5/16)=3.75$ months
 
 ## How much does the prior matter?
 
@@ -654,26 +598,111 @@ plt.tight_layout()
 plt.show()
 ```
 
-The stronger prior contributes weight 40 against 12 observations. Its posterior stays closer to one half.
-
-## What would you tell the investor?
-
-The probability of underperformance depends on the prior and the assumption of a stable monthly probability.
-
-A loss of 0.1 percentage points and a loss of 15 percentage points each contribute the same factor to our likelihood.
-
-**What else would you need to decide how much to invest?**
-
-Lecture 2 uses regression to study the size of returns.
+The Beta$(20,20)$ prior gives $(20+3)/(40+12)\approx44.2\%$.
+**What does a forecast based on signs leave out about the size of losses?**
 
 ## Exercise session 1
 
-A strategy beat its benchmark in nine of twelve months. Its manager forecasts a 75% chance of beating it next month.
+A strategy beat its benchmark in nine of twelve months. The manager
+forecasts a probability of $9/12=75\%$ for next month.
 
-1. Derive the posterior under a Beta(5,5) prior
-2. Calculate the forecast by hand
-3. Reproduce the calculation on a grid in Python
+1. Derive the posterior for the monthly probability of outperformance $\theta$ under a Beta$(5,5)$ prior
+2. Calculate next month's forecast by hand
+3. Use a grid to estimate the forecast and $P(\theta>0.5\mid S=9)$, where $S$ counts outperforming months
+
+**Why might these two probabilities differ?**
 
 [Open the exercise and download the notebooks](../exercise-sessions/01-introduction.qmd)
 
 [Lecture notes](../lecture-notes/01-introduction.qmd) · [Course information](../course-information.qmd)
+
+## Appendix — What makes a prior objective?
+
+Here “objective” means that a rule determines the prior from the sampling
+model. Jeffreys' rule uses **Fisher information**, the expected squared
+derivative of the log likelihood.
+
+| Outcome | Log likelihood | Derivative |
+|:--|:--|:--|
+| Head | $\log\theta$ | $1/\theta$ |
+| Tail | $\log(1-\theta)$ | $-1/(1-\theta)$ |
+
+$$I(\theta)=\frac{\theta}{\theta^2}+\frac{1-\theta}{(1-\theta)^2}
+=\frac{1}{\theta(1-\theta)}.$$
+
+Jeffreys' prior is proportional to $\sqrt{I(\theta)}$.
+Both exponents are $-1/2$, so $a=b=1/2$ in the Beta density.
+
+## Appendix — Confidence intervals concern repeated samples
+
+For seven heads in ten tosses, the exact binomial interval is $[0.348,0.933]$. What changes when we repeat the experiment?
+
+```{python}
+#| out-height: "430px"
+#| label: fig-confidence-coverage
+rng = np.random.default_rng(7)
+true_theta, sample_size = 0.7, 10
+successes = rng.binomial(sample_size, true_theta, size=60)
+lower = np.zeros(60)
+upper = np.ones(60)
+positive = successes > 0
+below_n = successes < sample_size
+lower[positive] = stats.beta.ppf(0.025, successes[positive],
+                                sample_size - successes[positive] + 1)
+upper[below_n] = stats.beta.ppf(0.975, successes[below_n] + 1,
+                               sample_size - successes[below_n])
+covers = (lower <= true_theta) & (true_theta <= upper)
+fig, ax = plt.subplots(figsize=(9, 6))
+ax.hlines(np.arange(60), lower, upper, color=np.where(covers, BLUE, BROWN), lw=1.5)
+ax.axvline(true_theta, color=GREY, linestyle="--")
+ax.set(xlabel="Heads probability", ylabel="Repeated sample", xlim=(0, 1))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+Each line uses ten simulated tosses with $\theta=0.7$. A blue interval
+contains 0.7. The procedure covers the fixed parameter in at least 95%
+of repeated samples.
+
+## Appendix — What is the chance of ten heads in a row?
+
+For ten future heads the conditional probability is $\theta^{10}$.
+Should we average before or after taking the tenth power?
+
+**Fix $\theta$ at its posterior mean.** This gives $(9/14)^{10}\approx1.2\%$.
+
+**Average the conditional probabilities.** Multiply the Beta$(9,5)$ density by $\theta^{10}$.
+
+$$
+\int_0^1\frac{\theta^{18}(1-\theta)^4}{B(9,5)}\,d\theta
+=\frac{B(19,5)}{B(9,5)}\approx3.8\%.
+$$
+
+The same unknown $\theta$ applies to all ten tosses. Averaging the
+binomial count probabilities over its Beta posterior gives the
+**Beta–binomial distribution**.
+
+## Appendix — Parameter uncertainty changes the predicted count
+
+```{python}
+#| out-height: "430px"
+#| label: fig-predictive-counts
+future_n = 10
+counts = np.arange(future_n + 1)
+predictive = stats.betabinom(future_n, A + S, B + N - S)
+plugin = stats.binom(future_n, posterior.mean())
+fig, ax = plt.subplots()
+ax.bar(counts - 0.18, predictive.pmf(counts), width=0.36, color=BLUE,
+       label="Posterior predictive")
+ax.bar(counts + 0.18, plugin.pmf(counts), width=0.36, color=BROWN,
+       label="Probability fixed at posterior mean")
+ax.set(xlabel="Heads in ten future tosses", ylabel="Probability", xticks=counts)
+ax.grid(axis="y", alpha=0.3)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), fontsize=9)
+plt.tight_layout()
+plt.show()
+```
+
+Both forecasts imply $10(9/14)\approx6.43$ heads on average.
+Which assigns more probability to extreme counts?

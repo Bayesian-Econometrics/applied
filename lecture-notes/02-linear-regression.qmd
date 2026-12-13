@@ -195,8 +195,11 @@ For $k$ coefficients, including an intercept when appropriate, write
 $$y_i=x_i^\top\beta+\varepsilon_i,\qquad
 \varepsilon_i\mid\sigma^2,X\overset{\mathrm{ind}}\sim N(0,\sigma^2).$$
 
-Here $x_i$ contains the explanatory variables for observation $i$, including a
-one for the intercept. Stacking the observations gives
+Here $y_i$ is the dependent variable, the bank portfolio's excess return
+in month $i$. The vector $x_i$ contains the regressors for that month.
+For the market model $k=2$ and $x_i^\top=(1,r_{m,i})$. Stacking the
+$n$ observations gives the column vector $y=(y_1,\ldots,y_n)^\top$ and
+the matrix $X$ with rows $x_i^\top$. In matrix notation,
 
 $$\underbrace{y}_{n\times1}=\underbrace{X}_{n\times k}
 \underbrace{\beta}_{k\times1}+\underbrace{\varepsilon}_{n\times1},\qquad
@@ -318,33 +321,121 @@ where
 $$R(\beta)=(y-X\beta)^\top(y-X\beta)
 +(\beta-b_0)^\top P_0(\beta-b_0).$$
 
-The first term measures misfit to the observations; the second measures departure
-from the prior centre. A concentrated prior makes the second penalty larger for
-the same departure. Now expand both squares:
+Our aim is to derive $p(\beta\mid\sigma^2,y,X)$ first. For fixed
+$\sigma^2$, all the terms involving $\beta$ appear in $R(\beta)$.
+We will **complete the square** to identify the mean and covariance
+of this conditional Normal distribution.
 
-$$\begin{aligned}
+**1. Expand the residual sum of squares.**
+
+The vector $y$ contains the $n$ observed excess returns. For any proposed
+coefficient vector $\beta$, the $i$th element of $X\beta$ is the fitted
+return $\alpha+\beta_{\rm mkt}r_{m,i}$. The difference $y_i-x_i^\top\beta$
+is the residual for month $i$. Squaring it gives
+
+$$
+(y_i-x_i^\top\beta)^2
+=y_i^2-2y_i(x_i^\top\beta)+(x_i^\top\beta)^2.
+$$
+
+Summing over months gives the residual sum of squares. The same calculation
+in matrix notation is
+
+$$
+\begin{aligned}
+(y-X\beta)^\top(y-X\beta)
+&=(y^\top-\beta^\top X^\top)(y-X\beta)\\
+&=y^\top y-y^\top X\beta-\beta^\top X^\top y
+  +\beta^\top X^\top X\beta.
+\end{aligned}
+$$
+
+Why do the two middle terms have different orders? In $y^\top X\beta$
+we multiply each observed return by its fitted value and sum over months.
+In $\beta^\top X^\top y=(X\beta)^\top y$ we multiply the same pairs in
+reverse order. Both products equal $\sum_i y_i(x_i^\top\beta)$.
+Together the two terms therefore contribute $-2\beta^\top X^\top y$.
+
+**2. Include the prior information.**
+
+The prior depends on the distance between $\beta$ and the prior mean $b_0$.
+Expanding its quadratic form gives
+
+$$
+\begin{aligned}
+(\beta-b_0)^\top P_0(\beta-b_0)
+&=\beta^\top P_0\beta-\beta^\top P_0b_0\\
+&\quad-b_0^\top P_0\beta+b_0^\top P_0b_0.
+\end{aligned}
+$$
+
+The product $b_0^\top P_0\beta$ is a single number, so transposing it
+leaves its value unchanged. Since $P_0$ is symmetric,
+$(b_0^\top P_0\beta)^\top=\beta^\top P_0^\top b_0=\beta^\top P_0b_0$.
+Adding the prior and the residual sum of squares now gives
+
+$$
+\begin{aligned}
 R(\beta)
-&=y^\top y-2\beta^\top X^\top y+\beta^\top X^\top X\beta\\
-&\quad+\beta^\top P_0\beta-2\beta^\top P_0b_0+b_0^\top P_0b_0\\
-&=\beta^\top(P_0+X^\top X)\beta
--2\beta^\top(P_0b_0+X^\top y)+y^\top y+b_0^\top P_0b_0.
-\end{aligned}$$
+&=\beta^\top(X^\top X+P_0)\beta\\
+&\quad-2\beta^\top(X^\top y+P_0b_0)\\
+&\quad+y^\top y+b_0^\top P_0b_0.
+\end{aligned}
+$$
 
-The matrix analogue of the scalar precision update is now visible. Define
+**3. Determine the posterior mean of the coefficients.**
 
-$$P_1=P_0+X^\top X,\qquad B_1=P_1^{-1},\qquad
-b_1=P_1^{-1}(P_0b_0+X^\top y).$$
+A Normal density with mean $b_1$ and covariance $\sigma^2 B_1$ depends on
+$\beta$ through $(\beta-b_1)^\top B_1^{-1}(\beta-b_1)$. We want to
+express $R(\beta)$ in this form so we can identify the conditional
+posterior of $\beta$. Write $P_1=B_1^{-1}$ and let $Q$ denote terms
+that do not depend on $\beta$. Expanding the proposed expression gives
 
-Because $P_1b_1=P_0b_0+X^\top y$, expanding
-$(\beta-b_1)^\top P_1(\beta-b_1)$ reproduces the quadratic and linear terms.
-To preserve equality, keep the remaining constant:
+$$
+\begin{aligned}
+(\beta-b_1)^\top P_1(\beta-b_1)+Q
+&=\beta^\top P_1\beta\\
+&\quad-2\beta^\top P_1b_1\\
+&\quad+b_1^\top P_1b_1+Q.
+\end{aligned}
+$$
 
-$$R(\beta)=(\beta-b_1)^\top P_1(\beta-b_1)+Q,$$
+The two expressions must agree for **every** $\beta$. Comparing their
+first lines gives $P_1=X^\top X+P_0$. Comparing their second lines gives
 
-$$Q=y^\top y+b_0^\top P_0b_0-b_1^\top P_1b_1.$$
+$$
+P_1 b_1=X^\top y+P_0 b_0.
+$$
 
-This is **completing the square**: rewriting the same expression around its new
-centre $b_1$, without an approximation.
+These are the Bayesian counterparts of the OLS normal equations
+$X^\top X\hat\beta=X^\top y$. The prior adds $P_0$ to the coefficient
+matrix and $P_0b_0$ to the right-hand side. Premultiplying by
+$B_1=P_1^{-1}$ gives the posterior mean
+
+$$
+b_1=B_1(X^\top y+P_0b_0).
+$$
+
+**4. Determine the constant needed for the variance update.**
+
+At $\beta=b_1$ the vector $\beta-b_1$ is zero. The expression in
+Step 3 then equals $Q$. Substituting $b_1$ into the original expression
+for $R$ gives
+
+$$
+Q=R(b_1)=(y-Xb_1)^\top(y-Xb_1)+(b_1-b_0)^\top P_0(b_1-b_0).
+$$
+
+Alternatively, equating the last lines of Steps 2 and 3 gives
+$b_1^\top P_1 b_1+Q=y^\top y+b_0^\top P_0 b_0$. Subtracting
+$b_1^\top P_1b_1$ from both sides yields
+
+$$
+Q=y^\top y+b_0^\top P_0 b_0-b_1^\top P_1 b_1.
+$$
+
+Although $Q$ is constant in $\beta$, it enters the exponent as
+$-Q/(2\sigma^2)$. We must retain it when deriving the posterior of $\sigma^2$.
 
 ### Recognise the posterior distributions
 
@@ -413,34 +504,59 @@ $$X=\begin{pmatrix}1&-1\\1&0\\1&1\end{pmatrix},\qquad
 y=\begin{pmatrix}-1\\2\\3\end{pmatrix},\qquad
 b_0=\begin{pmatrix}0\\1\end{pmatrix},\qquad B_0=I_2,\quad a_0=3,\quad d_0=2.$$
 
-The observations scatter around their least-squares line, with intercept $4/3$
-and slope 2. Its residuals are $(-1/3,\,2/3,\,-1/3)$, so the OLS residual sum
-of squares is $2/3$. Even the best-fitting line leaves unexplained variation.
-Calculate
+The second column of $X$ contains the regressor values $-1,0,1$.
+Their sum is zero and their sum of squares is two. The first column
+contains three ones. Taking the inner products of the columns gives
 
-$$X^\top X=\begin{pmatrix}3&0\\0&2\end{pmatrix},\qquad
-X^\top y=\begin{pmatrix}4\\4\end{pmatrix}.$$
+$$
+X^\top X=\begin{pmatrix}3&-1+0+1\\-1+0+1&1+0+1\end{pmatrix}
+=\begin{pmatrix}3&0\\0&2\end{pmatrix}.
+$$
 
-Adding prior information gives
+Multiplying each column by $y$ and summing gives
 
-$$P_1=\begin{pmatrix}4&0\\0&3\end{pmatrix},\quad
-B_1=\begin{pmatrix}1/4&0\\0&1/3\end{pmatrix},\quad
-b_1=\begin{pmatrix}1\\5/3\end{pmatrix}.$$
+$$
+X^\top y=\begin{pmatrix}-1+2+3\\(-1)(-1)+0(2)+1(3)\end{pmatrix}
+=\begin{pmatrix}4\\4\end{pmatrix}.
+$$
 
-The intercept is $(1/4)0+(3/4)(4/3)=1$; the slope is $(1/3)1+(2/3)2$. Both move
-toward the sample estimates. This componentwise interpretation works because
-the design and prior precision matrices are diagonal. Finally,
+The OLS normal equations are $3\hat\alpha=4$ and $2\hat\beta_2=4$.
+The OLS intercept is therefore $4/3$ and the slope is 2.
 
-$$Q=14+1-\left(4+\frac{25}3\right)=\frac83,\qquad
-a_1=\frac92,\qquad d_1=2+\frac43=\frac{10}3.$$
+For the Bayesian update, $P_0=B_0^{-1}=I_2$. Adding $P_0$ to $X^\top X$
+adds one to each diagonal entry. Since $P_0b_0=(0,1)^\top$,
+the right-hand side changes from $(4,4)^\top$ to $(4,5)^\top$.
 
-At the posterior centre, the residual sum of squares is $11/9$ and the prior
-penalty is $13/9$. Their sum is $Q=8/3$. The variance update reflects both
-unexplained variation and the compromise between the sample and the prior.
+$$
+P_1b_1=
+\begin{pmatrix}4&0\\0&3\end{pmatrix}b_1
+=\begin{pmatrix}4\\5\end{pmatrix}
+\quad\Longrightarrow\quad
+b_1=\begin{pmatrix}4/4\\5/3\end{pmatrix},
+\qquad B_1=\begin{pmatrix}1/4&0\\0&1/3\end{pmatrix}.
+$$
 
-**Check your understanding.** Recover $Q=8/3$ using residuals at $b_1$ and
-the prior penalty. Which matrix would cease to be diagonal if the explanatory
-variable were not centred at zero?
+The posterior mean of the slope, $5/3$, lies between the prior mean
+of 1 and the OLS estimate of 2. To update the variance, first compute
+the fitted values at $b_1$ and the corresponding residuals.
+
+$$
+Xb_1=(-2/3,1,8/3)^\top,\qquad
+y-Xb_1=(-1/3,1,1/3)^\top.
+$$
+
+The residual sum of squares is $1/9+1+1/9=11/9$. The deviation from the prior
+mean is $b_1-b_0=(1,2/3)^\top$. Since $P_0=I_2$, the prior contributes
+$1^2+(2/3)^2=13/9$. Hence
+
+$$
+Q=\frac{11+13}{9}=\frac83,\qquad
+a_1=3+\frac32=\frac92,\qquad
+d_1=2+\frac12\cdot\frac83=\frac{10}3.
+$$
+
+**Check your understanding.** Verify $Q$ using $y^\top y+b_0^\top P_0b_0
+-b_1^\top P_1b_1$. Why is the off-diagonal entry of $X^\top X$ zero?
 
 ## How probable is a market beta above one?
 
@@ -503,15 +619,36 @@ the integral gives, apart from constants independent of $\beta$,
 $$\int_0^\infty (\sigma^2)^{-(a_1+k/2+1)}
 \exp\left[-\frac{d_1+q/2}{\sigma^2}\right]d\sigma^2.$$
 
-The Inverse-Gamma normalising identity
-$\int_0^\infty v^{-(c+1)}e^{-D/v}\,dv=\Gamma(c)/D^c$
-then makes the dependence on $\beta$ explicit:
+To evaluate the integral, recall that an $IG(c,D)$ density is
+$D^c v^{-(c+1)}e^{-D/v}/\Gamma(c)$ for $v>0$. Its integral is one.
+Dividing by $D^c/\Gamma(c)$ gives
 
-$$p(\beta\mid y,X)\propto
-\left[1+\frac{q}{2d_1}\right]^{-(2a_1+k)/2}.$$
+$$
+\int_0^\infty v^{-(c+1)}e^{-D/v}\,dv=\frac{\Gamma(c)}{D^c}.
+$$
 
-Matching this kernel with a multivariate Student-$t$ gives degrees of freedom
-$2a_1$ and scale matrix $(d_1/a_1)B_1$, as stated above.
+Here the integration variable is $v=\sigma^2$, the shape is
+$c=a_1+k/2$ and $D=d_1+q/2$. Only $q$ depends on $\beta$. Therefore
+
+$$
+\begin{aligned}
+p(\beta\mid y,X)&\propto
+\frac{\Gamma(a_1+k/2)}{(d_1+q/2)^{a_1+k/2}}\\
+&\propto\left[1+\frac{q}{2d_1}\right]^{-(2a_1+k)/2}.
+\end{aligned}
+$$
+
+The second line factors $d_1$ out of the denominator. A multivariate
+Student-$t$ density with location $b_1$, scale matrix $S$ and $\nu$
+degrees of freedom has kernel
+
+$$
+\left[1+\frac{(\beta-b_1)^\top S^{-1}(\beta-b_1)}{\nu}\right]^{-(\nu+k)/2}.
+$$
+
+Comparing the exponents gives $\nu=2a_1$. Comparing the quadratic forms
+gives $S^{-1}/(2a_1)=B_1^{-1}/(2d_1)$. Multiplying by $2a_1$ and
+inverting yields $S=(d_1/a_1)B_1$.
 :::
 
 ```{python}
@@ -631,11 +768,21 @@ print(f"Sample: {panel.index[0]:%b %Y}–{panel.index[-1]:%b %Y}, {n} months")
 Centre alpha at zero and market beta at one. These are useful benchmark
 beliefs, not restrictions that the coefficients must satisfy. Set marginal
 prior standard deviations to 0.01 for monthly alpha and 0.5 for beta.
-For variance use $a_0=3$ and $d_0=0.0032$, so
-$E[\sigma^2]=0.0016=(0.04)^2$. The square root of expected variance is 4%;
-it is not the same as the expected standard deviation.
+For the variance choose $a_0=3$ and $d_0=0.0032$. The Inverse-Gamma mean is
+$d_0/(a_0-1)=0.0032/2=0.0016$. Its square root is $0.04$, or 4% per month.
 
-Because $\operatorname{Var}(\beta)=E[\sigma^2]B_0$, these choices imply
+How do we choose $B_0$ to obtain the desired prior standard deviations?
+The conditional mean $b_0$ is the same at every value of $\sigma^2$.
+The law of total variance therefore gives
+
+$$
+\operatorname{Var}(\beta)
+=E[\sigma^2 B_0]+\operatorname{Var}(b_0)=0.0016 B_0.
+$$
+
+Set the prior covariance between intercept and slope to zero. Divide
+the two desired variances by $0.0016$ to obtain the diagonal entries
+$0.0001/0.0016=0.0625$ and $0.25/0.0016=156.25$. Thus
 
 $$b_0=\begin{pmatrix}0\\1\end{pmatrix},\qquad
 B_0=\frac{1}{0.0016}
@@ -687,9 +834,20 @@ interval of **1.02 to 1.42**. A one percentage point change in market
 excess return is associated with an estimated 1.22 percentage point
 change in expected bank excess return in this sample.
 
-The posterior probability that beta exceeds one is **98.2%**. That is a
-statement about the slope. How often banks underperform in a particular
-downturn also depends on the intercept and the unexplained return.
+To calculate the probability that the slope exceeds one, standardise
+the threshold using the Student-$t$ location and scale. Write
+$s=\sqrt{(d_1/a_1)B_{1,22}}$ for the scale of the second coefficient
+and $F_\nu$ for the standard Student-$t$ distribution function. Then
+
+$$
+P(\beta_{\rm mkt}>1\mid y,X)
+=1-F_{2a_1}\left(\frac{1-b_{1,\rm mkt}}{s}\right)
+\approx 1-0.018=0.982.
+$$
+
+The function `beta_post.sf(1)` evaluates this upper tail directly.
+The **98.2%** refers to the slope. Whether banks underperform in a
+particular downturn also depends on the intercept and the disturbance.
 
 ### See the relationship and the two kinds of uncertainty
 
@@ -747,9 +905,12 @@ for target, extra in [("Expected return", 0), ("One new month", 1)]:
     print(f"{target}: {centre:.2%}, 95% interval [{low:.2%}, {high:.2%}]")
 ```
 
-At a market excess return of **−5%**, the fitted bank excess return is
-**−6.10%**. Both intervals have this centre. Read the two bands vertically
-at the same point on the horizontal axis.
+The code evaluates $b_{1,\alpha}-0.05b_{1,\rm mkt}$ using the unrounded
+posterior means. The fitted excess return is **−6.10%**. To see the size
+of the slope contribution alone, multiply $-0.05$ by the rounded estimate
+$1.22$. This gives $-0.061$, or $-6.1\%$. The estimated intercept is
+close to zero. The two intervals differ in width because a realised
+return also includes a new disturbance.
 
 - The 95% credible interval for the **mean** runs from −7.45% to −4.76%
 - The 95% predictive interval for **one month** runs from −12.13% to −0.08%

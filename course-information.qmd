@@ -96,7 +96,7 @@ separate and mandatory. Source and updates:
 
 | Lecture | Topic | Content | Literature | Exercise (Python) |
 |:--|---|---|---|---|
-| 1 | Introduction: The Bayesian Paradigm | Subjective probabilities, Bayes' theorem, priors, likelihoods, and posteriors | Koop (2003); Zellner (1971) | Grid search: calculating a posterior for a beta-binomial model using discrete grids |
+| 1 | Introduction: The Bayesian Paradigm | Subjective probabilities, Bayes' theorem, priors, likelihoods, and posteriors | Koop (2003); Zellner (1971) | Grid approximation of the posterior for a Beta–binomial model |
 | 2 | The Linear Regression Model | Normal-Inverse-Gamma conjugate priors, analytical solutions, and marginal posterior distributions | Koop (2003); Box and Tiao (1973) | Matrix update: manual NIG update for CAPM betas using only algebra |
 | 3 | Monte Carlo Integration and Importance Sampling | Random sampling for approximating integrals, numerical estimation of expected values, and importance weighting | Geweke (1989); Robert and Casella (2004) | Vanilla MC: coding an option pricing simulator that incorporates parameter uncertainty |
 | 4 | Gibbs Sampling | MCMC fundamentals, full conditional distributions, and iterative sampling mechanics | Casella and George (1992); Gelfand and Smith (1990) | Programming a Gibbs sampler for multiple regression from scratch |

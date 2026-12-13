@@ -19,7 +19,9 @@ estimate support that conclusion?
 Let $y_i$ be the fund's monthly excess return and $r_{m,i}$ the market excess
 return. Write $y_i=\alpha+\beta_{\rm mkt}r_{m,i}+\varepsilon_i$ with independent
 $N(0,\sigma^2)$ errors. The two columns of $X$ are ones and market returns,
-and $\beta=(\alpha,\beta_{\rm mkt})^\top$.
+and $\beta=(\alpha,\beta_{\rm mkt})^\top$. Write $y=(y_1,\ldots,y_n)^\top$
+for the vector of observed fund excess returns and $x_i^\top=(1,r_{m,i})$
+for row $i$ of $X$. Then $x_i^\top\beta$ is the conditional mean of $y_i$.
 
 **Opening discussion (5 minutes).** Suppose $\alpha=0$ and $\beta_{\rm mkt}=1.2$.
 If $r_{m,i}=-5\%$, what is the expected fund excess return? Give an example
@@ -28,7 +30,7 @@ of an error that would let the fund outperform the market that month.
 Allow 8 minutes to work and 7 minutes to compare solutions for each of the
 five tasks. Keep the final 10 minutes for the client discussion.
 
-## Exercise 1. Derive the posterior centre
+## Exercise 1. Derive the posterior mean of the regression coefficients
 
 Use $\beta\mid\sigma^2\sim N(b_0,\sigma^2 B_0)$ and
 $\sigma^2\sim IG(a_0,d_0)$ with density proportional to
@@ -47,27 +49,116 @@ $$R(\beta)=(y-X\beta)^\top(y-X\beta)+(\beta-b_0)^\top P_0(\beta-b_0).$$
 ::: {.callout-note collapse="true"}
 ## Show the derivation
 
-The two cross products in each square are transposes of the same scalar,
-so they add to twice that scalar.
+**1. Expand the residual sum of squares.**
 
-$$\begin{aligned}
-R(\beta)&=\beta^\top(X^\top X+P_0)\beta
--2\beta^\top(X^\top y+P_0b_0)\\
-&\quad + y^\top y+b_0^\top P_0 b_0.
-\end{aligned}$$
+The vector $y$ contains the $n$ observed excess returns. For any proposed
+coefficient vector $\beta$, the $i$th element of $X\beta$ is the fitted
+return $\alpha+\beta_{\rm mkt}r_{m,i}$. The difference $y_i-x_i^\top\beta$
+is the residual for month $i$. Squaring it gives
 
-The new square starts with $\beta^\top P_1\beta-2\beta^\top P_1b_1$.
-Matching the coefficients gives
+$$
+(y_i-x_i^\top\beta)^2
+=y_i^2-2y_i(x_i^\top\beta)+(x_i^\top\beta)^2.
+$$
 
-$$P_1=P_0+X^\top X,\qquad P_1 b_1=P_0 b_0+X^\top y.$$
+Summing over months gives the residual sum of squares. The same calculation
+in matrix notation is
 
-Solve the second equation for $b_1$. With $B_1=P_1^{-1}$ this gives
-$b_1=B_1(P_0 b_0+X^\top y)$. The square vanishes at $b_1$, so
+$$
+\begin{aligned}
+(y-X\beta)^\top(y-X\beta)
+&=(y^\top-\beta^\top X^\top)(y-X\beta)\\
+&=y^\top y-y^\top X\beta-\beta^\top X^\top y
+  +\beta^\top X^\top X\beta.
+\end{aligned}
+$$
 
-$$Q=R(b_1)=\|y-Xb_1\|^2+(b_1-b_0)^\top P_0(b_1-b_0).$$
+Why do the two middle terms have different orders? In $y^\top X\beta$
+we multiply each observed return by its fitted value and sum over months.
+In $\beta^\top X^\top y=(X\beta)^\top y$ we multiply the same pairs in
+reverse order. Both products equal $\sum_i y_i(x_i^\top\beta)$.
+Together the two terms therefore contribute $-2\beta^\top X^\top y$.
 
-Equating the constant terms gives a second way to check the answer,
-$Q=y^\top y+b_0^\top P_0b_0-b_1^\top P_1 b_1$.
+**2. Include the prior information.**
+
+The prior depends on the distance between $\beta$ and the prior mean $b_0$.
+Expanding its quadratic form gives
+
+$$
+\begin{aligned}
+(\beta-b_0)^\top P_0(\beta-b_0)
+&=\beta^\top P_0\beta-\beta^\top P_0b_0\\
+&\quad-b_0^\top P_0\beta+b_0^\top P_0b_0.
+\end{aligned}
+$$
+
+The product $b_0^\top P_0\beta$ is a single number, so transposing it
+leaves its value unchanged. Since $P_0$ is symmetric,
+$(b_0^\top P_0\beta)^\top=\beta^\top P_0^\top b_0=\beta^\top P_0b_0$.
+Adding the prior and the residual sum of squares now gives
+
+$$
+\begin{aligned}
+R(\beta)
+&=\beta^\top(X^\top X+P_0)\beta\\
+&\quad-2\beta^\top(X^\top y+P_0b_0)\\
+&\quad+y^\top y+b_0^\top P_0b_0.
+\end{aligned}
+$$
+
+**3. Determine the posterior mean of the coefficients.**
+
+A Normal density with mean $b_1$ and covariance $\sigma^2 B_1$ depends on
+$\beta$ through $(\beta-b_1)^\top B_1^{-1}(\beta-b_1)$. We want to
+express $R(\beta)$ in this form so we can identify the conditional
+posterior of $\beta$. Write $P_1=B_1^{-1}$ and let $Q$ denote terms
+that do not depend on $\beta$. Expanding the proposed expression gives
+
+$$
+\begin{aligned}
+(\beta-b_1)^\top P_1(\beta-b_1)+Q
+&=\beta^\top P_1\beta\\
+&\quad-2\beta^\top P_1b_1\\
+&\quad+b_1^\top P_1b_1+Q.
+\end{aligned}
+$$
+
+The two expressions must agree for **every** $\beta$. Comparing their
+first lines gives $P_1=X^\top X+P_0$. Comparing their second lines gives
+
+$$
+P_1 b_1=X^\top y+P_0 b_0.
+$$
+
+These are the Bayesian counterparts of the OLS normal equations
+$X^\top X\hat\beta=X^\top y$. The prior adds $P_0$ to the coefficient
+matrix and $P_0b_0$ to the right-hand side. Premultiplying by
+$B_1=P_1^{-1}$ gives the posterior mean
+
+$$
+b_1=B_1(X^\top y+P_0b_0).
+$$
+
+**4. Determine the constant needed for the variance update.**
+
+At $\beta=b_1$ the vector $\beta-b_1$ is zero. The expression in
+Step 3 then equals $Q$. Substituting $b_1$ into the original expression
+for $R$ gives
+
+$$
+Q=R(b_1)=(y-Xb_1)^\top(y-Xb_1)+(b_1-b_0)^\top P_0(b_1-b_0).
+$$
+
+Alternatively, equating the last lines of Steps 2 and 3 gives
+$b_1^\top P_1 b_1+Q=y^\top y+b_0^\top P_0 b_0$. Subtracting
+$b_1^\top P_1b_1$ from both sides yields
+
+$$
+Q=y^\top y+b_0^\top P_0 b_0-b_1^\top P_1 b_1.
+$$
+
+Although $Q$ is constant in $\beta$, it enters the exponent as
+$-Q/(2\sigma^2)$. We must retain it when deriving the posterior of $\sigma^2$.
 :::
 
 ## Exercise 2. Update four observations by hand
