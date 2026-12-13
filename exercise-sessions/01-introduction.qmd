@@ -5,9 +5,9 @@ subtitle: "Python exercise session"
 
 [Chapter text](../lecture-notes/01-introduction.qmd) · [Fixed course schedule](../course-information.qmd#weekly-plan)
 
-[Download student notebook](../downloads/week-01-student.ipynb){download="week-01-student.ipynb"} · [Download solution notebook](../downloads/week-01-solution.ipynb){download="week-01-solution.ipynb"}
+[Download student notebook](../downloads/week-01-student.ipynb){download="week-01-student.ipynb"} · Solution notebook (available after the session)
 
-Open the student notebook in Jupyter. Run the supplied setup cell before
+Open the student notebook in Jupyter (see the [software setup](index.qmd#software-setup)). Run the supplied setup cell before
 Python 1. The solution notebook generates the figures when you run its cells.
 
 ## Can the strategy beat its benchmark?
@@ -16,116 +16,137 @@ In this illustrative example, an investment strategy beat its benchmark in
 **nine of twelve months**. A manager predicts a 75% chance of beating it
 next month. Would you make the same forecast?
 
-Define $Y_t=1$ if the strategy's return exceeds the benchmark return
-in month $t$ and $Y_t=0$ otherwise. We assume that the monthly indicators
-are independent conditional on a common probability
-$\theta$ of outperformance. The same assumptions apply to future months.
-In the lecture, 1 meant the market underperformed. Here 1 means the
-strategy **outperformed** its benchmark.
+Let $Y_t=1$ if the strategy beats the benchmark in month $t$ and $Y_t=0$
+otherwise. In the lecture, 1 meant the market underperformed. Here 1 means
+the strategy **outperformed**. We assume the months are independent given a
+common probability $\theta$ of outperformance, which also applies to future
+months. Let $S$ count the wins. We observe $s=9$ in $n=12$ months.
 
-We observe $s=9$ for the count $S=Y_1+\cdots+Y_{12}$.
+Keep two questions separate throughout the session.
 
-Use a Beta$(5,5)$ prior for $\theta$. This is an illustrative assumption
-made before observing the sample. It assigns equal probability to
-$\theta<0.5$ and $\theta>0.5$. You will calculate how much weight the
-prior receives relative to the twelve observations.
+- **Inference.** How probable is it that $\theta>0.5$?
+- **Prediction.** How probable is it that $Y_{13}=1$?
 
-Keep these two questions separate throughout the session.
-
-- **Inference.** Given these twelve months, how probable is it that $\theta>0.5$?
-- **Prediction.** Given the same observations, how probable is it that $Y_{13}=1$?
-
-The first concerns the strategy's underlying outperformance probability.
-The second concerns a single future outcome. At the end, give the manager
-a numerical answer to each question.
-
-If Jupyter or SciPy fails, pair up or use the worked grid cell on this
-page.
+At the end, give the manager a numerical answer to each.
 
 ## Exercise 1. Derive the posterior
 
-Work on paper. Let $S$ count outperforming months out of $n$.
-Write $L(\theta)=P(S=s\mid\theta)$. Use a Beta$(a,b)$ prior with $a,b>0$. Derive the update for $S=s$.
-You will use it with $s=9$ and $n=12$ in Exercise 2.
+How should nine wins in twelve months change our assessment of $\theta$?
 
-1. Write down the binomial likelihood and the prior density
-2. Multiply the two expressions and collect powers of $\theta$ and $1-\theta$.
-   Which factors cancel when you divide by the probability of observing $S=s$?
-3. Identify the posterior distribution. Express its mean as a weighted
-   average of the prior mean and the sample proportion
+**Prior.** The lecture used Beta$(2,2)$, with shape $\theta(1-\theta)$.
+Here we use Beta$(5,5)$, with shape $\theta^4(1-\theta)^4$. Its mean is
+also one half, and it puts more probability near one half. We choose
+$a+b=10$ for illustration and compare other choices later.
+
+**Sample.** $n=12$ months, $s=9$ wins, $n-s=3$ months without a win.
+
+**Your task.** Work on paper with general $a,b,n,s$. Keep the example
+above beside you. In Exercise 2 you will use the numbers to make a forecast.
+
+1. Write the prior density. What must you divide the starting shape by so its area is one?
+2. Write the probability of one sequence with $s$ wins. How many sequences give this count?
+3. Multiply the likelihood by the prior. Collect the powers of $\theta$ and $1-\theta$. Which Beta density has these powers?
+4. Find the posterior mean. How much does each additional month increase the sum of the two shape parameters?
 
 ::: {.callout-note collapse="true"}
 ## Show the derivation
 
-**1. Write down the sampling model.** Conditional on $\theta$, a
-particular sequence with $s$ months of outperformance and $n-s$ other
-months has probability $\theta^s(1-\theta)^{n-s}$. There are $\binom ns$
-ways to choose the $s$ months. For example, with $n=12$ and $s=9$
-there are $12!/(9!3!)=220$ such sequences.
+**1. Turn the prior shape into a density.** We need the total area under
+$\theta^{a-1}(1-\theta)^{b-1}$ from zero to one. We call this area
+$B(a,b)$, the **Beta function**. The letter $u$ runs from zero to one
+while we calculate the area.
 
-The likelihood for the observed count and the prior density are
+$$B(a,b)=\int_0^1 u^{a-1}(1-u)^{b-1}\,du.$$
 
-$$
-\begin{aligned}
-L(\theta)&=P(S=s\mid\theta)=\binom ns\theta^s(1-\theta)^{n-s},\\
-p(\theta)&=\frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)}.
-\end{aligned}
-$$
+Divide every height by that same area. The new area is $B(a,b)/B(a,b)=1$.
+This gives the prior density
 
-**2. Apply Bayes' theorem.** We want a density for $\theta$ given
-the observed count. The denominator averages the count probability
-over all possible values of $\theta$. We use $u$ as the integration variable.
+$$p(\theta)=\frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)},\qquad 0<\theta<1.$$
 
-$$
-p(\theta\mid S=s)
-=\frac{L(\theta)p(\theta)}{\int_0^1 L(u)p(u)\,du}.
-$$
+For our choice $a=b=5$, this reads
+$p(\theta)=\theta^4(1-\theta)^4/B(5,5)$. We can leave $B(5,5)$ unevaluated.
 
-Substituting the two expressions above, the numerator becomes
+**2. Calculate the probability of the observed count.** Given $\theta$,
+each win contributes a factor $\theta$. Each other month contributes
+$1-\theta$. Conditional independence lets us multiply these probabilities.
+One particular sequence therefore has probability
+
+$$\underbrace{\theta^s}_{s\text{ wins}}\,
+\underbrace{(1-\theta)^{n-s}}_{n-s\text{ other months}}.$$
+
+The count tells us how many wins occurred, but leaves their order open.
+There are $\binom ns$ ways to choose the winning months. For nine wins
+in twelve months, we can equivalently choose the three months without a win.
+There are $12\cdot11\cdot10/(3\cdot2\cdot1)=220$ ways to do that.
+
+All these sequences have the same probability. Adding their probabilities
+and holding $s$ fixed gives the **likelihood** as a function of $\theta$.
+
+$$L(\theta)=P(S=s\mid\theta)=\binom ns\theta^s(1-\theta)^{n-s}.$$
+
+**3. Combine the two sources of information.** Bayes’ theorem gives the
+density of $\theta$ after we observe $S=s$.
+
+$$p(\theta\mid S=s)
+=\frac{L(\theta)p(\theta)}{\int_0^1 L(u)p(u)\,du}.$$
+
+Start with the numerator. Each column below collects factors with the
+same base. When we multiply powers of the same base, we add their exponents.
+
+| Source | Power of $\theta$ | Power of $1-\theta$ |
+|:--|:--|:--|
+| Prior | $a-1$ | $b-1$ |
+| Likelihood | $s$ | $n-s$ |
+| Product | $(a-1)+s=(a+s)-1$ | $(b-1)+(n-s)=(b+n-s)-1$ |
+
+Keeping the factors that do not depend on $\theta$ in front gives
 
 $$
 \begin{aligned}
 L(\theta)p(\theta)
+&=\binom ns\theta^s(1-\theta)^{n-s}
+  \frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)}\\
 &=\frac{\binom ns}{B(a,b)}
-  \theta^s\theta^{a-1}(1-\theta)^{n-s}(1-\theta)^{b-1}\\
-&=\frac{\binom ns}{B(a,b)}
-  \theta^{a+s-1}(1-\theta)^{b+n-s-1}.
+  \theta^{(a+s)-1}(1-\theta)^{(b+n-s)-1}.
 \end{aligned}
 $$
 
-The factor $\binom ns/B(a,b)$ also multiplies the integral in the
-denominator. It is constant in $u$, so it cancels. This leaves
+The denominator adds up this same product over all possible values.
+The factor $\binom ns/B(a,b)$ is the same at every value, so it comes
+outside the integral.
+
+$$
+\int_0^1 L(u)p(u)\,du
+=\frac{\binom ns}{B(a,b)}
+\int_0^1 u^{(a+s)-1}(1-u)^{(b+n-s)-1}\,du.
+$$
+
+Divide the two expressions. The common factor cancels. Compare the
+remaining integral with the definition of $B(a,b)$ in step 1.
 
 $$
 p(\theta\mid S=s)=
-\frac{\theta^{a+s-1}(1-\theta)^{b+n-s-1}}
-{\int_0^1 u^{a+s-1}(1-u)^{b+n-s-1}\,du}.
+\frac{\theta^{(a+s)-1}(1-\theta)^{(b+n-s)-1}}
+{B(a+s,b+n-s)}.
 $$
 
-**3. Identify the posterior.** The denominator is the Beta function
-$B(a+s,b+n-s)$. The exponent of $\theta$ is the first shape parameter
-minus one. The exponent of $1-\theta$ is the second minus one. Hence
+The first shape parameter has changed from $a$ to $a+s$. The second
+has changed from $b$ to $b+n-s$. Each win adds one to the first parameter.
+Each month without a win adds one to the second.
 
-$$
-\theta\mid S=s\sim\operatorname{Beta}(a+s,b+n-s).
-$$
+$$\theta\mid S=s\sim\operatorname{Beta}(a+s,b+n-s).$$
 
-**4. Derive the weights.** The posterior parameters sum to
-$(a+s)+(b+n-s)=a+b+n$. Split the numerator of the mean into two terms.
+**4. Find the posterior mean.** Recall that the mean of a Beta distribution
+is its first shape parameter divided by the sum of both. What goes in the
+denominator after the update?
 
-$$
-\begin{aligned}
-E[\theta\mid S=s]
-&=\frac{a+s}{a+b+n}\\
-&=\frac{a}{a+b+n}+\frac{s}{a+b+n}\\
-&=\frac{a+b}{a+b+n}\frac{a}{a+b}
-+\frac{n}{a+b+n}\frac{s}{n}.
-\end{aligned}
-$$
+- The prior contributes $a+b$.
+- The sample adds $s$ wins to the first parameter and $n-s$ other months to the second. Together they add $s+(n-s)=n$.
 
-The last step multiplies the first fraction by $(a+b)/(a+b)$ and
-the second by $n/n$. The two weights add to one. If we keep the prior
-fixed and increase $n$, the weight on the sample proportion increases.
+Every month therefore adds one to the denominator. Only a win adds one to
+the numerator. The posterior mean is
+
+$$E[\theta\mid S=s]=\frac{a+s}{(a+b)+n}.$$
 :::
 
 ## Exercise 2. Calculate the forecast by hand
@@ -134,7 +155,7 @@ Use the manager's twelve months and the Beta(5,5) prior.
 
 1. Calculate the prior mean and the observed frequency. Predict where
    the posterior mean will lie before calculating it
-2. Find the posterior distribution and its mean.
+2. Find the posterior distribution and its mean. How much weight does the mean give to the observed win rate of 75%?
 3. Calculate the probability of beating the benchmark next month.
    Explain any difference from the manager's forecast.
 
@@ -142,22 +163,68 @@ Use the manager's twelve months and the Beta(5,5) prior.
 ## Show the calculation
 
 **1. Compare the prior and the sample.** The prior mean is
-$5/(5+5)=0.5$. The sample proportion is $9/12=0.75$. Since the
-posterior mean is a weighted average with positive weights, we expect
-an estimate between 0.5 and 0.75.
+$5/(5+5)=0.5$. The strategy won in $9/12=0.75$ of the months.
+The data suggest a higher win probability than we expected before seeing
+the returns. How far does our estimate move from 50% towards 75%?
 
-**2. Update the distribution.** There were $12-9=3$ months without
-outperformance. The two posterior parameters are $5+9=14$ and
-$5+3=8$, so $\theta\mid S=9\sim\operatorname{Beta}(14,8)$.
-The parameter sum is $14+8=22$. Using the result from Exercise 1,
+**2. Update the distribution.** There were $12-9=3$ months without a win.
+Check the two powers before naming the posterior.
 
 $$
 \begin{aligned}
-E[\theta\mid S=9]
-&=\frac{10}{22}\frac5{10}+\frac{12}{22}\frac9{12}\\
-&=\frac5{22}+\frac9{22}=\frac{14}{22}\approx0.6364.
+\theta^4\theta^9&=\theta^{13}=\theta^{14-1},\\
+(1-\theta)^4(1-\theta)^3&=(1-\theta)^7=(1-\theta)^{8-1}.
 \end{aligned}
 $$
+
+The posterior is Beta$(14,8)$. Its mean is $14/(14+8)=14/22\approx0.6364$.
+
+**Where are the 50% and 75% in this answer?** Trace the numerator and
+denominator back to the prior and the twelve observations.
+
+| Source | Contribution to the numerator | Contribution to the denominator |
+|:--|--:|--:|
+| Beta$(5,5)$ prior | $5$ | $5+5=10$ |
+| Twelve months of returns | $9$ wins | $9+3=12$ |
+| Total | $14$ | $22$ |
+
+The prior mean was $5/10=0.50$, so we can write $5=10\times0.50$.
+The observed win rate was $9/12=0.75$, so $9=12\times0.75$.
+Replace the 5 and the 9 in the numerator.
+
+$$
+\begin{aligned}
+\frac{14}{22}
+&=\frac{5+9}{22}\\
+&=\frac{10\times0.50+12\times0.75}{22}\\
+&=\frac{10}{22}\times0.50+\frac{12}{22}\times0.75.
+\end{aligned}
+$$
+
+The observed win rate receives $12/22\approx54.5\%$ of the weight.
+The prior mean receives the remaining $10/22\approx45.5\%$. That is
+why 63.6% lies slightly closer to 75% than to 50%. The 10 comes from
+our choice of prior. We observed only twelve months.
+
+**What changes with a different prior or sample size?** The same two
+identities apply. Multiply the prior mean by $a+b$ to recover $a$.
+Multiply the sample proportion by $n$ to recover $s$.
+
+$$a=(a+b)\times\frac{a}{a+b},\qquad s=n\times\frac{s}{n}.$$
+
+Substitute these expressions for $a$ and $s$ in the numerator from Exercise 1.
+
+$$
+\begin{aligned}
+E[\theta\mid S=s]
+&=\frac{(a+b)\times\frac{a}{a+b}+n\times\frac{s}{n}}{a+b+n}\\
+&=\frac{a+b}{a+b+n}\times\frac{a}{a+b}
++\frac{n}{a+b+n}\times\frac{s}{n}.
+\end{aligned}
+$$
+
+If the observed win rate stays at 75% and we collect more months,
+$n$ grows while $a+b$ stays fixed. The posterior mean moves closer to 75%.
 
 **3. Forecast next month.** For any given $\theta$, conditional
 independence implies $P(Y_{13}=1\mid\theta,S=9)=\theta$. Average this
@@ -180,15 +247,11 @@ The difference is $100(0.75-14/22)\approx11.4$ percentage points.
 
 ## Exercise 3. Approximate the posterior in Python
 
-In Exercise 2 we used the formula for a Beta posterior. Now apply
-Bayes' theorem numerically using only the prior and the likelihood.
-The analytical solution will serve as a check.
-
-Divide $[0,1]$ into intervals of equal width. We refer to each interval
-as a **cell** and use its midpoint to represent all values in that cell.
-For each cell we will calculate its prior probability, multiply by the
-likelihood and divide by the sum of these products. This is the same
-conditional probability calculation as in Exercise 1.
+Exercise 2 used the formula for a Beta posterior. Now apply Bayes' theorem
+numerically. Divide $[0,1]$ into **cells** of equal width and represent each
+cell by its midpoint. For each cell, multiply its prior probability by the
+likelihood and divide by the sum of these products. The exact posterior
+serves as a check.
 
 ### Supplied setup and plots
 
@@ -237,11 +300,9 @@ def plot_update(theta, prior, likelihood, mass):
 
 ### Python 1. Where do the prior and likelihood peak?
 
-For $J$ equal cells the width is $\Delta=1/J$. Cell $j$ runs from
-$j\Delta$ to $(j+1)\Delta$, where $j=0,\ldots,J-1$. The chapter numbers
-cells from 1 to 100. Its cell 61 covers 0.60 to 0.61. Python starts
-at zero, so this cell has index 60. At each midpoint
-evaluate the prior and likelihood for $a=b=5$, $n=12$ and $s=9$.
+For $J$ cells the width is $\Delta=1/J$, and cell $j$ runs from $j\Delta$
+to $(j+1)\Delta$ for $j=0,\ldots,J-1$. Python counts from zero, so cell 61
+of the lecture notes has index 60.
 
 1. Split the interval from zero to one into 100 equal cells. Store the
    cell width as `width` and the midpoints as `theta`. The first cell

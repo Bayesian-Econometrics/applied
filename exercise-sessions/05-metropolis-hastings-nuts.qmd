@@ -5,7 +5,7 @@ subtitle: "Python exercise session"
 
 [Chapter text](../lecture-notes/05-metropolis-hastings-nuts.qmd) · [Fixed course schedule](../course-information.qmd#weekly-plan)
 
-[Student notebook](../downloads/week-05-student.ipynb){download="week-05-student.ipynb"} · [Solution notebook](../downloads/week-05-solution.ipynb){download="week-05-solution.ipynb"} · [Mroz data](../data/mroz.csv){download="mroz.csv"}
+[Student notebook](../downloads/week-05-student.ipynb){download="week-05-student.ipynb"} · Solution notebook (available after the session) · [Mroz data](../data/mroz.csv){download="mroz.csv"}
 
 Save `mroz.csv` beside the notebook. Use the course Python environment with
 PyMC and ArviZ. Run the setup cell before Python 1.

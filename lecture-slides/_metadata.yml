@@ -9,7 +9,6 @@ format:
     pdf-separate-fragments: false
     slide-number: true
     lightbox: true
-    logo: ../theme/freiburg_slides.svg
     smaller: true
     html-math-method:
       method: mathjax

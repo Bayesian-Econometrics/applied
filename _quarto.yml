@@ -5,6 +5,7 @@ project:
   pre-render: uv run --no-sync python scripts/week01_notebooks.py
   resources:
     - "downloads/*.ipynb"
+    - "downloads/pyproject.toml"
     - "data/wage1.csv"
     - "data/mroz.csv"
   render:
@@ -54,8 +55,6 @@ website:
     contents: "lecture-notes/*.qmd"
   navbar:
     background: primary
-    logo: theme/freiburg_logo.svg
-    logo-alt: "University of Freiburg"
     title: "Applied Bayesian Econometrics"
     left:
       - text: "Home"

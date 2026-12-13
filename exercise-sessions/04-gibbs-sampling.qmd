@@ -5,7 +5,7 @@ subtitle: "Python exercise session"
 
 [Chapter text](../lecture-notes/04-gibbs-sampling.qmd) · [Fixed course schedule](../course-information.qmd#weekly-plan)
 
-[Student notebook](../downloads/week-04-student.ipynb){download="week-04-student.ipynb"} · [Solution notebook](../downloads/week-04-solution.ipynb){download="week-04-solution.ipynb"} · [Wage data](../data/wage1.csv){download="wage1.csv"}
+[Student notebook](../downloads/week-04-student.ipynb){download="week-04-student.ipynb"} · Solution notebook (available after the session) · [Wage data](../data/wage1.csv){download="wage1.csv"}
 
 Save `wage1.csv` beside the notebook and open it in Jupyter. Run the
 setup before Python 1. Try each problem before revealing the solution.

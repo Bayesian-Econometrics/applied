@@ -1,0 +1,14 @@
+[project]
+name = "applied-bayesian-econometrics"
+version = "0.1.0"
+description = "Python environment for the exercise notebooks of Applied Bayesian Econometrics"
+requires-python = "==3.12.*"
+dependencies = [
+    "jupyter>=1.1.1",
+    "matplotlib>=3.9",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pyarrow>=17.0",
+    "scipy>=1.14",
+    "pymc>=5.28,<6",
+]

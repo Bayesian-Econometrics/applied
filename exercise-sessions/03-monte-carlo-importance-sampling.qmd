@@ -5,7 +5,7 @@ subtitle: "Python exercise session"
 
 [Chapter text](../lecture-notes/03-monte-carlo-importance-sampling.qmd) · [Fixed course schedule](../course-information.qmd#weekly-plan)
 
-[Download student notebook](../downloads/week-03-student.ipynb){download="week-03-student.ipynb"} · [Download solution notebook](../downloads/week-03-solution.ipynb){download="week-03-solution.ipynb"}
+[Download student notebook](../downloads/week-03-student.ipynb){download="week-03-student.ipynb"} · Solution notebook (available after the session)
 
 Open the student notebook in Jupyter. Try each problem before revealing the
 worked solution. Run the supplied setup before Python 1.

@@ -69,7 +69,7 @@ Using a sample to draw conclusions about an unknown quantity is called **statist
 
 The **parameter** $\theta$ is the unknown probability of a negative excess return in a month.
 
-Our **estimator** $\hat\theta$ is the number of such months divided by 12.
+Our **estimator** $\hat\theta$ is the share of such months in the sample.
 The **estimate** for 2024 is $3/12=0.25$.
 
 . . .
@@ -86,7 +86,7 @@ Six negative months give $6/12=0.5$. We need **seven or more**.
 
 ## Seven heads in ten tosses
 
-We can code both questions as yes or no. Did the market underperform? Did the coin land heads?
+Both outcomes are yes or no. Did the market underperform? Did the coin land heads?
 
 **H H T H H T H T H H**
 
@@ -97,7 +97,7 @@ in ten tosses, so the sample proportion is $7/10=0.7$.
 
 **How much evidence do we have that $\theta>0.5$?**
 
-Would 70 heads in 100 tosses change your answer? Write down your guess. We will return to it.
+Would 70 heads in 100 tosses change your answer?
 
 ## Conditional probability
 
@@ -136,6 +136,38 @@ $$P(B)P(A\mid B)=P(A\cap B)=P(A)P(B\mid A).$$
 Divide by $P(B)=3/4$.
 
 $$P(A\mid B)=\frac{P(B\mid A)P(A)}{P(B)}=\frac{1\cdot(1/2)}{3/4}=\frac23.$$
+
+## Recap — Probability rules I
+
+- **Conditional probability**: $P(A\mid B)=\dfrac{P(A\cap B)}{P(B)}$ for $P(B)>0$
+- **Multiplication rule**: $P(A\cap B)=P(A\mid B)P(B)$
+
+. . .
+
+- **Independence**: $P(A\cap B)=P(A)P(B)$, or equivalently $P(A\mid B)=P(A)$
+
+. . .
+
+- Check with our two tosses: $P(A\cap B)=\dfrac24$ and $P(A)P(B)=\dfrac12\cdot\dfrac34=\dfrac38$
+- Heads first and at least one head are not independent
+
+## Recap — Probability rules II
+
+- **Partition** $A_1,\ldots,A_k$: the events exclude each other and together cover every outcome
+
+. . .
+
+- **Law of total probability**: $P(B)=\sum_{j=1}^k P(B\mid A_j)P(A_j)$
+
+. . .
+
+- **Bayes’ theorem**
+
+$$P(A_i\mid B)=\frac{P(B\mid A_i)P(A_i)}{\sum_{j=1}^k P(B\mid A_j)P(A_j)}.$$
+
+. . .
+
+- For a continuous quantity the sum becomes an integral
 
 ## How probable is the observed sequence?
 
@@ -212,6 +244,22 @@ plt.show()
 Both curves peak at the maximum likelihood estimate $\hat\theta=0.7$. At 0.5 the likelihood is $1/2.28\approx0.44$
 of the maximum for ten tosses and only $1/3{,}745$ for a hundred.
 
+## From events to econometric models
+
+Let $\theta$ denote an unknown parameter and $y$ the observed sample.
+For a continuous parameter we describe uncertainty with a density.
+
+| Quantity | What is held fixed? | What do we learn? |
+|:--|:--|:--|
+| Sampling distribution $p(y\mid\theta)$ | Parameter | Which samples are likely? |
+| Likelihood $L(\theta)=p(y\mid\theta)$ | Sample | Which values explain this sample well? |
+
+. . .
+
+The expression is the same. We change which argument we vary.
+
+A likelihood compares the fit of different values. How much probability should we assign to a range of values?
+
 ## Why do we need a prior?
 
 The likelihood gives the probability of our sample for each $\theta$.
@@ -229,6 +277,23 @@ Should someone who inspected the coin and someone who has never seen it
 be equally confident that $\theta$ is near 0.5?
 
 A **prior distribution** expresses what we believe before seeing the sample.
+
+## Where can prior information come from?
+
+- One view: several decades of market returns are informative
+- Another view: monetary policy has changed, older observations matter less
+
+. . .
+
+- **Subjective prior**: a judgement based on the information available to the analyst
+
+. . .
+
+Three checks on any prior
+
+- Which earlier observations are relevant?
+- How much confidence do they warrant?
+- How does the forecast change if we disagree?
 
 ## A density assigns probabilities through areas
 
@@ -390,9 +455,10 @@ $$a_n-1=8,\quad b_n-1=4 \quad\Rightarrow\quad a_n=9,\quad b_n=5.$$
 
 . . .
 
-The factor 6 cancels when we divide by the integral.
+Divide by the area under the numerator, $p(y)=\int_0^1 6\,\theta^8(1-\theta)^4\,d\theta=6\,B(9,5)$.
 
-$$p(\theta\mid y)=\frac{\theta^8(1-\theta)^4}{B(9,5)},
+$$p(\theta\mid y)=\frac{6\,\theta^8(1-\theta)^4}{6\,B(9,5)}
+=\frac{\theta^8(1-\theta)^4}{B(9,5)},
 \qquad \theta\mid y\sim\operatorname{Beta}(9,5).$$
 
 ## The same update for any sample
@@ -446,20 +512,27 @@ our posterior under a uniform prior. Our Beta$(2,2)$ prior gives Beta$(9,5)$.
 
 ## The posterior mean combines information
 
-For Beta$(9,5)$, the first parameter is $2+7$. The two parameters sum to $4+10$. Separate the prior and the data.
-
-$$E[\theta\mid y]=\frac9{14}=\frac2{14}+\frac7{14}.$$
+Why is the posterior mean $9/14\approx0.643$ and not the sample proportion $0.7$?
 
 . . .
 
-To recover the prior mean and sample proportion, multiply by $4/4$ and $10/10$.
+For the posterior mean, the Beta$(2,2)$ prior counts like four earlier tosses with two heads.
 
-$$\frac4{14}\frac24+\frac{10}{14}\frac7{10}
-=\frac4{14}(0.5)+\frac{10}{14}(0.7)\approx0.643.$$
+| Source | Tosses | Heads | Share of heads |
+|:--|--:|--:|--:|
+| Prior Beta$(2,2)$ | 4 | 2 | 0.5 |
+| Sample | 10 | 7 | 0.7 |
+| Together: Beta$(9,5)$ | 14 | 9 | 0.643 |
 
 . . .
 
-For any Beta$(a,b)$ prior and $s$ heads in $n$ tosses,
+The combined share is a weighted average. Each source counts with its share of the 14 tosses.
+
+$$\frac9{14}=\frac4{14}(0.5)+\frac{10}{14}(0.7).$$
+
+. . .
+
+The same holds for any Beta$(a,b)$ prior and $s$ heads in $n$ tosses.
 
 $$E[\theta\mid y]=\frac{a+s}{a+b+n}
 =\frac{a+b}{a+b+n}\frac{a}{a+b}
@@ -492,7 +565,8 @@ The posterior mean rises from $9/14\approx0.643$ to $72/104\approx0.692$.
 
 ## How much uncertainty remains?
 
-For Beta$(9,5)$ the standard deviation is $\sqrt{(9/14)(5/14)/15}\approx0.124$.
+Back to seven heads in ten tosses. The Beta$(9,5)$ posterior has mean $0.643$.
+Which other values of $\theta$ are still plausible?
 
 ```{python}
 #| label: coin-credible-area
@@ -512,12 +586,15 @@ fig.tight_layout()
 plt.show()
 ```
 
-The 2.5% and 97.5% **quantiles** leave 2.5% in each tail.
-The central **95% credible interval** is $[0.386,0.861]$.
+A **credible interval** is a range that contains $\theta$ with a stated posterior probability.
+
+The 2.5% and 97.5% **quantiles** cut 2.5% from each tail. The central 95% credible interval is $[0.386,0.861]$.
+
+The interval contains $0.5$. Ten tosses do not rule out a fair coin.
 
 ## Is heads more likely than tails?
 
-Which values of $\theta$ make heads more probable than tails?
+Heads is more probable than tails when $\theta>0.5$. How much posterior probability lies above $0.5$?
 
 ```{python}
 #| label: coin-upper-area
@@ -537,71 +614,57 @@ fig.tight_layout()
 plt.show()
 ```
 
-The Beta$(9,5)$ posterior assigns 13.34% to values up to 0.5.
+This probability is the shaded area under the Beta$(9,5)$ density to the right of $0.5$.
 
-$$P(\theta>0.5\mid y)=1-0.1334\approx 86.7\%.$$
+$$P(\theta>0.5\mid y)=\int_{0.5}^1 p(\theta\mid y)\,d\theta\approx 86.7\%.$$
+
+This area can be computed by hand, but it is tedious. We let software compute it, and in the exercise you approximate it on a grid.
 
 ## What does a frequentist test ask?
 
-If the coin is fair, all $2^{10}=1{,}024$ sequences are equally probable.
-How often would $\hat\theta=S/10$ reach at least 0.7?
+We found $P(\theta>0.5\mid y)=86.7\%$. A frequentist cannot make this statement.
+There, $\theta$ is a fixed number and has no probability distribution.
 
 . . .
 
-| Heads | Positions for tails | Sequences |
-|:--|:--|--:|
-| 7 | Choose 3 of 10 | $10\cdot9\cdot8/(3\cdot2\cdot1)=120$ |
-| 8 | Choose 2 of 10 | $10\cdot9/2=45$ |
-| 9 | Choose 1 of 10 | 10 |
-| 10 | No tails | 1 |
+The test asks the reverse. Assume the coin is fair. How often would ten tosses give at least seven heads?
 
 . . .
 
-For the alternative $\theta>0.5$, the **one-sided p-value** is
-
-$$P(S\ge7\mid\theta=0.5)=\frac{120+45+10+1}{1024}=\frac{176}{1024}\approx17.2\%.$$
-
-## Does 86.7% mean an 86.7% chance of heads?
-
-Let $Y_{11}$ be the indicator for heads on the next toss. At a given
-$\theta$, $P(Y_{11}=1\mid\theta,y)=\theta$.
+All $2^{10}=1{,}024$ sequences are then equally probable. Of these, $120+45+10+1=176$ have 7, 8, 9 or 10 heads.
 
 . . .
 
-| Possible $\theta$ | Indicator for $\theta>0.5$ | Probability of heads next |
-|---:|---:|---:|
-| 0.4 | 0 | 0.4 |
-| 0.6 | 1 | 0.6 |
-| 0.8 | 1 | 0.8 |
+The **one-sided p-value** is the probability, under the fair coin, of a result at least as extreme as ours.
+
+$$P(S\ge7\mid\theta=0.5)=\frac{176}{1024}\approx17.2\%.$$
+
+A fair coin gives seven or more heads in about one of six samples.
 
 . . .
 
-For the **posterior predictive probability**, average the last column
-over the full posterior.
-
-$$P(Y_{11}=1\mid y)=\int_0^1\theta p(\theta\mid y)\,d\theta
-=E[\theta\mid y]=9/14\approx0.643.$$
+**We now have 86.7% and 17.2%. Is either of them the chance of heads on the next toss?**
 
 ## Three probabilities, three questions {.probability-comparison}
 
+Let $Y_{11}=1$ mean heads on the next toss. Average the chance of heads over the posterior.
+
+$$P(Y_{11}=1\mid y)=\int_0^1\theta\,p(\theta\mid y)\,d\theta
+=\frac9{14}\approx64.3\%.$$
+
+This is the **posterior predictive probability** of heads.
+
+. . .
+
 | Question | Calculation | Result |
 |:--|:--|--:|
-| How often would a fair coin produce at least seven heads in ten tosses? | $P(S\ge7\mid\theta=0.5)$ | 17.2% |
-| Given the sample, how probable is it that heads are more likely than tails? | $P(\theta>0.5\mid y)$ | 86.7% |
-| Given the sample, how likely is a head on the next toss? | $P(Y_{11}=1\mid y)$ | 64.3% |
+| How often would a fair coin give at least seven heads? | $P(S\ge7\mid\theta=0.5)$ | 17.2% |
+| How probable is it that heads are more likely? | $P(\theta>0.5\mid y)$ | 86.7% |
+| How probable is heads next? | $P(Y_{11}=1\mid y)$ | 64.3% |
 
-. . .
+## Prediction and the next update
 
-With only 0.5 and 0.7 possible, we assigned 69.5% to 0.7. With a Beta$(2,2)$
-prior, we assign 86.7% to **all values above 0.5 together**.
-
-. . .
-
-With 70 heads in 100 tosses, Beta$(72,32)$ puts over 99.9% above 0.5.
-
-## From a posterior to a forecast
-
-What if the outcome is a return, a wage or an inflation rate?
+For the coin we averaged $\theta$ over the posterior. The same two steps work for any outcome, such as a return, a wage or an inflation rate.
 
 1. For each possible parameter value, use the model to predict the
    outcome of interest.
@@ -611,33 +674,16 @@ Write $y^*$ for a possible future outcome. Its predictive probability or density
 
 $$p(y^*\mid y)=\int p(y^*\mid\theta,y)\,p(\theta\mid y)\,d\theta.$$
 
-For heads on the next toss the conditional probability is $\theta$.
-Averaging it gives the posterior mean.
-
-## How do we learn as new data arrive?
-
-**Today's posterior becomes the prior for the next update.**
-Keep the same coin and assume independent tosses given $\theta$.
-
-After seven heads and three tails our posterior is Beta$(9,5)$.
-Now observe six more heads and four more tails.
-
 . . .
 
-$$\operatorname{Beta}(9+6,5+4)=\operatorname{Beta}(15,9).$$
+**Today’s posterior becomes the prior for the next update.**
 
-Starting with the original prior and all twenty tosses gives
-
-. . .
-
-$$\operatorname{Beta}(2+13,2+7)=\operatorname{Beta}(15,9).$$
-
-Both calculations use each observation exactly once.
+With the same coin, one more head changes Beta$(9,5)$ to Beta$(10,5)$. One more tail would instead give Beta$(9,6)$.
 
 ## The observed market months {.plot-between-text}
 
-Set $y_t=1$ if the market earns less than the risk-free rate and zero
-otherwise. Let $\theta$ be the probability of underperformance.
+Set $Y_t=1$ if the market earns less than the risk-free rate and zero
+otherwise, with observed value $y_t$. Let $\theta$ be the probability of underperformance.
 
 ```{python}
 #| out-height: "340px"
@@ -691,7 +737,7 @@ $$\theta\mid y\sim\operatorname{Beta}(2+3,2+9)=\operatorname{Beta}(5,11).$$
 #| out-height: "430px"
 #| label: market-prior-sensitivity
 prior_cases = [("Uniform: Beta(1,1)", 1, 1),
-               ("Teaching prior: Beta(2,2)", 2, 2),
+               ("Beta(2,2)", 2, 2),
                ("Stronger centre: Beta(20,20)", 20, 20)]
 fig, ax = plt.subplots()
 for position, (label, prior_a, prior_b) in enumerate(prior_cases):
@@ -713,36 +759,19 @@ The January forecasts are **28.6%**, **31.25%** and **44.2%** for
 Beta$(1,1)$, Beta$(2,2)$ and Beta$(20,20)$ respectively.
 Why does greater confidence in 0.5 raise the forecast?
 
-## What did we learn from the data?
+## What did we learn today?
 
-We combined a **prior** with the **likelihood** to obtain a **posterior**.
-
-Can you match **64.3%**, **17.2%** and **86.7%** to the three questions?
+::: {.learning-summary}
+1. Probability can describe our uncertainty about a parameter, not only how samples vary.
+2. Bayes’ theorem combines the **prior** and the **likelihood** into the **posterior**.
+3. The posterior is a whole distribution. An estimate, a credible interval, the probability of a hypothesis and a forecast all come from it.
+4. With few observations the prior matters, so we show how the results change with it. With many observations the sample dominates.
+5. Today’s posterior is the prior for the next observations.
+:::
 
 . . .
 
-- Assume a fair coin. How often do we see at least seven heads in ten tosses? **17.2%** (p-value).
-- Given the data and prior, how probable is $\theta>0.5$? **86.7%** (posterior probability).
-- How probable is heads next? **64.3%** (forecast).
-
-In the market example we also distinguished the unknown monthly probability
-from the outcome of a particular month. What can we infer about the size
-of a loss from the sign of a return?
-
-## Exercise session 1
-
-A strategy beat its benchmark in nine of twelve months. The manager
-forecasts a probability of $9/12=75\%$ for next month.
-
-1. Derive the posterior for the monthly probability of outperformance $\theta$ under a Beta$(5,5)$ prior
-2. Calculate next month's forecast by hand
-3. Use a grid to estimate the forecast and $P(\theta>0.5\mid S=9)$, where $S$ counts outperforming months
-
-**Why might these two probabilities differ?**
-
-[Open the exercise and download the notebooks](../exercise-sessions/01-introduction.qmd)
-
-[Lecture notes](../lecture-notes/01-introduction.qmd) · [Course information](../course-information.qmd)
+A p-value, a posterior probability and a forecast answer three different questions.
 
 **Reading** · Koop (2003) · Zellner (1971)
 
@@ -750,7 +779,7 @@ forecasts a probability of $9/12=75\%$ for next month.
 
 $$L(\theta)=\theta^7(1-\theta)^3.$$
 
-Taking logs preserves the maximum.
+Taking logs preserves the location of the maximum.
 
 $$
 \begin{aligned}

@@ -89,7 +89,10 @@ Compare the two questions. In the first, the hat is on $\hat\theta$.
 We specify a value for $\theta$ and ask how often the estimator would
 cross a threshold in repeated samples. In the second, we already know
 the estimate was 0.25. We ask how plausible it is that the **underlying
-probability** exceeds 0.5. Both approaches allow for sampling variation.
+probability** exceeds 0.5. Both approaches use the same sampling model.
+The frequentist probability describes variation across hypothetical
+samples. The Bayesian probability describes uncertainty about $\theta$
+given the one sample we observed.
 
 We will use a coin to calculate a p-value, a posterior probability and
 a forecast from the same observations.
@@ -191,7 +194,7 @@ P(A\mid B)&=\frac{P(B\mid A)P(A)}{P(B)}.
 $$
 
 The second line is **Bayes' theorem**. Substituting our probabilities
-gives $1\cdot(1/2)/(3/4)=2/3$, as in the table.
+gives $1\cdot(1/2)/(3/4)=2/3$, the value we found by counting.
 
 This matters whenever we know how likely an observation is under a proposed
 explanation and want to learn how plausible the explanation is after seeing
@@ -226,12 +229,14 @@ $$
 A binary variable with $P(Y_i=1\mid\theta)=\theta$ and
 $P(Y_i=0\mid\theta)=1-\theta$ has a **Bernoulli distribution**.
 
+We make two assumptions about the tosses.
+
 **1. Common probability.** Each toss has the same probability $\theta$ of heads.
 
 **2. Conditional independence.** Given $\theta$, earlier outcomes do
 not change the probabilities on the next toss.
 
-The first three outcomes are heads, heads and tails. By the multiplication rule,
+The first three outcomes are heads, heads and tails. By the multiplication rule and conditional independence,
 
 $$P(Y_1=1,Y_2=1,Y_3=0\mid\theta)=\theta\cdot\theta\cdot(1-\theta).$$
 
@@ -270,6 +275,11 @@ The resulting function is the **likelihood**.
 
 $$L(\theta)=p(y\mid\theta)=\theta^7(1-\theta)^3.$$
 
+Read the other way, with $\theta$ fixed and the sample varying, the same
+expression is the **sampling distribution** of the data. It tells us which
+samples are likely for a given $\theta$. The likelihood tells us which
+values of $\theta$ explain the observed sample well.
+
 We use $p(\cdot)$ for a probability when the argument is discrete
 (the sample) and for a density when it is continuous ($\theta$).
 We write $P(\cdot)$ for the probability of an event such as $\theta>0.5$.
@@ -304,7 +314,7 @@ for the unknown parameter.
 ::: {.callout-note collapse="true"}
 ## Why does the sample proportion maximise the likelihood? {.unnumbered}
 
-The logarithm is increasing, so the log likelihood has the same maximum.
+The logarithm is increasing, so the log likelihood is maximised at the same value of $\theta$.
 For a sample containing both heads and tails,
 
 $$\begin{aligned}
@@ -731,6 +741,9 @@ $$
 =\frac{\theta^8(1-\theta)^4}{B(9,5)}.
 $$
 
+The denominator is $p(y)$, the probability of the sequence under our prior.
+Since $B(9,5)$ is the area under $u^8(1-u)^4$, we have $p(y)=6\,B(9,5)$.
+
 Write $a_n,b_n$ for the posterior parameters after $n$ observations.
 Matching the powers in the Beta density gives $a_n-1=8$ and $b_n-1=4$.
 Thus $a_n=9$ and $b_n=5$.
@@ -839,6 +852,21 @@ variance are unknown, we need a prior for the pair.
 For the Beta$(9,5)$ posterior the mean is $9/(9+5)=9/14$.
 Why is this estimate below the sample proportion $7/10$?
 
+For the posterior mean, the Beta$(2,2)$ prior counts like four earlier
+tosses with two heads: $a+b=4$ enters the denominator and $a=2$ the
+numerator. The sample adds ten tosses with seven heads.
+
+| Source | Tosses | Heads | Share of heads |
+|:--|--:|--:|--:|
+| Prior Beta$(2,2)$ | 4 | 2 | 0.5 |
+| Sample | 10 | 7 | 0.7 |
+| Together: Beta$(9,5)$ | 14 | 9 | 0.643 |
+
+The posterior mean is the share of heads in all fourteen tosses. It is a
+weighted average of 0.5 and 0.7, where each source counts with its share
+of the fourteen tosses. The algebra below shows that this holds for any
+Beta prior.
+
 In general, the two posterior parameters sum to
 $(a+s)+(b+n-s)=a+b+n$. Write the numerator of the posterior mean
 as the sum of the prior contribution $a$ and the observed count $s$.
@@ -912,7 +940,8 @@ Taking the square root gives a posterior standard deviation of about
 0.124, or 12.4 percentage points. We can also describe the uncertainty by
 finding the middle 95% of the posterior area.
 
-A central 95% credible interval leaves $(1-0.95)/2=0.025$ in each tail.
+A **credible interval** is a range that contains $\theta$ with a stated
+posterior probability. The central 95% credible interval leaves $(1-0.95)/2=0.025$ in each tail.
 The **cumulative distribution function** $F(x)=P(\theta\le x\mid y)$
 gives the area to the left of $x$. A **quantile** answers the reverse
 question. Which value of $x$ leaves a specified area to its left?
@@ -1007,6 +1036,10 @@ ten times as many tosses.
 
 ### What would a frequentist test tell us?
 
+The posterior probability $P(\theta>0.5\mid y)$ has no counterpart in
+frequentist inference. There the parameter is a fixed number and has no
+probability distribution. A test therefore asks the reverse question.
+
 Assume the null hypothesis of a fair coin, $H_0:\theta=0.5$. For the
 alternative $H_1:\theta>0.5$, larger head counts provide stronger evidence
 against the null. The one-sided **p-value** asks how often a fair coin
@@ -1028,9 +1061,10 @@ P(S\geq7\mid\theta=0.5)
 \end{aligned}$$
 
 The p-value concerns repeated samples. We fix $\theta=0.5$ and ask how
-often ten tosses would give at least seven heads. We chose ten in advance.
-If we stopped as soon as we reached seven heads, the sample size would
-vary and we would need a different calculation. The p-value assigns no
+often ten tosses would give at least seven heads. We chose ten tosses in advance.
+The p-value depends on this sampling plan, because it refers to samples
+we did not observe. The posterior uses the sample only through the
+likelihood of the observed sequence. The p-value assigns no
 probability to $\theta$.
 Does $1-0.172=0.828$ give the probability that $\theta>0.5$? No.
 It equals $P(S<7\mid\theta=0.5)$, the probability of fewer than seven
@@ -1499,7 +1533,7 @@ weight they assign to that mean relative to the twelve observations.
 #| fig-cap: "With only twelve months, the strength of prior information matters. Each interval is conditional on its stated prior and the same observation model."
 #| code-fold: true
 prior_cases = [("Uniform: Beta(1,1)", 1, 1),
-               ("Teaching prior: Beta(2,2)", 2, 2),
+               ("Beta(2,2)", 2, 2),
                ("Stronger centre: Beta(20,20)", 20, 20)]
 fig, ax = plt.subplots()
 for position, (label, prior_a, prior_b) in enumerate(prior_cases):

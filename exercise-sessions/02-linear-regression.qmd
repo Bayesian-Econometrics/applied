@@ -5,7 +5,7 @@ subtitle: "Python exercise session"
 
 [Chapter text](../lecture-notes/02-linear-regression.qmd) · [Fixed course schedule](../course-information.qmd#weekly-plan)
 
-[Download student notebook](../downloads/week-02-student.ipynb){download="week-02-student.ipynb"} · [Download solution notebook](../downloads/week-02-solution.ipynb){download="week-02-solution.ipynb"}
+[Download student notebook](../downloads/week-02-student.ipynb){download="week-02-student.ipynb"} · Solution notebook (available after the session)
 
 Open the student notebook in Jupyter. For each task, try the calculation
 before opening the solution. Run the setup cell before Python 1.

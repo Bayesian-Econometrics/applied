@@ -4,6 +4,52 @@ title: "Exercises"
 
 Each session follows the lecture schedule. Derive the update first, implement it in Python, then explain the output. Open the reference implementation after attempting the core task. The additional questions extend the lecture examples.
 
+## Software setup
+
+The exercises use Python notebooks. Set up your computer once, before the first session.
+
+1. **Install uv.** Open a terminal and run the command for your system.
+
+   Windows (PowerShell)
+
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
+
+   macOS and Linux
+
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+   Close the terminal and open it again. The [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/) lists other options.
+
+2. **Create a course folder**, for example `bayesian-econometrics`, and save [pyproject.toml](../downloads/pyproject.toml){download="pyproject.toml"} in it. The file lists the Python packages the notebooks need.
+
+3. **Install the packages.** Open a terminal in the course folder and run
+
+   ```bash
+   uv sync
+   ```
+
+   uv downloads Python and all packages into the folder `.venv` inside the course folder. You do not need to install Python yourself.
+
+4. **Start Jupyter.** In the same terminal, run
+
+   ```bash
+   uv run jupyter lab
+   ```
+
+   Jupyter opens in your browser.
+
+5. **For each session**, download the student notebook from the exercise page into the course folder and open it in Jupyter. Some sessions also need a data file. The notebook names it and links to it. Save it in the course folder too.
+
+If you prefer an editor, open the course folder in [Positron](https://positron.posit.co/) or VS Code and select the `.venv` interpreter. This setup follows the [Tidy Finance guide](https://www.tidy-finance.org/chapters/setting-up-your-environment.html), which describes the Positron route.
+
+Without installation, the notebooks for Lectures 1 to 4 also run in the browser with [JupyterLite](https://jupyterlite.github.io/demo/). Upload the student notebook there and download it again when you finish, because your work is stored only in the browser.
+
+## Exercise sessions
+
 - [Lecture 1 — Grid approximation of the posterior](01-introduction.qmd)
 
 - [Lecture 2 — Matrix update](02-linear-regression.qmd)
