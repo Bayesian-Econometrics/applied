@@ -1,6 +1,6 @@
 ---
 title: "Course information"
-subtitle: "Module, weekly plan, examination, and reading"
+subtitle: "Module, lecture plan, examination, and reading"
 aliases:
   - /syllabus.html
   - /schedule.html
@@ -89,24 +89,24 @@ exercise session; ILIAS access follows automatically. Exam registration is
 separate and mandatory. Source and updates:
 [chair website](https://uni-freiburg.de/econ-econometrics/applied-baysian-econometrics-2026-27/).
 
-## Weekly plan {#weekly-plan}
+## Lecture plan {#weekly-plan}
 
 
 ### Foundations and computation
 
-| Week | Lecture | Content | Literature | Exercise (Python) |
+| Lecture | Topic | Content | Literature | Exercise (Python) |
 |:--|---|---|---|---|
 | 1 | Introduction: The Bayesian Paradigm | Subjective probabilities, Bayes' theorem, priors, likelihoods, and posteriors | Koop (2003); Zellner (1971) | Grid search: calculating a posterior for a beta-binomial model using discrete grids |
 | 2 | The Linear Regression Model | Normal-Inverse-Gamma conjugate priors, analytical solutions, and marginal posterior distributions | Koop (2003); Box and Tiao (1973) | Matrix update: manual NIG update for CAPM betas using only algebra |
 | 3 | Monte Carlo Integration and Importance Sampling | Random sampling for approximating integrals, numerical estimation of expected values, and importance weighting | Geweke (1989); Robert and Casella (2004) | Vanilla MC: coding an option pricing simulator that incorporates parameter uncertainty |
-| 4 | Gibbs Sampling | MCMC fundamentals, full conditional distributions, and iterative sampling mechanics | Casella and George (1992); Gelfand and Smith (1990) | The workhorse: programming a Gibbs sampler for multiple regression from scratch |
+| 4 | Gibbs Sampling | MCMC fundamentals, full conditional distributions, and iterative sampling mechanics | Casella and George (1992); Gelfand and Smith (1990) | Programming a Gibbs sampler for multiple regression from scratch |
 | 5 | Metropolis-Hastings and NUTS Sampling | Acceptance-rejection algorithms for non-conjugate models, proposal distributions, and Hamiltonian Monte Carlo | Chib and Greenberg (1995); Hoffman and Gelman (2014) | HMC vs MH: comparing sampling efficiency for a non-conjugate logistic model |
 
 : {.striped}
 
 ### Macroeconometrics and forecasting
 
-| Week | Lecture | Content | Literature | Exercise (Python) |
+| Lecture | Topic | Content | Literature | Exercise (Python) |
 |:--|---|---|---|---|
 | 6 | Minnesota Priors | Minnesota priors and the logic of regularization to prevent overfitting in large models | Bańbura, Giannone and Reichlin (2010); Giannone, Lenza and Primiceri (2015) | Prior tuning: manual construction of the Minnesota covariance matrix for large systems |
 | 7 | BVARs and Identification | Multivariate systems and sign restrictions to identify structural shocks | Bańbura, Giannone and Reichlin (2010); Rubio-Ramírez, Waggoner and Zha (2010) | BVAR lab: estimating a 3-variable system with sign-restricted impulse responses |
@@ -117,7 +117,7 @@ separate and mandatory. Source and updates:
 
 ### Finance, causality and machine learning
 
-| Week | Lecture | Content | Literature | Exercise (Python) |
+| Lecture | Topic | Content | Literature | Exercise (Python) |
 |:--|---|---|---|---|
 | 10 | Causal Inference | Bayesian IV and treatment effects using BART for policy analysis | Imbens and Rubin (2015); Hill (2011) | Policy impact: estimating causal effects with BART and quantifying the uncertainty |
 | 11 | Variable Selection and Big Data | Taming the quadrillion-regressions problem with sparsity versus shrinkage priors | Kozak, Nagel and Santosh (2020); Giannone, Lenza and Primiceri (2021) | SSVS sampler: coding a spike-and-slab algorithm to select relevant finance factors |
@@ -129,7 +129,7 @@ separate and mandatory. Source and updates:
 
 ### Review
 
-| Week | Lecture | Content | Literature | Exercise (Python) |
+| Lecture | Topic | Content | Literature | Exercise (Python) |
 |:--|---|---|---|---|
 | 15 | Q&A and Review | Review lectures and open questions |  | Review: troubleshooting student code |
 

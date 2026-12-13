@@ -1,6 +1,6 @@
 ---
 title: "Metropolis–Hastings and NUTS sampling"
-subtitle: "Lecture 5 · Sampling when no conditional is standard"
+subtitle: "Lecture 5 · From posterior ratios to gradient-based proposals"
 jupyter: python3
 execute:
   echo: false
@@ -21,10 +21,8 @@ from pathlib import Path
 from time import perf_counter
 
 import numpy as np
-import pandas as pd
 import matplotlib.pyplot as plt
 from scipy import stats
-from scipy.special import expit
 
 SEED = 2026
 rng = np.random.default_rng(SEED)
@@ -32,354 +30,786 @@ plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 13,
                      "axes.spines.top": False, "axes.spines.right": False,
                      "axes.grid": False})
 BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
-DATA = next(p for p in (Path("data"), Path("../data")) if p.exists())
-
-def md_table(df, digits=3):
-    """Return a pandas DataFrame as a Markdown table for slides."""
-    fmt = lambda v: f"{v:,.{digits}f}" if isinstance(v, (float, np.floating)) else str(v)
-    lines = ["| " + " | ".join([""] + [str(c) for c in df.columns]) + " |",
-             "|:--|" + "--:|" * len(df.columns)]
-    lines += ["| " + " | ".join([str(i)] + [fmt(v) for v in row]) + " |"
-              for i, row in zip(df.index, df.to_numpy())]
-    return "\n".join(lines)
 ```
 
 ## What you should take away
 
 ::: {.callout-tip icon=false}
-- Metropolis–Hastings **proposes** a move and **corrects** with an acceptance probability
-- **Rejected proposals stay in the chain.**
-- Hamiltonian Monte Carlo uses **gradients** for long, coordinated moves; NUTS sets their length
-- Compare samplers by **information per second**, not acceptance rates
+- We can compare posterior density values even when we cannot draw a full conditional
+- Metropolis–Hastings corrects for how we propose a move. A rejection repeats the current state
+- Hamiltonian Monte Carlo uses gradients to construct proposals. NUTS chooses how far to travel
+- Compare precision for the same posterior quantity and the time it took to estimate it
 :::
 
-## The central question
+::: {.notes}
+Spend 5 minutes on the link to Gibbs, 10 on the coin, 15 on detailed balance, 10 on proposal scale, 15 on the logistic model, 15 on HMC, 10 on NUTS and 10 on the participation application.
+:::
 
-- A binary outcome (default, negative return) needs a probability in $(0,1)$
-- A logistic link does that, but the posterior is **no longer a standard distribution**
+## Where does Gibbs get stuck?
 
-**How do we draw from a posterior we can evaluate but cannot sample directly?**
+In Lecture 4 we simulated wages conditional on workers' characteristics.
 
-## A posterior we can evaluate
+Now ask whether someone participates in the labour force at all.
 
-Three defaults in twelve loans; probability $\theta$, log odds
-$\eta=\log\frac{\theta}{1-\theta}$, prior $\eta\sim N(0,2.5^2)$:
+- The outcome is zero or one
+- A logistic model gives a probability between zero and one
+- With Normal coefficient priors the familiar Normal update disappears
 
-$$\ell(\eta)=3\eta-12\log(1+e^\eta)-\frac{\eta^2}{2(2.5)^2}.$$
+**What can we do if we can evaluate the posterior kernel at any proposed coefficient vector?**
+
+## A posterior we can check
+
+Seven heads in ten tosses and a Beta(2,2) prior gave us
+
+$$\theta\mid y\sim\operatorname{Beta}(9,5).$$
+
+The likelihood and prior give the kernel
+
+$$k(\theta)=\theta^7(1-\theta)^3\theta(1-\theta)
+=\theta^8(1-\theta)^4,\quad 0<\theta<1.$$
+
+If $p(\theta\mid y)=k(\theta)/Z$, the same $Z$ appears at every point.
+It cancels when we compare two heights.
+
+## Which way should we move?
 
 ```{python}
-#| out-height: "330px"
-eta_grid = np.linspace(-12, 12, 1600)
-loglik = 3 * eta_grid - 12 * np.logaddexp(0, eta_grid)
-prior_density = stats.norm.pdf(eta_grid, 0, 2.5)
-lik = np.exp(loglik - loglik.max())
-lik /= np.trapezoid(lik, eta_grid)
-post = lik * prior_density
-post /= np.trapezoid(post, eta_grid)
-fig, ax = plt.subplots(figsize=(9, 3.8))
-for curve, color, ls, label, x in [(prior_density, GREY, "--", "prior", 2.5),
-                                   (lik, BROWN, "-", "scaled likelihood", -2.4),
-                                   (post, BLUE, "-", "posterior", -0.2)]:
-    ax.plot(eta_grid, curve, color=color, linestyle=ls, lw=2)
-    ax.text(x, np.interp(x, eta_grid, curve) + 0.02, label, color=color)
-ax.set(xlabel="Log odds of default", ylabel="Density", xlim=(-6, 4))
+#| label: fig-mh-beta
+#| out-height: "400px"
+grid = np.linspace(0, 1, 501)
+density = stats.beta.pdf(grid, 9, 5)
+fig, ax = plt.subplots(figsize=(9, 4))
+ax.plot(grid, density, color=BLUE)
+for value, label in [(0.5, "A"), (0.75, "B")]:
+    height = stats.beta.pdf(value, 9, 5)
+    ax.vlines(value, 0, height, color=BROWN, linestyle="--")
+    ax.scatter(value, height, color=BROWN, zorder=3)
+    ax.annotate(label, (value, height), xytext=(6, 8), textcoords="offset points")
+ax.set(xlabel="Probability of heads", ylabel="Posterior density")
 ax.grid(axis="y", alpha=0.3)
-plt.tight_layout()
+fig.tight_layout()
 plt.show()
 ```
 
-Not Normal, but easy to **evaluate** at any $\eta$.
 
-## Propose, compare, accept or stay
+At $A=0.50$ and $B=0.75$, the ratio is
+$k(B)/k(A)=1.5^8(0.5)^4\approx1.602$.
 
-From $\eta=0$ propose $\eta'=-1$:
+## Why sometimes move downhill?
 
-- $\ell(-1)-\ell(0)=1.479$: density ratio 4.39, **accept**
-- The reverse move has ratio 0.228: accept only if $u<0.228$, $u\sim U(0,1)$
+A symmetric random walk proposes $\theta'=\theta+sZ_0$ with $Z_0\sim N(0,1)$.
 
-A rejected move stores the **current value again**: $0,-1,-1,-0.7,-0.7,\ldots$
+Equal steps in opposite directions have equal proposal density.
 
-Sampling is not hill-climbing: occasional downhill moves are essential.
+About 1.602 times as many posterior draws lie near B as near A for equally small intervals.
 
-## The proposal scale controls efficiency, not the target
+If we accept every proposal from A to B, which fraction of proposals from B to A should we accept?
+
+## One Metropolis decision
+
+Accept a proposed move with probability
+
+$$\alpha=\min\{1,k(\theta')/k(\theta)\}.$$
+
+Draw $u\sim U(0,1)$ and move if $u<\alpha$.
+
+| Current | Proposed | $\alpha$ | $u$ | Store |
+|---:|---:|---:|---:|---:|
+| 0.50 | 0.75 | 1 | 0.80 | 0.75 |
+| 0.75 | 0.50 | 0.624 | 0.70 | 0.75 |
+| 0.75 | 0.50 | 0.624 | 0.10 | 0.50 |
+
+What would we lose by dropping the second row?
+
+## Why record the current state again?
+
+The stored sequence is $0.75,0.75,0.50$. It records two iterations at 0.75.
+
+Dropping repeats gives $0.75,0.50$. It gives too much influence to states that are easy to leave.
+
+For this coin model, a proposal outside $(0,1)$ has zero posterior density.
+Reject it and store the current value again.
+
+## What if proposals favour one direction?
+
+Consider a separate example with two discrete states.
+Of 100 chains, 80 start in A and 20 in B.
+
+| Direction | Proposal probability | Expected proposals |
+|:--|--:|--:|
+| A to B | 0.5 | 40 |
+| B to A | 1 | 20 |
+
+If we accept all 20 moves back to A, how many of the 40 moves to B should we accept?
+
+## Why the posterior ratio alone fails
+
+| Rule | Expected A to B | Expected B to A | Expected count in A |
+|:--|--:|--:|--:|
+| Target ratio alone | $40(0.25)=10$ | 20 | 90 |
+| Corrected ratio | $40(0.50)=20$ | 20 | 80 |
+
+The intended distribution has 80% in A.
+
+Balancing the two flows preserves that distribution.
+
+## Detailed balance
+
+Let $\pi$ denote the posterior density and $q(\theta'\mid\theta)$ the proposal density.
+
+Before the acceptance decision, the forward and reverse flows are
+
+$$F=\pi(\theta)q(\theta'\mid\theta),\quad
+R=\pi(\theta')q(\theta\mid\theta').$$
+
+Detailed balance requires
+
+$$F\alpha(\theta,\theta')=R\alpha(\theta',\theta).$$
+
+The largest flow we can allow in both directions is $\min(F,R)$.
+
+## The Metropolis–Hastings rule
+
+Divide the common accepted flow by the forward flow.
+
+$$\alpha(\theta,\theta')=\frac{\min(F,R)}{F}
+=\min(1,R/F).$$
+
+Substitute $\pi=k/Z$. The constant cancels.
+
+$$\boxed{\alpha(\theta,\theta')=\min\left(1,
+\frac{k(\theta')q(\theta\mid\theta')}{k(\theta)q(\theta'\mid\theta)}\right)}$$
+
+Every region receives as much probability as it loses at stationarity.
+The chain must also be able to reach the relevant regions.
+
+## Three useful proposals
+
+**Random walk.** Symmetry cancels the proposal densities. Compare the two posterior heights.
+
+**Independent proposal.** The ratio simplifies to
+$[k(\theta')/q(\theta')]/[k(\theta)/q(\theta)]$.
+Recognise the importance weights from Lecture 3?
+
+**Exact full conditional.** For a single block the target and proposal ratios cancel. Every draw is accepted, as in Gibbs sampling.
+
+## From a ratio to a program
+
+Write $\ell=\log k$. For a symmetric random walk,
+
+$$u<\min(1,k(\theta')/k(\theta))
+\iff \log u<\min(0,\ell(\theta')-\ell(\theta)).$$
+
+```python
+proposal = beta + width * rng.standard_normal(len(beta))
+candidate = log_posterior(proposal, X, y, tau)
+if np.log(rng.random()) < min(0.0, candidate - current):
+    beta, current = proposal, candidate
+draws[i] = beta
+```
+
+Why is the last line outside the conditional block?
+
+## How far should we propose to move?
 
 ```{python}
-#| out-height: "420px"
-fig, ax = plt.subplots()
-for step, color, offset in [(0.08, BLUE, 4.0), (4.0, BROWN, -4.0)]:
-    state, trace = 0., []
-    for _ in range(1000):
-        prop = state + step * rng.normal()
-        if np.log(rng.random()) < min(0., -prop**2 / 2 + state**2 / 2):
-            state = prop
-        trace.append(state)
-    ax.plot(np.array(trace) + offset, color=color, lw=0.8)
-    ax.text(1005, offset, f"step {step}", color=color, va="center")
-ax.set(xlabel="Iteration", ylabel="State (chains shifted apart)", yticks=[])
-plt.tight_layout()
+#| label: fig-mh-proposal-width
+#| out-height: "390px"
+fig, ax = plt.subplots(figsize=(9, 4.5))
+width = 0.02
+state = 0.5
+trace = []
+accepted = 0
+for i in range(500):
+    proposal = state + width * rng.normal()
+    if 0 < proposal < 1:
+        ratio = (proposal / state)**8 * ((1 - proposal) / (1 - state))**4
+        if rng.random() < min(1, ratio):
+            state = proposal
+            accepted += 1
+    trace.append(state)
+ax.plot(trace, color=BLUE, lw=1)
+ax.axhline(9 / 14, color=BROWN, linestyle="--")
+ax.set(ylabel="Heads probability", ylim=(0, 1), xlabel="Iteration",
+       title=f"Proposal SD {width:g}, accepted {accepted / 500:.0%}")
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
 plt.show()
 ```
 
-Same standard Normal target: tiny steps crawl, huge steps get stuck.
-
-## Deriving the acceptance rule
-
-Balance the probability flow between two states:
-
-$$p(\theta)\,q(\theta'\mid\theta)\,\alpha(\theta,\theta')
-=p(\theta')\,q(\theta\mid\theta')\,\alpha(\theta',\theta)$$
-
-$$\alpha(\theta,\theta')=\min\left\{1,\
-\frac{\widetilde p(\theta')\,q(\theta\mid\theta')}{\widetilde p(\theta)\,q(\theta'\mid\theta)}\right\}$$
-
-- The normalising constant **cancels**
-- A symmetric proposal cancels; an asymmetric one does **not**
-
-## The algorithm
-
-1. Start at $\beta$, evaluate $\ell(\beta)$
-2. Propose $\beta'=\beta+s\,z$, $z\sim N(0,I)$
-3. Compute $\Delta=\ell(\beta')-\ell(\beta)$
-4. Accept if $\log u<\min(0,\Delta)$, otherwise keep $\beta$
-5. Store the current vector, repeat
-
-**Metropolis-within-Gibbs:** use an MH step for one block whose conditional is nonstandard.
-
-## Logistic regression: posterior and gradient
-
-$$p_i=\operatorname{logit}^{-1}(x_i^\top\beta),\qquad \beta\sim N(0,\tau^2I)$$
-
-$$\ell(\beta)=\sum_i\big\{y_ix_i^\top\beta-\log(1+e^{x_i^\top\beta})\big\}-\frac{\beta^\top\beta}{2\tau^2}$$
-
-$$\nabla\ell(\beta)=X^\top(y-p)-\beta/\tau^2$$
-
-- $X^\top(y-p)$: outcomes against model probabilities
-- A slope changes **log odds**: $\partial p_i/\partial x_{ij}=p_i(1-p_i)\beta_j$
-
-## Hamiltonian Monte Carlo: add momentum
-
-Energy of position $\beta$ and artificial momentum $r\sim N(0,M)$:
-
-$$H(\beta,r)=-\ell(\beta)+\tfrac12r^\top M^{-1}r$$
-
-- High posterior density = low potential energy
-- Integrating out $r$ gives back the posterior
-
-**Leapfrog step:**
-
-$$r_{1/2}=r+\tfrac\epsilon2\nabla\ell(\beta),\quad
-\beta'=\beta+\epsilon M^{-1}r_{1/2},\quad
-r'=r_{1/2}+\tfrac\epsilon2\nabla\ell(\beta')$$
-
-Accept the endpoint with $\min\{1,\exp(H_{\rm old}-H_{\rm new})\}$: corrects integration error.
-
-## Step size matters
+## How far does a proposal with SD 0.3 move?
 
 ```{python}
-#| out-height: "420px"
+#| label: fig-mh-proposal-width-2
+#| out-height: "390px"
+fig, ax = plt.subplots(figsize=(9, 4.5))
+width = 0.3
+state = 0.5
+trace = []
+accepted = 0
+for i in range(500):
+    proposal = state + width * rng.normal()
+    if 0 < proposal < 1:
+        ratio = (proposal / state)**8 * ((1 - proposal) / (1 - state))**4
+        if rng.random() < min(1, ratio):
+            state = proposal
+            accepted += 1
+    trace.append(state)
+ax.plot(trace, color=BLUE, lw=1)
+ax.axhline(9 / 14, color=BROWN, linestyle="--")
+ax.set(ylabel="Heads probability", ylim=(0, 1), xlabel="Iteration",
+       title=f"Proposal SD {width:g}, accepted {accepted / 500:.0%}")
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
+plt.show()
+```
+
+## How far does a proposal with SD 1.5 move?
+
+```{python}
+#| label: fig-mh-proposal-width-3
+#| out-height: "390px"
+fig, ax = plt.subplots(figsize=(9, 4.5))
+width = 1.5
+state = 0.5
+trace = []
+accepted = 0
+for i in range(500):
+    proposal = state + width * rng.normal()
+    if 0 < proposal < 1:
+        ratio = (proposal / state)**8 * ((1 - proposal) / (1 - state))**4
+        if rng.random() < min(1, ratio):
+            state = proposal
+            accepted += 1
+    trace.append(state)
+ax.plot(trace, color=BLUE, lw=1)
+ax.axhline(9 / 14, color=BROWN, linestyle="--")
+ax.set(ylabel="Heads probability", ylim=(0, 1), xlabel="Iteration",
+       title=f"Proposal SD {width:g}, accepted {accepted / 500:.0%}")
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
+plt.show()
+```
+
+
+Each path targets Beta(9,5). The dashed line marks its mean.
+
+## Which chain estimates the mean precisely?
+
+- Tiny proposals usually succeed. Neighbouring values remain similar
+- Very wide proposals often fail. Repeated states also produce dependence
+
+Recall the effective sample size from Lecture 4.
+
+$$\mathrm{MCSE}(\bar g)\approx\frac{s_g}{\sqrt{\mathrm{ESS}_g}}.$$
+
+Which would you compare if one proposal were ten times more expensive?
+
+## From wages to labour force participation
+
+Let $y_i=1$ for participation and zero otherwise.
+
+If the probability is 0.75, the odds are $0.75/0.25=3$.
+If the probability is 0.5, the odds are one and the log odds are zero.
+
+Log odds can take any real value. We can therefore model them with a linear predictor.
+
+$$\log\frac{p_i}{1-p_i}=x_i^\top\beta=\eta_i.$$
+
+## Recovering a probability from log odds
+
+Exponentiate and rearrange to obtain
+$p_i=(1-p_i)e^{\eta_i}$, so $p_i=1/(1+e^{-\eta_i})$.
+
+```{python}
+#| label: fig-logit-link
+#| out-height: "400px"
+eta_grid = np.linspace(-6, 6, 501)
+p_grid = np.exp(-np.logaddexp(0, -eta_grid))
+fig, ax = plt.subplots(figsize=(9, 4))
+ax.plot(eta_grid, p_grid, color=BLUE, lw=2)
+for eta in [-np.log(3), 0, np.log(3)]:
+    probability = 1 / (1 + np.exp(-eta))
+    ax.scatter(eta, probability, color=BROWN, zorder=3)
+    ax.annotate(f"{probability:.0%}", (eta, probability), xytext=(10, -5),
+                textcoords="offset points")
+ax.set(xlabel="Log odds", ylabel="Participation probability", ylim=(0, 1))
+ax.grid(axis="y", alpha=0.3)
+fig.tight_layout()
+plt.show()
+```
+
+
+## One observation at a time
+
+| Outcome | Probability | Log probability |
+|:--|:--|:--|
+| $y_i=1$ | $p_i$ | $\eta_i-\log(1+e^{\eta_i})$ |
+| $y_i=0$ | $1-p_i$ | $-\log(1+e^{\eta_i})$ |
+
+A single formula covers both cases.
+
+$$\log[p_i^{y_i}(1-p_i)^{1-y_i}]
+=y_i\eta_i-\log(1+e^{\eta_i}).$$
+
+Conditional independence lets us add these contributions over people.
+
+## Why the Normal update disappears
+
+Assume $\beta\sim N(0,\tau^2I)$. Add its log density to the log likelihood.
+
+$$\ell(\beta)=\sum_i[y_ix_i^\top\beta-\log(1+e^{x_i^\top\beta})]
+-\frac{\beta^\top\beta}{2\tau^2}.$$
+
+The logarithm prevents us from completing the square in a coefficient.
+
+We can still evaluate $\ell(\beta')-\ell(\beta)$.
+That suffices for random-walk MH.
+
+## Where does the gradient come from?
+
+Differentiate one observation with respect to its log odds.
+
+$$\frac{\partial}{\partial\eta_i}
+[y_i\eta_i-\log(1+e^{\eta_i})]=y_i-p_i.$$
+
+Multiply by $\partial\eta_i/\partial\beta=x_i$, sum over people and differentiate the prior.
+
+$$\nabla\ell(\beta)=X^\top(y-p)-\beta/\tau^2.$$
+
+How much does a participant with predicted probability 0.2 contribute to the residual?
+
+## Can a proposal use the slope?
+
+A random walk proposes without looking at the gradient.
+
+The gradient tells us which direction increases log density locally.
+Following it uphill at every step would concentrate us at a mode.
+
+Hamiltonian Monte Carlo adds random momentum so that a trajectory can cross regions of high density and continue towards lower posterior density as kinetic energy falls.
+
+## Why introduce momentum?
+
+Draw $r\sim N(0,I)$ independently of the coefficients.
+The joint kernel is
+
+$$e^{\ell(\beta)}e^{-r^\top r/2}=\exp[-H(\beta,r)].$$
+
+Thus $H=-\ell(\beta)+r^\top r/2$.
+
+Integrating over $r$ leaves the original coefficient posterior.
+Momentum helps us generate a proposal and can then be discarded.
+
+## One leapfrog step
+
+For identity mass and step size $\epsilon$,
+
+$$\begin{aligned}
+r_{1/2}&=r+(\epsilon/2)\nabla\ell(\beta),\\
+\beta'&=\beta+\epsilon r_{1/2},\\
+r'&=r_{1/2}+(\epsilon/2)\nabla\ell(\beta').
+\end{aligned}$$
+
+The first half step changes momentum. The full step changes position.
+The final half step uses the gradient at the new position.
+
+## A step we can calculate by hand
+
+For a standard Normal target, $\nabla\ell(\beta)=-\beta$.
+
+Start at $\beta=1$, $r=0$, with step size 0.2.
+
+| Calculation | Result |
+|:--|--:|
+| Half momentum step | $0-0.1(1)=-0.1$ |
+| Position step | $1+0.2(-0.1)=0.98$ |
+| Half momentum step | $-0.1-0.1(0.98)=-0.198$ |
+
+The energy changes from 0.5 to 0.499802. Why is there a small difference?
+
+## How accurately does leapfrog follow the path?
+
+```{python}
+#| label: fig-hmc-energy-trajectory
+#| out-height: "390px"
+fig, ax = plt.subplots(figsize=(9, 4.5))
 angle = np.linspace(0, 2 * np.pi, 400)
 radius = np.sqrt(1.5**2 + 0.5**2)
-fig, ax = plt.subplots(figsize=(6.5, 5.4))
-ax.plot(radius * np.cos(angle), radius * np.sin(angle), color=GREY, linestyle="--")
+ax.plot(radius * np.cos(angle), radius * np.sin(angle), color=GREY, ls="--", label="Exact")
 for step_size, steps, color in [(0.15, 40, BLUE), (0.9, 7, BROWN)]:
-    q, p = 1.5, 0.5
-    traj = [(q, p)]
-    for _ in range(steps):
-        p -= step_size * q / 2
-        q += step_size * p
-        p -= step_size * q / 2
-        traj.append((q, p))
-    traj = np.array(traj)
-    ax.plot(traj[:, 0], traj[:, 1], color=color, marker=".", lw=1)
-    ax.text(traj[-1, 0], traj[-1, 1], f"  step {step_size}", color=color)
+    position, momentum = 1.5, 0.5
+    trajectory = [(position, momentum)]
+    for step in range(steps):
+        momentum -= step_size * position / 2
+        position += step_size * momentum
+        momentum -= step_size * position / 2
+        trajectory.append((position, momentum))
+    trajectory = np.array(trajectory)
+    ax.plot(trajectory[:, 0], trajectory[:, 1], color=color, marker=".", lw=1.5,
+            label=f"Step size {step_size:g}")
 ax.set(xlabel="Position", ylabel="Momentum", aspect="equal")
-plt.tight_layout()
+ax.legend(loc="center left", bbox_to_anchor=(1, 0.5), frameon=False)
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
 plt.show()
 ```
 
-Standard Normal target: exact dynamics would stay on the dashed energy contour.
 
-## What NUTS automates
+Each coloured path shows intermediate points in **one proposal**.
 
-- Fixed HMC needs step size $\epsilon$ and number of steps $L$
-- **NUTS** grows the trajectory until it starts to turn back (a "U-turn")
-- Warm-up adapts the step size and mass matrix
-- A **divergence** means the numerical path failed; it is not a rejected hypothesis
+## Why does HMC need an acceptance step?
 
-| Method | Candidate from | Main issue |
-|:--|:--|:--|
-| Gibbs | exact full conditional | dependence between blocks |
-| Random-walk MH | random noise | proposal scale |
-| HMC | gradient-guided trajectory | step size, length |
-| NUTS | adaptive trajectory | adaptation, geometry |
+Exact dynamics preserve total energy. Finite steps introduce numerical error.
 
-## Application: will next month's return be negative?
+After the trajectory, reverse momentum. Reversibility and volume preservation let us use the joint density ratio.
 
-$$P(y_t=1\mid\beta,r_{t-1})=\operatorname{logit}^{-1}(\beta_0+\beta_1z_{t-1}),\qquad
-y_t=\mathbf 1\{\text{market excess return}_t<0\}$$
+$$\alpha=\min(1,\exp[H_{\rm old}-H_{\rm new}]).$$
 
-- $z_{t-1}$: last month's return, standardised on the training data
-- Training 2010–2019, held-out evaluation 2020–2024
-- Priors $N(0,2.5^2)$ on both coefficients
+If energy rises by $\log 2$, what is the acceptance probability?
 
-A deliberately small model to compare **samplers**, not a claim of predictability.
+## How long should the trajectory be?
+
+Fixed-length HMC uses $L$ steps of size $\epsilon$.
+
+A short path may finish close to its start. A long path may double back and spend computation revisiting nearby positions.
+
+The **No-U-Turn Sampler (NUTS)** grows a trajectory in both time directions and checks whether it has begun to turn back.
+
+## What does NUTS automate?
+
+During warm-up the sampler adapts step size and usually the mass matrix.
+
+During sampling it determines trajectory length for each iteration.
+A tree-based selection rule chooses a valid point along the trajectory.
+
+Imagine moving almost a full circle. You have done substantial work
+but finished near the start. NUTS checks for this reversal and selects
+a valid point along the path.
+
+## What should we check in a NUTS fit?
+
+- Do independent chains agree? Inspect traces and $\widehat R$ near one
+- Are the effective sample sizes large enough for the quantities we report?
+- Did numerical trajectories diverge? Investigate scaling and parameterisation if they did
+
+A sampler can fit a misspecified model precisely. What economic question will we ask of these draws?
+
+## Participation in 1975
+
+In the Mroz sample, 428 of 753 married women participated in the labour force.
+
+| Characteristic | A | B |
+|:--|--:|--:|
+| Education in years | 12 | 12 |
+| Experience in years | 10 | 10 |
+| Children under six | 0 | 1 |
+| Other family income in thousands of dollars | 20 | 20 |
+
+How much do the modelled participation probabilities differ?
+
+## One logistic model for three samplers
+
+Standardise the four predictors using the sample means and standard deviations. Apply the same transformation to both profiles.
+
+Use independent $N(0,1.5^2)$ priors for the intercept and slopes.
+
+- MH proposes a Normal random walk with SD 0.11
+- HMC takes three leapfrog steps of length 0.045
+- PyMC runs NUTS in the exercise notebook
+
+Each method uses two chains with 500 warm-up and 5,000 retained iterations per chain.
+
+## Do the chains explore the same region?
 
 ```{python}
-ff = pd.read_parquet(DATA / "ff_factors_monthly.parquet")
-frame = ff[["mkt_rf"]].assign(lag=ff["mkt_rf"].shift(1)).dropna()
-train, test = frame.loc["2010":"2019"], frame.loc["2020":"2024"]
-center, scale = train["lag"].mean(), train["lag"].std()
-X = np.column_stack([np.ones(len(train)), (train["lag"] - center) / scale])
-y = (train["mkt_rf"] < 0).to_numpy(dtype=float)
-tau = 2.5
+#| label: participation-data
+#| include: false
+SEED = 2026
+TAU = 1.5
+WARMUP, DRAWS = 500, 5000
+WIDTH, STEP, LEAPS = 0.11, 0.045, 3
+NAMES = ["Intercept", "Education", "Experience", "Children under six", "Other income"]
+folders = (Path("data"), Path("../data"), Path("."))
+csv_path = next(folder / "mroz.csv" for folder in folders if (folder / "mroz.csv").is_file())
+sample = np.genfromtxt(csv_path, delimiter=",", names=True)
+y = sample["inlf"]
+features = np.column_stack([sample[key] for key in ["educ", "exper", "kidslt6", "nwifeinc"]])
+centre = features.mean(axis=0)
+scale = features.std(axis=0)
+X = np.column_stack([np.ones(len(y)), (features - centre) / scale])
+profiles = np.array([[12., 10., 0., 20.], [12., 10., 1., 20.]])
+X_new = np.column_stack([np.ones(2), (profiles - centre) / scale])
+print(X.shape, int(y.sum()), y.mean().round(3))
+```
 
-def log_posterior(beta):
+```{python}
+#| label: logistic-mh-example
+#| include: false
+def log_posterior(beta: np.ndarray, X: np.ndarray, y: np.ndarray, tau: float) -> float:
+    """Return the logistic log posterior up to an additive constant."""
     eta = X @ beta
     return float(y @ eta - np.logaddexp(0, eta).sum() - beta @ beta / (2 * tau**2))
 
-def gradient(beta):
-    return X.T @ (y - expit(X @ beta)) - beta / tau**2
-
-N_ITER, BURN = 6000, 1000
-beta, logp, accepted = np.zeros(2), log_posterior(np.zeros(2)), 0
-mh_draws = np.empty((N_ITER, 2))
-t0 = perf_counter()
-for it in range(N_ITER):
-    prop = beta + 0.25 * rng.normal(size=2)
-    lp = log_posterior(prop)
-    if np.log(rng.random()) < min(0., lp - logp):
-        beta, logp, accepted = prop, lp, accepted + 1
-    mh_draws[it] = beta
-mh_seconds = perf_counter() - t0
-mh_accept = accepted / N_ITER
-
-STEP, L = 0.08, 15
-hmc_rng = np.random.default_rng(SEED + 1)
-beta, accepted = np.zeros(2), 0
-hmc_draws = np.empty((N_ITER, 2))
-t0 = perf_counter()
-for it in range(N_ITER):
-    mom = hmc_rng.normal(size=2)
-    prop, moving = beta.copy(), mom.copy()
-    moving += STEP * gradient(prop) / 2
-    for step in range(L):
-        prop += STEP * moving
-        if step < L - 1:
-            moving += STEP * gradient(prop)
-    moving += STEP * gradient(prop) / 2
-    log_ratio = log_posterior(prop) - log_posterior(beta) + (mom @ mom - moving @ moving) / 2
-    if np.log(hmc_rng.random()) < min(0., log_ratio):
-        beta, accepted = prop, accepted + 1
-    hmc_draws[it] = beta
-hmc_seconds = perf_counter() - t0
-hmc_accept = accepted / N_ITER
-mh_kept, hmc_kept = mh_draws[BURN:], hmc_draws[BURN:]
+def random_walk(
+    X: np.ndarray, y: np.ndarray, tau: float, start: np.ndarray,
+    width: float, iterations: int, seed: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Record the state after every decision and flag accepted moves."""
+    rng = np.random.default_rng(seed)
+    beta = start.copy()
+    current = log_posterior(beta, X, y, tau)
+    draws = np.empty((iterations, len(beta)))
+    accepted = np.zeros(iterations, dtype=bool)
+    for i in range(iterations):
+        proposal = beta + width * rng.standard_normal(len(beta))
+        candidate = log_posterior(proposal, X, y, tau)
+        if np.log(rng.random()) < min(0.0, candidate - current):
+            beta, current = proposal, candidate
+            accepted[i] = True
+        draws[i] = beta
+    return draws, accepted
 ```
 
-## Two samplers, one target
+```{python}
+#| label: mh-participation-runs
+#| include: false
+starts = np.array([-0.5, 0.5])[:, None] * np.ones(X.shape[1])
+t0 = perf_counter()
+mh_runs = [
+    random_walk(X, y, TAU, start, WIDTH, WARMUP + DRAWS, SEED + i)
+    for i, start in enumerate(starts)
+]
+mh_time = perf_counter() - t0
+mh = np.stack([draws[WARMUP:] for draws, accepted in mh_runs])
+print("MH acceptance:", [accepted[WARMUP:].mean() for draws, accepted in mh_runs])
+print("Chain means for children under six:", mh[:, :, 3].mean(axis=1).round(3))
+```
 
 ```{python}
-#| out-height: "420px"
-fig, ax = plt.subplots()
-ax.plot(mh_kept[:600, 1], color=BLUE, alpha=0.8, lw=0.8)
-ax.plot(hmc_kept[:600, 1] + 1.0, color=BROWN, alpha=0.8, lw=0.8)
-ax.text(605, mh_kept[599, 1], " MH", color=BLUE, va="center")
-ax.text(605, hmc_kept[599, 1] + 1.0, " HMC (shifted up by 1)", color=BROWN, va="center")
-ax.set(xlabel="Retained iteration", ylabel="Lagged-return slope")
+#| label: logistic-gradient-check
+#| include: false
+def gradient(beta: np.ndarray, X: np.ndarray, y: np.ndarray, tau: float) -> np.ndarray:
+    """Return the derivative of the log posterior."""
+    p = np.exp(-np.logaddexp(0, -(X @ beta)))
+    return X.T @ (y - p) - beta / tau**2
+
+point = np.linspace(-0.2, 0.2, X.shape[1])
+delta = 1e-5
+numerical = np.array([
+    (log_posterior(point + delta * direction, X, y, TAU)
+     - log_posterior(point - delta * direction, X, y, TAU)) / (2 * delta)
+    for direction in np.eye(X.shape[1])
+])
+assert np.allclose(numerical, gradient(point, X, y, TAU), atol=1e-6)
+```
+
+```{python}
+#| label: logistic-hmc-example
+#| include: false
+def hamiltonian_mc(
+    X: np.ndarray, y: np.ndarray, tau: float, start: np.ndarray,
+    step: float, leaps: int, iterations: int, seed: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Generate fixed-length HMC proposals with identity mass matrix."""
+    rng = np.random.default_rng(seed)
+    beta = start.copy()
+    current = log_posterior(beta, X, y, tau)
+    draws = np.empty((iterations, len(beta)))
+    accepted = np.zeros(iterations, dtype=bool)
+    for i in range(iterations):
+        momentum = rng.standard_normal(len(beta))
+        proposal = beta.copy()
+        moving = momentum + step * gradient(proposal, X, y, tau) / 2
+        for j in range(leaps):
+            proposal += step * moving
+            if j < leaps - 1:
+                moving += step * gradient(proposal, X, y, tau)
+        moving += step * gradient(proposal, X, y, tau) / 2
+        moving = -moving
+        candidate = log_posterior(proposal, X, y, tau)
+        log_ratio = candidate - current + (momentum @ momentum - moving @ moving) / 2
+        if np.log(rng.random()) < min(0.0, log_ratio):
+            beta, current = proposal, candidate
+            accepted[i] = True
+        draws[i] = beta
+    return draws, accepted
+
+t0 = perf_counter()
+hmc_runs = [
+    hamiltonian_mc(X, y, TAU, start, STEP, LEAPS, WARMUP + DRAWS, SEED + 2 + i)
+    for i, start in enumerate(starts)
+]
+hmc_time = perf_counter() - t0
+hmc = np.stack([draws[WARMUP:] for draws, accepted in hmc_runs])
+print("HMC acceptance:", [accepted[WARMUP:].mean() for draws, accepted in hmc_runs])
+print("Chain means for children under six:", hmc[:, :, 3].mean(axis=1).round(3))
+```
+
+```{python}
+#| label: fig-logistic-sampler-comparison
+#| out-height: "390px"
+fig, ax = plt.subplots(figsize=(9, 4.5))
+for chain, color in zip(mh, [BLUE, BROWN]):
+    ax.plot(chain[:150, 3], color=color, lw=1)
+ax.set(xlabel="Retained iteration", ylabel="Children coefficient", title="Random-walk MH",
+       ylim=(min(mh[:, :150, 3].min(), hmc[:, :150, 3].min()) - 0.02,
+             max(mh[:, :150, 3].max(), hmc[:, :150, 3].max()) + 0.02))
+trace_limits = ax.get_ylim()
 ax.grid(axis="y", alpha=0.3)
-plt.tight_layout()
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
 plt.show()
 ```
 
-## Information per second
+## How does the HMC trace compare?
 
 ```{python}
-#| output: asis
-rows = []
-for samples, name, secs, acc in [(mh_kept, "MH", mh_seconds, mh_accept),
-                                 (hmc_kept, "HMC", hmc_seconds, hmc_accept)]:
-    v = samples[:, 1]
-    batches = v.reshape(50, -1).mean(axis=1)
-    mcse = batches.std(ddof=1) / np.sqrt(50)
-    ess = v.var(ddof=1) / mcse**2
-    rows.append({"Sampler": name, "Acceptance": acc, "Slope mean": v.mean(),
-                 "MCSE": mcse, "Approx. ESS": ess, "Seconds": secs,
-                 "ESS per second": ess / secs})
-print(md_table(pd.DataFrame(rows).set_index("Sampler")))
-```
-
-- An acceptance rate near one can coexist with **poor mixing**
-- One HMC iteration costs 15 gradient evaluations: compare per second
-- Timings depend on tuning, code and hardware; there is no promised winner
-
-## NUTS in practice
-
-```python
-import pymc as pm
-import arviz as az
-
-with pm.Model():
-    beta = pm.Normal("beta", 0, 2.5, shape=2)
-    pm.Bernoulli("outcome", logit_p=pm.math.dot(X, beta), observed=y)
-    draws = pm.sample(draws=2000, tune=1000, chains=4, target_accept=0.9)
-print(az.summary(draws, var_names=["beta"]))
-```
-
-Read $\widehat R$, bulk and tail ESS, MCSE and divergences **together**.
-NUTS changes the computation, not the model.
-
-## From coefficients to a forecast probability
-
-$$P(y_*=1\mid y,x_*)=\int\operatorname{logit}^{-1}(x_*^\top\beta)\,p(\beta\mid y)\,d\beta
-\approx\frac1M\sum_s\operatorname{logit}^{-1}(x_*^\top\beta^{(s)})$$
-
-```{python}
-#| out-height: "300px"
-grid = np.linspace(train["lag"].quantile(.02), train["lag"].quantile(.98), 100)
-X_grid = np.column_stack([np.ones(len(grid)), (grid - center) / scale])
-probs = expit(mh_kept @ X_grid.T)
-low, med, high = np.quantile(probs, [.025, .5, .975], axis=0)
-fig, ax = plt.subplots(figsize=(9, 3.6))
-ax.plot(100 * grid, med, color=BLUE)
-ax.fill_between(100 * grid, low, high, color=BLUE, alpha=.2)
-ax.set(xlabel="Previous market excess return (%)", ylabel="P(negative return)", ylim=(0, 1))
-ax.grid(axis="y", alpha=.3)
-plt.tight_layout()
+#| label: fig-logistic-sampler-comparison-2
+#| out-height: "390px"
+fig, ax = plt.subplots(figsize=(9, 4.5))
+for chain, color in zip(hmc, [BLUE, BROWN]):
+    ax.plot(chain[:150, 3], color=color, lw=1)
+ax.set(xlabel="Retained iteration", ylabel="Children coefficient", title="Fixed-length HMC",
+       ylim=trace_limits)
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
 plt.show()
-X_test = np.column_stack([np.ones(len(test)), (test["lag"] - center) / scale])
-predicted = expit(mh_kept @ X_test.T).mean(axis=0)
-outcomes = (test["mkt_rf"] < 0).to_numpy()
-base = (1 + y.sum()) / (2 + len(y))
+```
 
+## How quickly does dependence decay?
+
+```{python}
+#| label: fig-logistic-sampler-comparison-3
+#| out-height: "390px"
+fig, ax = plt.subplots(figsize=(9, 4.5))
+for label, chains, color in [("MH", mh, BLUE), ("HMC", hmc, BROWN)]:
+    correlations = []
+    for values in chains[:, :, 3]:
+        correlations.append([1.0] + [np.corrcoef(values[:-j], values[j:])[0, 1] for j in range(1, 31)])
+    average = np.mean(correlations, axis=0)
+    ax.plot(np.arange(31), average, color=color)
+    ax.annotate(label, (3, average[3]), xytext=(6, 8), textcoords="offset points", color=color)
+ax.set(xlabel="Lag", ylabel="Average autocorrelation across chains")
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
+plt.show()
+```
+
+
+
+Each curve averages the two chains for one sampler.
+
+## What is the cost of precision?
+
+For the standardised children coefficient, the two runs give
+
+| Method | Mean | Posterior SD | MCSE of mean |
+|:--|--:|--:|--:|
+| Random-walk MH | −0.452 | 0.090 | 0.0033 |
+| Fixed-length HMC | −0.450 | 0.091 | 0.0012 |
+
+Batch means use 100 consecutive draws per batch.
+
+HMC estimates this mean more precisely per iteration.
+Compare ESS per second on your computer before judging speed.
+
+## From log odds to participation probabilities
+
+For each coefficient draw use the same vector for both profiles.
+
+$$p_j^{(m)}=\frac1{1+\exp(-x_j^\top\beta^{(m)})},\qquad j=A,B.$$
+
+Average each column to estimate participation probabilities.
+For the difference in percentage points, calculate
+
+$$\Delta^{(m)}=100(p_B^{(m)}-p_A^{(m)}).$$
+
+Why pair the two predictions before taking percentiles?
+
+## How large is the difference?
+
+```{python}
+#| label: participation-prediction
+#| include: false
+def probabilities(chains: np.ndarray, X_new: np.ndarray) -> np.ndarray:
+    """Compute each profile's participation probability for every draw."""
+    eta = chains.reshape(-1, X_new.shape[1]) @ X_new.T
+    return np.exp(-np.logaddexp(0, -eta))
+
+
+for method, chains in [("MH", mh), ("HMC", hmc)]:
+    probs = probabilities(chains, X_new)
+    gap = 100 * (probs[:, 1] - probs[:, 0])
+    print(method, "Profile probabilities:", probs.mean(axis=0).round(3))
+    print("Mean difference in points:", gap.mean().round(1))
+    print("95% interval:", np.percentile(gap, [2.5, 97.5]).round(1))
 ```
 
 ```{python}
-#| output: asis
-print(f"Held-out Brier score, 2020–2024: logistic {np.mean((outcomes - predicted)**2):.4f}, "
-      f"constant benchmark {np.mean((outcomes - base)**2):.4f} (lower is better).")
+#| label: fig-participation-gap
+#| out-height: "390px"
+fig, ax = plt.subplots(figsize=(9, 4.5))
+for column, color, label in [(0, BLUE, "No child under six"), (1, BROWN, "One child under six")]:
+    values = 100 * probs[:, column]
+    ax.hist(values, bins=40, density=True, color=color, alpha=0.65)
+    ax.text(values.mean(), 0.96, label, ha="center", color=color, transform=ax.get_xaxis_transform())
+ax.set_ylim(0, ax.get_ylim()[1] * 1.2)
+ax.set(xlabel="Participation probability (%)", ylabel="Density")
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
+plt.show()
 ```
 
-## Check your understanding
+## How large is the paired difference?
 
-1. Why must rejected proposals be stored?
-2. When does the proposal density cancel, and when not?
-3. How can an acceptance rate near one coexist with poor mixing?
-4. Distinguish divergences, posterior uncertainty and poor forecasts
+```{python}
+#| label: fig-participation-gap-2
+#| out-height: "390px"
+fig, ax = plt.subplots(figsize=(9, 4.5))
+ax.hist(gap, bins=40, density=True, color=BLUE, alpha=0.65)
+ax.axvline(0, color=GREY, linestyle="--")
+ax.set(xlabel="One minus none (percentage points)", ylabel="Density")
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
+plt.show()
+```
+
+
+The fitted probabilities average 61% and 40%. The difference is about −21 percentage points, with a central 95% interval from −29 to −13.
+
+## What can we conclude?
+
+The profiles differ in the number of young children.
+Family preferences and access to childcare may relate to both family size and participation.
+
+Would a longer chain resolve this identification problem?
+
+What would make you doubt the simulation itself?
 
 ## Exercise session
 
-**HMC versus MH on a logistic posterior**
+[Compare three samplers for one logistic posterior](../exercise-sessions/05-metropolis-hastings-nuts.qmd)
 
-- Check the analytic gradient against finite differences
-- Run random-walk MH and HMC on the same target
-- Compare acceptance, posterior means, MCSE and **ESS per second**
+Derive the target, work through a rejection by hand and program the random walk.
+Compare your results with fixed-length HMC and PyMC's NUTS.
 
-## End of block 1
+[Student notebook](../downloads/week-05-student.ipynb) · [Solution notebook](../downloads/week-05-solution.ipynb) · [Mroz data](../data/mroz.csv)
 
-**Foundations and computation:** paradigm, conjugate regression, Monte Carlo,
-Gibbs, Metropolis–Hastings and HMC.
+## What can we now compute?
 
-**Next block (January):** priors as tools for large models, starting with the
-Minnesota prior.
+| Available information | Method |
+|:--|:--|
+| A tractable joint posterior | Direct simulation |
+| Tractable full conditionals | Gibbs sampling |
+| A posterior kernel and a suitable proposal | Metropolis–Hastings |
+| A smooth continuous target and its gradient | HMC or NUTS |
 
-**Reading:** Robert and Casella (2004); Gelman et al. (2013), Ch. 12 on HMC.
+All produce draws for estimating posterior expectations and predictions.

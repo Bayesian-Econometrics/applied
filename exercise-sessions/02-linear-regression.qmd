@@ -1,137 +1,277 @@
 ---
-title: "Week 2: Matrix update"
+title: "Lecture 2: Matrix update"
 subtitle: "Python exercise session"
 ---
 
 [Chapter text](../lecture-notes/02-linear-regression.qmd) · [Fixed course schedule](../course-information.qmd#weekly-plan)
 
-## The economic question
+[Download student notebook](../downloads/week-02-student.ipynb){download="week-02-student.ipynb"} · [Download solution notebook](../downloads/week-02-solution.ipynb){download="week-02-solution.ipynb"}
 
-What do sixty monthly returns tell us about a CAPM beta relative to a prior beta of one?
+Open the student notebook in Jupyter. For each task, try the calculation
+before opening the solution. Run the setup cell before Python 1.
 
-## Derive before coding
+## Does the fund amplify market movements?
 
-Use $\beta\mid\sigma^2\sim N(b_0,\sigma^2B_0)$ and
-$\sigma^2\sim IG(a_0,d_0)$. Derive $P_1=B_0^{-1}+X^\top X$,
-$b_1=P_1^{-1}(B_0^{-1}b_0+X^\top y)$, $a_1=a_0+n/2$, and $d_1=d_0+Q/2$.
-Show that $Q=\|y-Xb_1\|^2+(b_1-b_0)^\top B_0^{-1}(b_1-b_0)$.
-This exercise uses algebra and distribution functions, not posterior simulation.
+A fund manager reports a market beta above one. A client concludes that the
+fund will lose more than the market in every downturn. Can the manager's
+estimate support that conclusion?
 
-## Core assignment
+Let $y_i$ be the fund's monthly excess return and $r_{m,i}$ the market excess
+return. Write $y_i=\alpha+\beta_{\rm mkt}r_{m,i}+\varepsilon_i$ with independent
+$N(0,\sigma^2)$ errors. The two columns of $X$ are ones and market returns,
+and $\beta=(\alpha,\beta_{\rm mkt})^\top$.
 
-1. Generate the supplied classroom CAPM sample and write down all matrix dimensions.
-2. Calculate the four NIG posterior parameters using matrix operations.
-3. Derive the marginal Student-t for beta and compute P(beta > 1).
-4. Tighten the beta prior and halve the sample. Separate shifts in the mean from changes in uncertainty.
+**Opening discussion (5 minutes).** Suppose $\alpha=0$ and $\beta_{\rm mkt}=1.2$.
+If $r_{m,i}=-5\%$, what is the expected fund excess return? Give an example
+of an error that would let the fund outperform the market that month.
 
-Submit your derivation, runnable code, and a short interpretation. State the prior convention, distinguish posterior uncertainty from simulation error, and explain one sensitivity check.
+Allow 8 minutes to work and 7 minutes to compare solutions for each of the
+five tasks. Keep the final 10 minutes for the client discussion.
 
-## Reference implementation
+## Exercise 1. Derive the posterior centre
 
-The code implements the model above in a reproducible standalone example. Identify where each posterior parameter enters the calculation, then change one assumption at a time.
+Use $\beta\mid\sigma^2\sim N(b_0,\sigma^2 B_0)$ and
+$\sigma^2\sim IG(a_0,d_0)$ with density proportional to
+$(\sigma^2)^{-a_0-1}\exp(-d_0/\sigma^2)$. Write $P_0=B_0^{-1}$.
+
+At a given $\sigma^2$, the likelihood penalises large residuals and the
+prior penalises departures from $b_0$. Multiplying their densities adds
+these two terms in the exponent, giving $-R(\beta)/(2\sigma^2)$, where
+
+$$R(\beta)=(y-X\beta)^\top(y-X\beta)+(\beta-b_0)^\top P_0(\beta-b_0).$$
+
+1. Expand both products. Which terms are quadratic in $\beta$? Which are linear?
+2. Match them to $(\beta-b_1)^\top P_1(\beta-b_1)+Q$. Find $P_1$ and $b_1$
+3. Set $\beta=b_1$ in the two expressions for $R$. How can you calculate $Q$?
 
 ::: {.callout-note collapse="true"}
-## Show the reference implementation
+## Show the derivation
 
-```{python}
-import numpy as np
-import pandas as pd
-from scipy import stats
-import matplotlib.pyplot as plt
+The two cross products in each square are transposes of the same scalar,
+so they add to twice that scalar.
 
-SEED, N = 2026, 60
-rng = np.random.default_rng(SEED)
-market = rng.normal(0.006, 0.045, N)
-X = np.column_stack([np.ones(N), market])
-y = X @ np.array([0.002, 1.2]) + rng.normal(0, 0.04, N)
-b0 = np.array([0.0, 1.0])
-a0, d0 = 3.0, 0.0032
-B0 = np.diag(np.array([0.01, 0.5])**2 / (d0 / (a0 - 1)))
-P0 = np.linalg.inv(B0)
-P1 = P0 + X.T @ X
-B1 = np.linalg.inv(P1)
-b1 = np.linalg.solve(P1, P0 @ b0 + X.T @ y)
-Q = y @ y + b0 @ P0 @ b0 - b1 @ P1 @ b1
-residual = y - X @ b1
-assert np.isclose(Q, residual @ residual + (b1-b0) @ P0 @ (b1-b0))
-a1, d1 = a0 + N/2, d0 + Q/2
-scale = np.sqrt(d1/a1 * np.diag(B1))
-beta_dist = stats.t(df=2*a1, loc=b1[1], scale=scale[1])
-ols_beta = np.linalg.lstsq(X, y, rcond=None)[0][1]
-pd.DataFrame({'mean': b1, 'posterior sd': np.sqrt(d1/(a1-1)*np.diag(B1)),
-              'lower': b1 + stats.t.ppf(.025, 2*a1)*scale,
-              'upper': b1 + stats.t.ppf(.975, 2*a1)*scale}, index=['alpha', 'beta'])
-print(f'P(beta > 1 | data) = {beta_dist.sf(1):.3f}')
-```
+$$\begin{aligned}
+R(\beta)&=\beta^\top(X^\top X+P_0)\beta
+-2\beta^\top(X^\top y+P_0b_0)\\
+&\quad + y^\top y+b_0^\top P_0 b_0.
+\end{aligned}$$
 
-```{python}
-beta_grid = np.linspace(b1[1] - 5*scale[1], b1[1] + 5*scale[1], 400)
-fig, ax = plt.subplots(figsize=(6, 4))
-ax.plot(beta_grid, beta_dist.pdf(beta_grid), color='steelblue', label='marginal posterior')
-prior_scale = np.sqrt(d0/(a0-1) * B0[1, 1])
-ax.plot(beta_grid, stats.norm.pdf(beta_grid, b0[1], prior_scale), color='grey', ls='--', label='prior')
-ax.axvline(ols_beta, color='black', ls=':', label='OLS estimate')
-ax.set(xlabel=r'$\beta$', ylabel='density',
-       title='Marginal posterior for the CAPM beta')
-ax.legend()
-plt.tight_layout()
-plt.show()
-```
+The new square starts with $\beta^\top P_1\beta-2\beta^\top P_1b_1$.
+Matching the coefficients gives
 
-The Student-t scale uses d1/a1, whereas its variance uses d1/(a1−1).
-The posterior mean need not equal the simulated true beta. The simulation is a
-known-data-generating-process example for learning the update, not real CAPM evidence.
-The two expressions for Q provide an independent algebraic implementation check.
+$$P_1=P_0+X^\top X,\qquad P_1 b_1=P_0 b_0+X^\top y.$$
+
+Solve the second equation for $b_1$. With $B_1=P_1^{-1}$ this gives
+$b_1=B_1(P_0 b_0+X^\top y)$. The square vanishes at $b_1$, so
+
+$$Q=R(b_1)=\|y-Xb_1\|^2+(b_1-b_0)^\top P_0(b_1-b_0).$$
+
+Equating the constant terms gives a second way to check the answer,
+$Q=y^\top y+b_0^\top P_0b_0-b_1^\top P_1 b_1$.
 :::
 
-## What the result looks like
+## Exercise 2. Update four observations by hand
+
+Use **percentage points** for this small example.
+
+| Month | Market $r_{m,i}$ | Fund $y_i$ |
+|---:|---:|---:|
+| 1 | −1 | −2 |
+| 2 | −1 | −1 |
+| 3 | 1 | 1 |
+| 4 | 1 | 2 |
+
+Take $b_0=(0,1)^\top$, $B_0=I_2$, $a_0=3$ and $d_0=2$.
+
+1. Compute $X^\top X$ and $X^\top y$. Why is the off-diagonal entry zero?
+2. Find the OLS slope and the posterior mean slope. Explain the difference
+3. Calculate $Q$, $a_1=a_0+n/2$ and $d_1=d_0+Q/2$
+
+::: {.callout-note collapse="true"}
+## Show the calculation
+
+The market observations sum to zero. That sum is the inner product of
+the two columns of $X$. Both columns have squared length four.
+
+$$X^\top X=4I_2,\qquad X^\top y=(0,6)^\top,\qquad y^\top y=10.$$
+
+OLS gives a slope of $6/4=1.5$. The prior adds one unit of precision
+relative to the sample's four, after removing the common $1/\sigma^2$.
+
+$$P_1=5I_2,\quad B_1=I_2/5,\quad b_1=(0,7/5)^\top.$$
+
+The new slope is $(1/5)\times1+(4/5)\times1.5=1.4$.
+The residuals are $(-0.6,0.4,-0.4,0.6)^\top$. Hence
+
+$$Q=1.04+0.4^2=1.20,\qquad a_1=5,\qquad d_1=2.6.$$
+
+Check the constant terms too. They give $10+1-5(1.4)^2=1.20$.
+:::
+
+## Exercise 3. Implement the model in Python
+
+### Python setup
+
+We now switch to **decimal returns** and a separate simulated sample.
+The generating slope is 1.2. We can therefore compare what we learn from
+60 noisy observations with the value that generated them.
 
 ```{python}
-tightness = np.array([0.05, 0.1, 0.25, 0.5, 1.0, 2.0])
-posterior_sd = []
-for tau in tightness:
-    B0_t = np.diag(np.array([0.01, tau])**2 / (d0/(a0-1)))
-    P0_t = np.linalg.inv(B0_t)
-    P1_t = P0_t + X.T @ X
-    B1_t = np.linalg.inv(P1_t)
-    b1_t = np.linalg.solve(P1_t, P0_t @ b0 + X.T @ y)
-    Q_t = y @ y + b0 @ P0_t @ b0 - b1_t @ P1_t @ b1_t
-    a1_t, d1_t = a0 + N/2, d0 + Q_t/2
-    posterior_sd.append(np.sqrt(d1_t/(a1_t-1) * B1_t[1, 1]))
+import matplotlib.pyplot as plt
+import numpy as np
+from scipy import stats
 
-fig, ax = plt.subplots(figsize=(6, 4))
-ax.plot(tightness, posterior_sd, marker='o', color='darkorange', label='posterior sd of beta')
-ax.set(xlabel='prior sd of beta', ylabel='posterior sd of beta',
-       title='Prior-tightness sweep for the CAPM beta')
-ax.legend()
-plt.tight_layout()
+SEED = 2026
+n = 60
+rng = np.random.default_rng(SEED)
+market = rng.normal(0.006, 0.045, n)
+y = 0.002 + 1.2 * market + rng.normal(0, 0.04, n)
+
+b0 = np.array([0.0, 1.0])
+a0, d0 = 3.0, 0.0032
+prior_variance = d0 / (a0 - 1)
+B0 = np.diag(np.array([0.01, 0.5]) ** 2 / prior_variance)
+```
+
+Why divide by the expected error variance? The conditional covariance is
+$\sigma^2B_0$ and the conditional mean is always $b_0$. Averaging over
+$\sigma^2$ gives $E[\sigma^2]B_0$. The division sets the **marginal**
+prior standard deviations to 0.01 for alpha and 0.5 for beta.
+
+### Python 1. Estimate the regression
+
+1. Construct $X$ with `np.column_stack` and `np.ones`. Predict the shapes of $X$, $X^\top X$ and $X^\top y$
+2. Repeat the hand update using `@` for matrix products. Use `np.linalg.solve(A, b)` to solve $Az=b$. To obtain an inverse, solve against the identity matrix
+3. Check $Q$ both ways. Compare the estimated slope to the generating value
+
+::: {.callout-note collapse="true"}
+## Show the matrix update
+
+```{python}
+X = np.column_stack([np.ones(n), market])
+print(X.shape, (X.T @ X).shape, (X.T @ y).shape)
+
+P0 = np.linalg.solve(B0, np.eye(2))
+P1 = P0 + X.T @ X
+B1 = np.linalg.solve(P1, np.eye(2))
+b1 = np.linalg.solve(P1, P0 @ b0 + X.T @ y)
+
+residual = y - X @ b1
+gap = b1 - b0
+Q = residual @ residual + gap @ P0 @ gap
+Q_check = y @ y + b0 @ P0 @ b0 - b1 @ P1 @ b1
+assert np.isclose(Q, Q_check)
+a1, d1 = a0 + n / 2, d0 + Q / 2
+print(b1, a1, d1)
+```
+
+The shapes are $(60,2)$, $(2,2)$ and $(2,)$ because `y` is a one-dimensional
+array. The posterior mean slope is about 1.08. Is the difference from 1.2
+large relative to the uncertainty about the slope?
+:::
+
+### Python 2. How convincing is the evidence?
+
+For the slope, the marginal posterior has $2a_1$ degrees of freedom,
+centre $b_{1,2}$ and scale $\sqrt{(d_1/a_1)B_{1,22}}$. Python counts
+from zero, so the second diagonal entry is `B1[1, 1]`.
+
+1. Construct `posterior` with `stats.t(df, loc=..., scale=...)` and `prior` using the corresponding prior parameters
+2. Compute the central 95% credible interval with `.interval(0.95)`. Does it contain 1.2?
+3. Use `.sf(1)` to find the probability above one. Would you describe the evidence as decisive?
+
+::: {.callout-note collapse="true"}
+## Show the probability calculation
+
+```{python}
+prior = stats.t(2 * a0, loc=b0[1], scale=np.sqrt(d0 / a0 * B0[1, 1]))
+posterior = stats.t(2 * a1, loc=b1[1], scale=np.sqrt(d1 / a1 * B1[1, 1]))
+print(posterior.interval(0.95))
+print(f"Probability above one: {posterior.sf(1):.1%}")
+```
+
+The interval runs from about 0.85 to 1.31. Both 1 and 1.2 lie inside.
+About three quarters of the probability lies above one. That leaves
+roughly one chance in four that exposure is at or below one.
+:::
+
+Run this supplied plot after defining `prior` and `posterior`. Identify the
+area that corresponds to your probability.
+
+```{python}
+grid = np.linspace(-0.4, 2.4, 700)
+fig, ax = plt.subplots(figsize=(9, 4))
+ax.plot(grid, prior.pdf(grid), color="#aa8066", label="Prior")
+ax.plot(grid, posterior.pdf(grid), color="#527a99", label="Posterior")
+ax.fill_between(grid, posterior.pdf(grid), where=grid > 1, color="#527a99", alpha=0.2)
+ax.axvline(1, color="0.4", linestyle="--")
+ax.set(xlabel="Market beta", ylabel="Density")
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2, frameon=False)
+fig.tight_layout()
 plt.show()
 ```
 
-## Discuss the results
+### Python 3. What if the market falls by 5%?
 
-The Student-t scale uses d1/a1, whereas its variance uses d1/(a1−1).
-The posterior mean need not equal the simulated true beta. The simulation is a
-known-data-generating-process example for learning the update, not real CAPM evidence.
-The two expressions for Q provide an independent algebraic implementation check.
+Set $x_*=(1,-0.05)^\top$. The expected fund excess return and one new
+fund excess return have the same posterior centre $x_*^\top b_1$.
+Let $h=x_*^\top B_1x_*$.
 
-Which result reflects the economic model, which reflects the prior, and which could change simply because a new simulation seed was used?
+1. Calculate the two 95% intervals using scales $\sqrt{d_1 h/a_1}$ and $\sqrt{d_1(1+h)/a_1}$. Explain the extra one
+2. Which distribution answers the client's question? Compute the probability that the fund loses more than the market using `.cdf(-0.05)`
+3. Compare it with the probability from Python 2. Why do the answers differ?
 
-## Additional practice from the lecture
+::: {.callout-note collapse="true"}
+## Show the two intervals
 
-The following items extend this week's manual NIG update for the CAPM beta.
+```{python}
+x_star = np.array([1.0, -0.05])
+centre = x_star @ b1
+h = x_star @ B1 @ x_star
+mean_return = stats.t(2 * a1, loc=centre, scale=np.sqrt(d1 / a1 * h))
+new_return = stats.t(2 * a1, loc=centre, scale=np.sqrt(d1 / a1 * (1 + h)))
+for label, dist in [("Mean", mean_return), ("New month", new_return)]:
+    low, high = dist.interval(0.95)
+    print(f"{label}: {low:.2%} to {high:.2%}")
+print(f"Probability of underperformance: {new_return.cdf(-0.05):.1%}")
+```
 
-1. Repeat the NIG update above for a design with two market factors (add a size-factor
-   column to $X$, drawn independently from the same normal as the market factor) and
-   report all four posterior parameters and dimensions for the enlarged matrix problem.
-2. Sensitivity check: recompute $b_1$, $B_1$, $a_1$ and $d_1$ after halving the sample to
-   the first thirty observations, both for the prior above and for a prior ten times
-   tighter on beta. Separate how much of the change in the posterior sd comes from less
-   data against a tighter prior.
-3. Derive $b_1$ as the matrix-weighted average $W b_0 + (I - W)\hat\beta_{\text{OLS}}$,
-   identify $W$ in terms of $P_0$ and $X^\top X$, and confirm the identity numerically
-   against the $b_1$ computed by the matrix update above.
-4. A risk manager will only treat a stock as market-neutral hedge material if
-   $P(\beta > 1 \mid y)$ falls below 0.1. Recompute this probability under the diffuse
-   prior ($B_0$ scaled up tenfold) and under the informative prior used above, and state
-   which prior the risk manager should insist on and why.
+Both intervals centre on −5.50%. The interval for the mean is about
+−7.2% to −3.8%. For a new month it is about −13.7% to +2.7%.
+The new error adds $\sigma^2$ to the conditional variance, giving the
+extra one after factoring out $\sigma^2$.
+
+The probability of underperformance is about 55%. The first probability
+concerns the slope alone. A realised return also depends on the intercept
+and the new error. In the opening example, a positive error of two
+percentage points would turn an expected −6% into −4%.
+:::
+
+## Client discussion (10 minutes)
+
+Write two sentences for the client. Give one probability about market
+exposure and one about a single month. State the assumed market return.
+Then explain which uncertainty would remain even if you knew the regression
+coefficients and error variance exactly.
+
+## Further practice
+
+Keep all 60 observations. Reduce the prior standard deviation of the slope
+from 0.5 to 0.05 without changing its centre. Predict which way the
+posterior mean will move, then check it. What information changed?
+
+::: {.callout-note collapse="true"}
+## Show the sensitivity check
+
+```{python}
+tight_B0 = np.diag(np.array([0.01, 0.05]) ** 2 / prior_variance)
+tight_P0 = np.linalg.solve(tight_B0, np.eye(2))
+tight_b1 = np.linalg.solve(tight_P0 + X.T @ X, tight_P0 @ b0 + X.T @ y)
+print(f"Original: {b1[1]:.3f}, tighter prior: {tight_b1[1]:.3f}")
+```
+
+The slope moves closer to one. Reducing the prior standard deviation by a
+factor of ten multiplies its precision by 100. The observed returns are identical.
+:::

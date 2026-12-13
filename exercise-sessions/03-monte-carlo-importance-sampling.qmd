@@ -1,139 +1,340 @@
 ---
-title: "Week 3: Vanilla Monte Carlo"
+title: "Lecture 3: Vanilla Monte Carlo"
 subtitle: "Python exercise session"
 ---
 
 [Chapter text](../lecture-notes/03-monte-carlo-importance-sampling.qmd) · [Fixed course schedule](../course-information.qmd#weekly-plan)
 
-## The economic question
+[Download student notebook](../downloads/week-03-student.ipynb){download="week-03-student.ipynb"} · [Download solution notebook](../downloads/week-03-solution.ipynb){download="week-03-solution.ipynb"}
 
-How does uncertainty about volatility enter the value of a European call?
+Open the student notebook in Jupyter. Try each problem before revealing the
+worked solution. Run the supplied setup before Python 1.
 
-## Derive before coding
+## How precisely can we value a call?
 
-Assume a pricing model with risk-neutral drift $r$, constant annual variance $v$,
-and $S_T=S_0e^{(r-v/2)T+\sqrt{vT}Z}$. The variance posterior is informed by
-conditionally mean-zero historical innovations with variance $v\Delta t$.
-Under an $IG(a_0,d_0)$ prior restricted to $0<v<1$, derive $a_1=a_0+n/2$ and
-$d_1=d_0+\sum_i e_i^2/(2\Delta t)$. We explicitly assume the same variance
-parameter in estimation and pricing; no volatility-risk premium is estimated.
-The variance bound means annual volatility is below 100%. This assumption
-ensures a finite second moment for the simulated lognormal call payoff and
-justifies the usual MCSE calculation. The posterior retains the same bound;
-its kernel has the updated Inverse-Gamma parameters.
+A European call lets its holder buy an asset at price $K$ on date $T$.
+If the asset trades at 112 and the strike is 100, the holder gains 12.
+At 95 the holder declines to buy. The payoff is zero.
 
-## Core assignment
+A colleague reports a call value to four decimal places from a simulation.
+**How many digits would you trust?** And how much could the value change
+because we have only a short history of returns?
 
-1. Draw a variance and then a terminal price for each simulation; discount the call payoff.
-2. Compare with pricing at the posterior mean variance.
-3. Replace the simulated payoff by its conditional Black–Scholes value for every variance draw. Explain why this lowers simulation error.
-4. Report posterior dispersion of conditional prices separately from the MCSE of their average.
+Spend 5 minutes discussing these questions. For each of the five tasks
+allow 8 minutes to work and 7 minutes to compare solutions. Leave the
+last 10 minutes for the interpretation.
 
-Submit your derivation, runnable code, and a short interpretation. State the prior convention, distinguish posterior uncertainty from simulation error, and explain one sensitivity check.
+## Exercise 1. Derive the variance posterior
 
-## Reference implementation
+Use $n$ independent daily return innovations $\varepsilon_i$ in decimal units.
+If annual variance is $v$, daily variance is $v\Delta t$ with $\Delta t=1/252$.
+Assume
 
-The code implements the model above in a reproducible standalone example. Identify where each posterior parameter enters the calculation, then change one assumption at a time.
+$$\varepsilon_i\mid v\sim N(0,v\Delta t),\qquad
+p(v)\propto v^{-(a_0+1)}\exp(-d_0/v),\quad 0<v<1.$$
+
+We restrict annual volatility $\sqrt v$ to less than 100% so that the
+simulated payoff has finite variance under our pricing model.
+
+1. Write the density of one observation. Which factors depend on $v$?
+2. Multiply the $n$ densities and the prior. Identify $a_1$ and $d_1$
+3. Suppose all daily returns double in magnitude. What changes in the update?
 
 ::: {.callout-note collapse="true"}
-## Show the reference implementation
+## Show the derivation
 
-```{python}
-import numpy as np
-import pandas as pd
-from scipy import stats
-import matplotlib.pyplot as plt
+One density is $(2\pi v\Delta t)^{-1/2}\exp[-\varepsilon_i^2/(2v\Delta t)]$.
+Each contributes a factor $v^{-1/2}$. The powers add and so do the exponents.
 
-SEED, N, S = 2026, 252, 30000
-DT, HORIZON = 1/252, 0.5
-SPOT, STRIKE, RATE, TRUE_VAR, VAR_MAX = 100.0, 100.0, 0.02, 0.04, 1.0
-rng = np.random.default_rng(SEED)
-innovations = rng.normal(0, np.sqrt(TRUE_VAR*DT), N)
-a0, d0 = 4.0, 0.12
-a1, d1 = a0+N/2, d0+innovations @ innovations/(2*DT)
-variance_base = stats.invgamma(a1, scale=d1)
-retained_mass = variance_base.cdf(VAR_MAX)
-variance = variance_base.ppf(rng.uniform(0, retained_mass, S))
-mean_variance = (d1/(a1-1)
-                 * stats.invgamma.cdf(VAR_MAX, a1-1, scale=d1)/retained_mass)
-z = rng.standard_normal(S)
-terminal = SPOT*np.exp((RATE-variance/2)*HORIZON + np.sqrt(variance*HORIZON)*z)
-payoffs = np.exp(-RATE*HORIZON)*np.maximum(terminal-STRIKE, 0)
+$$L(v)\propto v^{-n/2}\exp\left[-\frac{\sum_i \varepsilon_i^2}{2v\Delta t}\right].$$
 
-def conditional_call(v: np.ndarray | float, spot: float, strike: float, rate: float, horizon: float) -> np.ndarray:
-    sd = np.sqrt(v*horizon)
-    d_1 = (np.log(spot/strike)+(rate+v/2)*horizon)/sd
-    return spot*stats.norm.cdf(d_1)-strike*np.exp(-rate*horizon)*stats.norm.cdf(d_1-sd)
+Collecting the powers of $v$ and the terms divided by $v$ gives
 
-prices = conditional_call(variance, SPOT, STRIKE, RATE, HORIZON)
-plugin_price = conditional_call(mean_variance, SPOT, STRIKE, RATE, HORIZON)
-table = pd.DataFrame({'value': [payoffs.mean(), prices.mean(), plugin_price],
-                      'MCSE': [payoffs.std(ddof=1)/np.sqrt(S),
-                               prices.std(ddof=1)/np.sqrt(S), 0]},
-                     index=['nested simulation', 'conditional expectation', 'plug-in'])
-print(table.round(4))
-print('95% posterior interval for conditional price:', np.quantile(prices, [.025, .975]))
-```
+$$p(v\mid \varepsilon)\propto v^{-(a_0+n/2+1)}
+\exp\left[-\frac{d_0+\sum_i \varepsilon_i^2/(2\Delta t)}{v}\right],\quad 0<v<1.$$
 
-```{python}
-running_mean = np.cumsum(payoffs) / np.arange(1, S+1)
-running_se = np.array([payoffs[:s].std(ddof=1)/np.sqrt(s) for s in range(2, S+1)])
-sample_index = np.arange(2, S+1)
-
-fig, ax = plt.subplots(figsize=(6, 4))
-ax.plot(sample_index, running_mean[1:], color='steelblue', label='running MC price')
-ax.fill_between(sample_index, running_mean[1:]-1.96*running_se, running_mean[1:]+1.96*running_se,
-                color='steelblue', alpha=0.25, label='95% MCSE band')
-ax.axhline(plugin_price, color='black', ls=':', label='plug-in price')
-ax.set(xlabel='number of simulations', ylabel='option price',
-       title='Monte Carlo price converging with its standard-error band')
-ax.legend()
-plt.tight_layout()
-plt.show()
-```
-
-The two Monte Carlo methods target the same posterior-averaged conditional
-price. The second integrates out the terminal-price shock analytically. Its
-MCSE is numerical error, while the interval across conditional prices describes
-parameter uncertainty. Neither interval is a prediction interval for the option payoff.
+The posterior is a restricted Inverse-Gamma with
+$a_1=a_0+n/2$ and $d_1=d_0+\sum_i \varepsilon_i^2/(2\Delta t)$.
+Doubling the innovations quadruples the sample contribution to $d_1$.
+The prior contribution and the number of observations stay fixed.
 :::
 
-## What the result looks like
+## Exercise 2. Calculate a Monte Carlo estimate by hand
+
+Suppose four independent simulations have already drawn a variance and a
+terminal asset price. Use $K=100$ and, for easy arithmetic, a discount
+factor of 0.98.
+
+| Draw | Annual volatility | Terminal price |
+|---:|---:|---:|
+| 1 | 15% | 90 |
+| 2 | 20% | 100 |
+| 3 | 18% | 104 |
+| 4 | 25% | 108 |
+
+1. Compute each discounted payoff $H_m=0.98\max(S_T^{(m)}-100,0)$ and their mean
+2. Compute the sample variance using $M-1$ in the denominator, then the Monte Carlo standard error $s_H/\sqrt M$
+3. What would you obtain by first averaging the terminal prices? Which calculation corresponds to the contract?
+
+::: {.callout-note collapse="true"}
+## Show the calculation
+
+The discounted payoffs are $0,0,3.92,7.84$. Their average is $11.76/4=2.94$.
+The dispersion across rows and the standard error of their average are
+
+$$s_H^2=\frac{2(2.94)^2+0.98^2+4.90^2}{3}\approx14.09,\qquad
+\widehat{\mathrm{MCSE}}\approx\frac{3.75}{2}=1.88.$$
+
+The mean terminal price is 100.50. Applying the contract to this average
+would give $0.98(0.50)=0.49$. A loss below the strike in one scenario
+cannot cancel the gain in another. Apply the payoff rule in each row.
+Four draws give a very imprecise estimate.
+:::
+
+## Exercise 3. Implement the model in Python
+
+### Python setup
+
+Use a simulated quarter of daily returns so everyone has the same sample.
+The generating volatility is 20%. Treat it as unknown in the estimation.
+The contract now lasts six months and uses continuous discounting at 2% per year.
 
 ```{python}
-fig, ax = plt.subplots(figsize=(6, 4))
-ax.hist(prices, bins=60, density=True, color='steelblue', alpha=0.7, label='posterior distribution of conditional price')
-ax.axvline(plugin_price, color='black', ls=':', label='plug-in price')
-ax.set(xlabel='conditional call price', ylabel='density',
-       title='Posterior conditional prices and the plug-in value')
-ax.legend()
-plt.tight_layout()
+import matplotlib.pyplot as plt
+import numpy as np
+from scipy import stats
+
+SEED, N, M = 2026, 63, 20_000
+DT, T = 1 / 252, 0.5
+SPOT, K, RATE = 100.0, 100.0, 0.02
+A0, D0, V_MAX = 4.0, 0.12, 1.0
+
+data_rng = np.random.default_rng(SEED)
+eps = data_rng.normal(0, 0.20 * np.sqrt(DT), N)
+```
+
+### Python 1. Draw annual variance
+
+1. Compute `a1` and `d1` using Exercise 1. Use `len(eps)` for the data count and `eps @ eps` for the sum of squares
+2. Define `base = stats.invgamma(a1, scale=d1)`. Its cumulative distribution function $F$ gives the probability below a threshold. Draw `M` uniforms between zero and `base.cdf(V_MAX)`. Apply `base.ppf`, the inverse of $F$, and name the result `v`
+3. Report the median and central 95% interval for **volatility**. Does it contain 20%?
+
+Why stop at $F(1)$? Each uniform draw selects a percentile of the
+unrestricted distribution. Selecting only percentiles below $F(1)$
+produces variance draws below one.
+
+::: {.callout-note collapse="true"}
+## Show the posterior simulation
+
+```{python}
+a1 = A0 + len(eps) / 2
+d1 = D0 + (eps @ eps) / (2 * DT)
+base = stats.invgamma(a1, scale=d1)
+variance_rng = np.random.default_rng(SEED + 1)
+u = variance_rng.uniform(0, base.cdf(V_MAX), M)
+v = base.ppf(u)
+low, median, high = np.quantile(np.sqrt(v), [0.025, 0.5, 0.975])
+print(f"Posterior parameters: {a1:.1f}, {d1:.4f}")
+print(f"Volatility: {median:.1%}, interval [{low:.1%}, {high:.1%}]")
+print(f"Contains 20%: {low < 0.20 < high}")
+```
+
+The square root converts annual variance into annual volatility. With the
+supplied seed the median is about 19.8% and the interval runs from 17.0%
+to 23.5%. It includes the generating volatility.
+Increasing `M` makes the estimated endpoints more stable. The data still
+consist of 63 daily observations.
+:::
+
+### Python 2. Simulate and discount the payoffs
+
+For this exercise assume the same variance applies to historical returns
+and to pricing. Under the risk-neutral model for an asset paying no dividends,
+
+$$S_T=S_0\exp[(r-v/2)T+\sqrt{vT}Z],\qquad Z\sim N(0,1).$$
+
+1. Generate one independent shock per variance draw. Compute `terminal` and the array `payoffs` of discounted call payoffs. Use `np.maximum` to apply the strike to every row
+2. Estimate the call value and its MCSE using `.std(ddof=1)`. How many times as many draws would halve that standard error?
+3. Check that the **discounted asset price** averages close to 100. Measure the difference in units of its own MCSE
+
+::: {.callout-note collapse="true"}
+## Show the vanilla Monte Carlo estimator
+
+```{python}
+shock_rng = np.random.default_rng(SEED + 2)
+z = shock_rng.standard_normal(M)
+terminal = SPOT * np.exp((RATE - v / 2) * T + np.sqrt(v * T) * z)
+discount = np.exp(-RATE * T)
+payoffs = discount * np.maximum(terminal - K, 0)
+price = payoffs.mean()
+mcse = payoffs.std(ddof=1) / np.sqrt(M)
+print(f"Call value: {price:.4f}, MCSE: {mcse:.4f}")
+discounted = discount * terminal
+asset_se = discounted.std(ddof=1) / np.sqrt(M)
+print(f"Discounted asset: {discounted.mean():.3f}")
+print(f"Difference from spot in standard errors: {(discounted.mean() - SPOT) / asset_se:.2f}")
+```
+
+With the supplied seed, the estimate is about 6.07 with an MCSE of 0.066.
+The discounted asset averages about 99.94.
+
+The model gives $E^{\mathbb Q}[e^{-rT}S_T\mid v]=S_0$ for every $v$. A discrepancy
+of several standard errors gives us a reason to check units, drift and
+discounting. Small discrepancies arise even in correct simulations.
+Halving MCSE takes about 80,000 draws in total.
+:::
+
+### Python 3. Can we get a more precise estimate?
+
+For any fixed $v$, the Black–Scholes formula below gives the expected
+discounted payoff $C(v)$ after averaging over the price shock. Run this
+supplied cell. The formula accepts an array of variances.
+
+```{python}
+def conditional_call(variance: np.ndarray | float, spot: float, strike: float,
+                     rate: float, horizon: float) -> np.ndarray:
+    """Return the conditional Black–Scholes call value for each variance."""
+    sd = np.sqrt(variance * horizon)
+    d_plus = (np.log(spot / strike) + (rate + variance / 2) * horizon) / sd
+    return (spot * stats.norm.cdf(d_plus)
+            - strike * np.exp(-rate * horizon) * stats.norm.cdf(d_plus - sd))
+```
+
+1. Evaluate `conditional_call(v, SPOT, K, RATE, T)` and name the array `prices`. Calculate its mean and MCSE. Compare them with Python 2
+2. Report the central 95% posterior interval across `prices` and an approximate 95% numerical interval for their mean. Which would narrow with more simulations?
+3. Evaluate the function at `v.mean()`. Why might this differ from the average of `prices`?
+
+::: {.callout-note collapse="true"}
+## Show the comparison
+
+```{python}
+prices = conditional_call(v, SPOT, K, RATE, T)
+conditional_se = prices.std(ddof=1) / np.sqrt(M)
+print(f"Conditional average: {prices.mean():.4f}, MCSE: {conditional_se:.4f}")
+print(f"MCSE ratio: {mcse / conditional_se:.1f}")
+print("Posterior interval:", np.quantile(prices, [0.025, 0.975]).round(4))
+numerical = prices.mean() + np.array([-1, 1]) * 1.96 * conditional_se
+print("Numerical interval:", numerical.round(4))
+print(f"At estimated mean variance: {conditional_call(v.mean(), SPOT, K, RATE, T):.4f}")
+```
+
+The conditional average is about 6.09 with an MCSE of 0.0033, roughly
+one twentieth of the previous MCSE. The conditional prices still have a
+95% posterior interval of about 5.27 to 7.11.
+
+Both simulations average over the same uncertain variance. Only the first
+also simulates a price shock. Replacing the payoff by its conditional
+expectation removes that source of numerical variation.
+
+The posterior interval describes the spread of conditional prices across
+plausible variances. The numerical interval describes the accuracy of the
+estimated average. Only the latter should shrink towards zero width as
+the simulation grows. The plug-in calculation evaluates a nonlinear
+function once, so it can differ from the average of that function.
+:::
+
+Run these plots after Python 3. The first chart uses the first $m$ draws
+of each method. The second chart shows the dispersion that remains even
+when the average is precise.
+
+```{python}
+steps = np.unique(np.geomspace(100, M, 100).astype(int))
+fig, ax = plt.subplots(figsize=(9, 4.5))
+for values, label, colour in [(payoffs, "Payoffs", "#aa8066"), (prices, "Conditional", "#527a99")]:
+    running = np.cumsum(values)[steps - 1] / steps
+    ax.plot(steps, running, color=colour, label=label)
+ax.set(xscale="log", xlabel="Draws", ylabel="Estimated call value")
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
 plt.show()
 ```
 
-## Discuss the results
+```{python}
+fig, ax = plt.subplots(figsize=(9, 4.5))
+ax.hist(prices, bins=40, density=True, color="#527a99", alpha=0.65)
+ax.set(xlabel="Conditional call value", ylabel="Posterior density")
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
+plt.show()
+```
 
-The two Monte Carlo methods target the same posterior-averaged conditional
-price. The second integrates out the terminal-price shock analytically. Its
-MCSE is numerical error, while the interval across conditional prices describes
-parameter uncertainty. Neither interval is a prediction interval for the option payoff.
+## Discussion (10 minutes)
 
-Which result reflects the economic model, which reflects the prior, and which could change simply because a new simulation seed was used?
+Report the call value with its numerical standard error and the posterior
+interval for the conditional value. Explain which source of uncertainty
+you could reduce with more computing time and which might require more
+return observations. Why might an observed option quote differ from this
+model value even with unlimited computing time?
 
-## Additional practice from the lecture
+## Further practice — Repeat the valuation with observed returns
 
-The following items extend this week's vanilla Monte Carlo option-pricing simulator.
+Here are the 64 daily US market excess returns used in the lecture, in
+trading-day order for October through December 2024. The Kenneth French
+Data Library reports percentage returns. The course data below are already
+in decimal units. Keep the prior, contract and simulation size unchanged.
 
-1. Extend the simulator above to a European put option with the same strike and horizon,
-   and report its nested-simulation price, its conditional-expectation price and its
-   plug-in price, alongside the MCSE for each Monte Carlo estimate.
-2. Sensitivity check: use the first half of the observations with the same prior,
-   recompute the posterior, and compare its variance uncertainty and the gap between
-   the posterior-averaged and plug-in prices. Keep the number of simulation draws
-   fixed. A smaller sample does not imply an exact doubling of posterior uncertainty.
-3. Derive the number of simulations $S$ needed so that the MCSE of the conditional-expectation
-   price falls below one cent, using the sample standard deviation of `prices` from the
-   reference implementation, then confirm your value by rerunning the simulator at that $S$.
-4. A trading desk will only quote the option if the 95% interval across conditional prices
-   is narrower than 0.50. Using the reference implementation's posterior interval, decide
-   whether the desk can quote at $a_0=4$, and repeat the check using the first half of the observations with the same prior.
+```{python}
+observed = np.array([
+    -0.0097, 0.0000, -0.0023, 0.0103, -0.0097, 0.0087, 0.0069, -0.0020,
+    0.0075, 0.0070, -0.0072, 0.0052, -0.0005, 0.0036, -0.0029, -0.0011,
+    -0.0097, 0.0029, -0.0008, 0.0038, 0.0015, -0.0032, -0.0180, 0.0047,
+    -0.0027, 0.0130, 0.0291, 0.0066, 0.0043, 0.0032, -0.0038, -0.0012,
+    -0.0071, -0.0138, 0.0041, 0.0049, 0.0004, 0.0065, 0.0053, 0.0041,
+    0.0042, -0.0039, 0.0054, 0.0023, 0.0004, 0.0070, -0.0028, 0.0035,
+    -0.0073, -0.0036, 0.0087, -0.0062, -0.0005, 0.0046, -0.0049, -0.0317,
+    -0.0012, 0.0107, 0.0061, 0.0111, 0.0001, -0.0117, -0.0109, -0.0046,
+])
+```
+
+Repeat Python 1–3 using `observed`. Compare the median volatility and
+the two call estimates with your simulated quarter. Which differences
+could be explained by numerical error alone?
+
+::: {.callout-note collapse="true"}
+## Show the historical comparison
+
+```{python}
+hist_a = A0 + len(observed) / 2
+hist_d = D0 + observed @ observed / (2 * DT)
+hist_base = stats.invgamma(hist_a, scale=hist_d)
+hist_rng = np.random.default_rng(SEED + 1)
+hist_v = hist_base.ppf(hist_rng.uniform(0, hist_base.cdf(V_MAX), M))
+hist_terminal = SPOT * np.exp((RATE - hist_v / 2) * T + np.sqrt(hist_v * T) * z)
+hist_payoffs = discount * np.maximum(hist_terminal - K, 0)
+hist_prices = conditional_call(hist_v, SPOT, K, RATE, T)
+print(f"Median volatility: {np.median(np.sqrt(hist_v)):.1%}")
+for values in [hist_payoffs, hist_prices]:
+    print(f"Value {values.mean():.3f}, MCSE {values.std(ddof=1) / np.sqrt(M):.4f}")
+```
+
+Using the same shocks helps isolate the effect of replacing the sample.
+The historical data imply volatility around 14% and an average conditional
+value near 4.44, compared with about 20% and 6.09 in the simulation.
+This difference is much larger than either numerical standard error.
+:::
+
+## Further practice — Importance sampling
+
+Return to seven heads and three tails. Draw 20,000 values from the
+Beta(2,2) prior. Recover $P(\theta>0.5\mid y)$ without drawing from the
+posterior. What does the unweighted fraction estimate?
+
+::: {.callout-note collapse="true"}
+## Show the importance weights
+
+```{python}
+theta = np.random.default_rng(SEED + 3).beta(2, 2, M)
+weights = theta**7 * (1 - theta)**3
+weights /= weights.sum()
+print(f"Unweighted: {(theta > 0.5).mean():.4f}")
+print(f"Weighted: {weights @ (theta > 0.5):.4f}")
+print(f"Exact: {stats.beta.sf(0.5, 9, 5):.4f}")
+```
+
+The prior is symmetric, so the first estimate should be near 0.5.
+The likelihood weights shift mass towards larger values. The weighted
+estimate should approach the posterior probability of about 0.867.
+:::

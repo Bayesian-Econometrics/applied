@@ -2,6 +2,11 @@ project:
   type: website
   output-dir: _site
   execute-dir: project        # so every page can read data/ with the same path
+  pre-render: uv run --no-sync python scripts/week01_notebooks.py
+  resources:
+    - "downloads/*.ipynb"
+    - "data/wage1.csv"
+    - "data/mroz.csv"
   render:
     - "*.qmd"
     - "lecture-notes/*.qmd"

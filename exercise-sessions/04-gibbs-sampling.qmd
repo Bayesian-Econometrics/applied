@@ -1,119 +1,305 @@
 ---
-title: "Week 4: The workhorse"
+title: "Lecture 4: Programming a Gibbs sampler"
 subtitle: "Python exercise session"
 ---
 
 [Chapter text](../lecture-notes/04-gibbs-sampling.qmd) · [Fixed course schedule](../course-information.qmd#weekly-plan)
 
-## The economic question
+[Student notebook](../downloads/week-04-student.ipynb){download="week-04-student.ipynb"} · [Solution notebook](../downloads/week-04-solution.ipynb){download="week-04-solution.ipynb"} · [Wage data](../data/wage1.csv){download="wage1.csv"}
 
-Can a Gibbs sampler reproduce an exact regression posterior before we change the prior?
+Save `wage1.csv` beside the notebook and open it in Jupyter. Run the
+setup before Python 1. Try each problem before revealing the solution.
 
-## Derive before coding
+## How much higher are wages with another year of schooling?
 
-Start with Week 2's scaled NIG prior. Derive
-$\beta\mid\sigma^2,y\sim N(b_1,\sigma^2B_1)$ and
-$\sigma^2\mid\beta,y\sim IG(a_0+(n+k)/2,
-d_0+[\mathrm{RSS}(\beta)+(\beta-b_0)^\top B_0^{-1}(\beta-b_0)]/2)$.
-Distinguish this conditional shape from the marginal shape $a_0+n/2$.
+Compare workers with the same potential experience. We will estimate the
+percentage difference in their median hourly wages associated with one
+additional year of education. How likely is a difference above 8%?
 
-## Core assignment
+**Opening discussion (5 minutes).** Lecture 3 drew a variance from its
+marginal posterior. Today we can draw a variance given the regression
+coefficients and coefficients given the variance. Where could we start?
 
-1. Implement both conditional draws and store every iteration.
-2. Compare posterior means with the exact NIG answer and inspect trace plots from different starts.
-3. Replace the scaled coefficient prior by an independent Normal prior; derive the changed updates before editing code.
-4. Report a credible interval and explain why more iterations reduce numerical error but not posterior uncertainty.
+Allow 8 minutes to work and 7 minutes to compare solutions for each task.
+Keep 10 minutes for the final discussion.
 
-Submit your derivation, runnable code, and a short interpretation. State the prior convention, distinguish posterior uncertainty from simulation error, and explain one sensitivity check.
+## Exercise 1. Derive both full conditionals
 
-## Reference implementation
+Use `v` in Python for the variance $\sigma^2$. Assume $y\mid\beta,\sigma^2,X\sim N(X\beta,\sigma^2I_n)$ and independent priors
+$\beta\sim N(b_0,V_0)$ and $\sigma^2\sim IG(a_0,d_0)$. Write $P_0=V_0^{-1}$.
+The Inverse-Gamma kernel is $(\sigma^2)^{-(a+1)}e^{-d/\sigma^2}$.
 
-The code implements the model above in a reproducible standalone example. Identify where each posterior parameter enters the calculation, then change one assumption at a time.
+1. With $\sigma^2$ fixed, expand $\|y-X\beta\|^2/\sigma^2+(\beta-b_0)^\top P_0(\beta-b_0)$.
+   Identify the matrix $A$ and vector $c$ in $\beta^\top A\beta-2\beta^\top c$
+2. Complete the square to find the conditional mean $b$ and covariance $V$
+3. Now fix $\beta$. Keep every factor involving $\sigma^2$. Why does the shape increase by $n/2$ even though we have $k$ coefficients?
 
 ::: {.callout-note collapse="true"}
-## Show the reference implementation
+## Show the derivation
 
-```{python}
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
+The likelihood contributes $\beta^\top X^\top X\beta/\sigma^2-2\beta^\top X^\top y/\sigma^2$
+and the prior adds $\beta^\top P_0\beta-2\beta^\top P_0 b_0$. Thus
 
-SEED, N, K, ITER, BURN = 2026, 150, 3, 4000, 1000
-rng = np.random.default_rng(SEED)
-X = np.column_stack([np.ones(N), rng.normal(size=(N, K-1))])
-y = X @ np.array([0.5, 1.0, -0.7]) + rng.normal(size=N)
-b0, P0 = np.zeros(K), np.eye(K)
-a0, d0 = 3.0, 2.0
-B1 = np.linalg.inv(P0 + X.T @ X)
-b1 = B1 @ (P0 @ b0 + X.T @ y)
-L = np.linalg.cholesky(B1)
-beta_draws, var_draws = np.empty((ITER, K)), np.empty(ITER)
-variance = 4.0
-for s in range(ITER):
-    beta = b1 + np.sqrt(variance)*L @ rng.standard_normal(K)
-    residual, dev = y-X @ beta, beta-b0
-    shape = a0+(N+K)/2
-    scale = d0+(residual @ residual + dev @ P0 @ dev)/2
-    variance = 1/rng.gamma(shape, 1/scale)
-    beta_draws[s], var_draws[s] = beta, variance
-kept = beta_draws[BURN:]
-print(pd.DataFrame({'exact mean': b1, 'Gibbs mean': kept.mean(0),
-                    'lower': np.quantile(kept,.025,axis=0),
-                    'upper': np.quantile(kept,.975,axis=0)}))
-fig, ax = plt.subplots()
-ax.plot(beta_draws[:,1], lw=.5, color='steelblue', label='sampled coefficient 1')
-ax.axhline(b1[1], color='black', ls=':', label='exact NIG mean')
-ax.set(xlabel='iteration', ylabel='coefficient 1', title='A known posterior as a sampler check')
-ax.legend()
-plt.tight_layout()
-plt.show()
-```
+$$A=P_0+X^\top X/\sigma^2,\qquad c=P_0 b_0+X^\top y/\sigma^2.$$
 
-Agreement with a known posterior is stronger evidence than a plausible-looking
-trace. It tests the target and the implementation together. For independent
-priors, recompute the coefficient precision at the current variance and omit
-the prior quadratic and k/2 term from the variance update.
+Matching the linear term in $(\beta-b)^\top A(\beta-b)$ gives $Ab=c$.
+The conditional distribution is Normal with $V=A^{-1}$ and $b=Vc$.
+
+For the other update, the independent coefficient prior contains no $\sigma^2$.
+The $n$ Normal observations contribute $(\sigma^2)^{-n/2}$. Multiplying by the
+variance prior gives
+
+$$p(\sigma^2\mid\beta,y,X)\propto
+(\sigma^2)^{-(a_0+n/2+1)}\exp[-(d_0+\|y-X\beta\|^2/2)/\sigma^2].$$
+
+This is $IG(a_0+n/2,d_0+\|y-X\beta\|^2/2)$. A scaled coefficient prior
+would contribute another factor $(\sigma^2)^{-k/2}$ and a quadratic term divided by $\sigma^2$.
 :::
 
-## What the result looks like
+## Exercise 2. Complete one sweep by hand
+
+Use the four observations from Lecture 2, Exercise 2, now with an independent
+coefficient prior. Set $b_0=(0,1)^\top$, $V_0=I_2$, $a_0=3$, $d_0=2$ and $\sigma^{2(0)}=4$.
+
+$$X=\begin{pmatrix}1&-1\\1&-1\\1&1\\1&1\end{pmatrix},
+\quad y=(-2,-1,1,2)^\top,\quad X^\top X=4I_2,\quad X^\top y=(0,6)^\top.$$
+
+1. Calculate $b$ and $V$ given $\sigma^{2(0)}$. The covariance is diagonal here
+2. Use the supplied standard Normal draws $z=(0,1/\sqrt{8})^\top$.
+   Add each draw times its **conditional standard deviation** to the corresponding mean
+3. Compute the residuals with the new coefficient vector. Find the shape $a$ and scale $d$ for the variance
+4. If $G\sim\mathrm{Gamma}(a,\text{rate}=1)$, then $d/G\sim IG(a,d)$. Use the supplied draw $G=5$. What variance starts sweep two?
+
+::: {.callout-note collapse="true"}
+## Show one sweep
+
+The conditional precision is $I_2+4I_2/4=2I_2$, so $V=I_2/2$.
+The mean is $b=(0,1+6/4)^\top/2=(0,1.25)^\top$.
+
+The slope draw adds $(1/\sqrt2)(1/\sqrt8)=1/4$. Thus
+$\beta^{(1)}=(0,1.5)^\top$. The residuals are $(-0.5,0.5,-0.5,0.5)$,
+with sum of squares 1. This gives
+
+$$a=3+4/2=5,\quad d=2+1/2=2.5,\quad \sigma^{2(1)}=2.5/5=0.5.$$
+
+Store $(0,1.5,0.5)$ and start the next coefficient update with variance
+0.5. Using the conditional mean slope 1.25 in the residuals would change
+the variance update.
+:::
+
+## Exercise 3. Implement the model in Python
+
+### Python setup
+
+Use the [Wooldridge wage1 sample](https://vincentarelbundock.github.io/Rdatasets/doc/wooldridge/wage1.html)
+from the 1976 US Current Population Survey. The four regression columns are
+an intercept, years of education relative to 12, potential experience in
+decades relative to 10 years, and its square. The outcome is log hourly earnings.
 
 ```{python}
-fig, axes = plt.subplots(1, K, figsize=(4*K, 3.2))
-for j, ax in enumerate(axes):
-    ax.hist(kept[:, j], bins=40, density=True, color='steelblue', alpha=0.7, label='Gibbs draws')
-    ax.axvline(b1[j], color='black', ls=':', label='exact NIG mean')
-    ax.set(xlabel=f'coefficient {j}', ylabel='density', title=f'Posterior of coefficient {j}')
-    if j == 0:
-        ax.legend()
-plt.tight_layout()
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+BLUE, BROWN = "#527a99", "#aa8066"
+SEED = 2026
+N_ITER, WARMUP = 5000, 1000
+STARTS = (0.04, 1.0)
+b0 = np.array([1.5, 0.0, 0.0, 0.0])
+V0 = np.diag(np.array([1.0, 0.10, 0.5, 0.2]) ** 2)
+a0, d0 = 3.0, 0.5
+
+folders = (Path("data"), Path("../data"), Path("."))
+csv_path = next(folder / "wage1.csv" for folder in folders if (folder / "wage1.csv").is_file())
+wages = np.genfromtxt(csv_path, delimiter=",", names=True)
+y = np.log(wages["wage"])
+school = wages["educ"] - 12
+experience = (wages["exper"] - 10) / 10
+X = np.column_stack([np.ones(len(y)), school, experience, experience**2])
+n, k = X.shape
+print(X.shape, y.shape)
+```
+
+The first line of `X` describes one worker. Identify their years of
+schooling and potential experience from `X[0]` before proceeding.
+
+### Python 1. Program each conditional update
+
+First write a function `coefficient_parameters(xx, xy, P0, b0, v)`
+returning `b, V`. Here `xx` means $X^\top X$ and `xy` means $X^\top y$.
+Use `np.linalg.inv` and `@`. Then write
+`variance_parameters(X, y, beta, a0, d0)` returning `a, d`.
+Test both on Exercise 2 using its supplied draws.
+
+::: {.callout-note collapse="true"}
+## Show the functions and hand check
+
+```{python}
+def coefficient_parameters(
+    xx: np.ndarray, xy: np.ndarray, P0: np.ndarray, b0: np.ndarray, v: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return conditional coefficient mean and covariance."""
+    V = np.linalg.inv(P0 + xx / v)
+    b = V @ (P0 @ b0 + xy / v)
+    return b, V
+
+
+def variance_parameters(
+    X: np.ndarray, y: np.ndarray, beta: np.ndarray, a0: float, d0: float,
+) -> tuple[float, float]:
+    """Return conditional Inverse-Gamma shape and scale."""
+    residual = y - X @ beta
+    return a0 + len(y) / 2, d0 + residual @ residual / 2
+
+
+X_small = np.array([[1., -1.], [1., -1.], [1., 1.], [1., 1.]])
+y_small = np.array([-2., -1., 1., 2.])
+b, V = coefficient_parameters(
+    X_small.T @ X_small, X_small.T @ y_small, np.eye(2), np.array([0., 1.]), 4.
+)
+beta_small = b + np.sqrt(np.diag(V)) * np.array([0., 1 / np.sqrt(8)])
+a, d = variance_parameters(X_small, y_small, beta_small, 3., 2.)
+print(b, V, beta_small, a, d, d / 5)
+assert np.allclose(beta_small, [0, 1.5]) and np.allclose([a, d], [5, 2.5])
+```
+
+The elementwise square root works here because $V$ is diagonal. For
+the wage data the coefficients can be correlated. Draw the vector jointly.
+:::
+
+### Python 2. Build the chain
+
+Write `gibbs_regression(X, y, b0, V0, a0, d0, start, iterations, seed)`.
+
+1. Set `v = start`. Compute $P_0$, $X^\top X$ and $X^\top y$ once. Allocate `np.empty((iterations, k + 1))`
+2. In the loop, obtain `b, V` and use `rng.multivariate_normal(b, V)`
+3. Pass the **new** coefficients to your second function. Use `1 / rng.gamma(a, scale=1 / d)` since NumPy takes a scale and the precision has rate $d$
+4. Store the coefficients and variance in one row. Return the array after the loop
+
+::: {.callout-note collapse="true"}
+## Show the sampler
+
+```{python}
+def gibbs_regression(
+    X: np.ndarray, y: np.ndarray, b0: np.ndarray, V0: np.ndarray,
+    a0: float, d0: float, start: float, iterations: int, seed: int,
+) -> np.ndarray:
+    """Return one row of coefficients and variance per complete sweep."""
+    rng = np.random.default_rng(seed)
+    k = X.shape[1]
+    P0 = np.linalg.inv(V0)
+    xx, xy = X.T @ X, X.T @ y
+    draws = np.empty((iterations, k + 1))
+    v = start
+    for step in range(iterations):
+        b, V = coefficient_parameters(xx, xy, P0, b0, v)
+        beta = rng.multivariate_normal(b, V)
+        a, d = variance_parameters(X, y, beta, a0, d0)
+        v = 1 / rng.gamma(a, scale=1 / d)
+        draws[step, :k] = beta
+        draws[step, k] = v
+    return draws
+```
+
+The first call only needs a variance. The starting value is outside the
+stored sample. Each row records a complete sweep.
+:::
+
+Run this supplied cell with your function. Compare the variance paths
+starting at 0.04 and 1.0, then inspect the schooling coefficient after
+warm-up. Each chain should supply 4,000 retained rows.
+
+```{python}
+chains = np.stack([
+    gibbs_regression(X, y, b0, V0, a0, d0, start, N_ITER, SEED + i)
+    for i, start in enumerate(STARTS)
+])
+kept = chains[:, WARMUP:, :]
+school_draws = kept[:, :, 1]
+print(kept.shape)
+fig, ax = plt.subplots(figsize=(9, 4.5))
+for chain, start, color in zip(chains, STARTS, [BLUE, BROWN]):
+    ax.plot(np.arange(21), np.r_[start, chain[:20, k]], color=color, marker=".")
+    ax.text(0.55, start, f"Start at {start:g}", color=color, va="center")
+ax.set(xlabel="Sweep", ylabel="Residual variance")
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
 plt.show()
 ```
 
-## Discuss the results
+```{python}
+fig, ax = plt.subplots(figsize=(9, 4.5))
+for chain, start, color in zip(chains, STARTS, [BLUE, BROWN]):
+    ax.plot(chain[WARMUP:WARMUP + 150, 1], color=color, alpha=0.8, label=f"Start at {start:g}")
+ax.set(xlabel="Sweep after warm-up", ylabel="Schooling coefficient")
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
+ax.grid(axis="y", alpha=0.3)
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
+plt.show()
+```
 
-Agreement with a known posterior is stronger evidence than a plausible-looking
-trace. It tests the target and the implementation together. For independent
-priors, recompute the coefficient precision at the current variance and omit
-the prior quadratic and k/2 term from the variance update.
+### Python 3. Interpret the posterior
 
-Which result reflects the economic model, which reflects the prior, and which could change simply because a new simulation seed was used?
+1. Compare the schooling coefficient means across chains. Estimate the numerical standard error of the combined mean using batches of 100 consecutive sweeps. Use `school_draws.reshape(2, 40, 100).mean(axis=2)` and divide the sample SD of the resulting means by $\sqrt{80}$
+2. The ratio of two conditional wage medians one school year apart is $\exp(\beta_s)$. Transform each draw with `100 * np.expm1(school_draws)`. Report the median, central 95% interval and probability above 8%
+3. Explain how a probability above 95% can coexist with a central 95% interval that contains 8%
 
-## Additional practice from the lecture
+::: {.callout-note collapse="true"}
+## Show the posterior summaries
 
-The following items extend this week's Gibbs sampler for multiple regression.
+```{python}
+batch_means = school_draws.reshape(len(STARTS), -1, 100).mean(axis=2)
+mcse = batch_means.std(ddof=1) / np.sqrt(batch_means.size)
+print("Chain means:", school_draws.mean(axis=1).round(5))
+print(f"Posterior SD: {school_draws.std(ddof=1):.5f}, batch MCSE: {mcse:.5f}")
+premium = 100 * np.expm1(school_draws)
+print("Premium in %, 2.5 / 50 / 97.5 percentiles:", np.percentile(premium, [2.5, 50, 97.5]).round(2))
+print(f"Probability above 8%: {(premium > 8).mean():.3f}")
+```
 
-1. Implement the same Gibbs sampler for a design matrix with five regressors instead of
-   three (keep $n=150$), and report how the width of each 95% credible interval changes
-   relative to the three-regressor case above.
-2. Sensitivity check: rerun the sampler with a much more informative prior on $\beta$
-   (replace $P_0=I$ by $P_0 = 100I$) and describe how the Gibbs mean for coefficient 1
-   moves away from the exact NIG mean of the original prior, verifying the new Gibbs mean
-   against the corresponding exact NIG update rather than only against the trace plot.
-3. Derive the full conditional $\sigma^2 \mid \beta, y$ used in the sampler by completing
-   the square in $\mathrm{RSS}(\beta)+(\beta-b_0)^\top B_0^{-1}(\beta-b_0)$, and confirm
-   numerically that the empirical shape and scale of `var_draws` (after burn-in) match your
-   derived $a_0+(n+k)/2$ and the corresponding scale, up to Monte Carlo error.
-4. An analyst wants to decide whether coefficient 1 is a reliable trading signal and will
-   only act on it if zero is excluded from its 95% credible interval. Using `kept`, report
-   this interval and the decision it implies, then repeat with only the first 30
-   observations and comment on whether the analyst should still act.
+Both means are about 0.090. The posterior SD is about 0.0074 and the
+batch estimate of numerical error is about 0.00008. This approximation
+requires batches long enough that their means have little dependence.
+
+The estimated median difference is 9.4%, with a central interval from
+about 7.8% to 11.0%. Roughly 4% of draws lie below 8%. That is less
+than 5% but more than the 2.5% removed from the lower tail.
+:::
+
+## Discussion (10 minutes)
+
+What does the estimated difference tell a student deciding whether to
+stay in school? Name one omitted factor that could explain some of the
+association. Would doubling the chain length resolve that issue?
+
+Explain why a longer chain can lower the numerical standard error even
+when the credible interval barely changes. Which feature of a trace
+would make you reluctant to report either number?
+
+## Further practice — Check against a known posterior mean
+
+Use the four observations from Exercise 2 and change the prior centre to
+$(0,1.5)^\top$, the least squares estimate. Show that the conditional
+mean equals this vector for every variance. What should the simulated
+marginal mean approach?
+
+::: {.callout-note collapse="true"}
+## Show the benchmark
+
+Since $X^\top y=X^\top X b_0$, the conditional mean is
+$(P_0+X^\top X/\sigma^2)^{-1}(P_0+X^\top X/\sigma^2)b_0=b_0$.
+Averaging over the unknown variance leaves this centre unchanged.
+
+```{python}
+reference = np.array([0., 1.5])
+test_chain = gibbs_regression(X_small, y_small, reference, np.eye(2), 3., 2., 4., N_ITER, SEED)
+print("Simulated means:", test_chain[WARMUP:, :2].mean(axis=0).round(3))
+print("Exact means:", reference)
+```
+
+Small discrepancies are expected. This check tests the centre only.
+It cannot establish that the posterior spread is correct.
+:::

@@ -48,30 +48,59 @@ def md_table(df, digits=3):
 - A prediction includes coefficient uncertainty **and** new observation noise
 :::
 
-## The central question
+## What if the market falls 5%?
 
-$$y_i=\beta_0+\beta_1x_i+\varepsilon_i$$
+All returns are monthly returns in excess of the risk-free rate.
 
-- Least squares picks **one** line
-- Bayesian regression gives a **distribution** over lines and noise variances:
-  $p(\beta,\sigma^2\mid y,X)$
+Suppose banks move 1.2 percentage points on average for each one-point
+market move, with a zero intercept.
 
-**What do the observations tell us about the relationship, and how uncertain is it?**
+- Market **−5%** → expected bank return **−6%**
+- Banks actually earn **−8%** → unexplained return **−2 percentage points**
 
-We condition on $X$ throughout.
+**Which numbers could we have estimated before seeing the bank return?**
+
+## What do we need to learn?
+
+$$y_i=\underbrace{\alpha+\beta_{\rm mkt}r_{m,i}}_{\text{expected bank return}}
++\underbrace{\varepsilon_i}_{\text{unexplained return}}$$
+
+Let $r_{m,i}$ be the market excess return and $y_i$ the bank excess return.
+
+1. How probable is a market beta above one?
+2. At $r_{m,*}=-5\%$, how precisely can we locate the regression line?
+3. At the same market return, where could **one new observation** fall?
+
+Start with a horizontal line. We only have to estimate its height.
 
 ## Warm-up: learn one mean
 
-Four measurements $1,2,2,3$, so $\bar y=2$:
+Four independent returns in percentage points $1,2,2,3$, so $\bar y=2$:
 
 $$Y_i\mid\mu\sim N(\mu,\sigma^2),\quad \sigma^2=4\ \text{known},\qquad
 \mu\sim N(m_0,v_0),\quad m_0=0,\ v_0=4.$$
 
-The likelihood is Normal in $\mu$, because
+Write $y_i-\mu=(y_i-\bar y)+(\bar y-\mu)$.
+The cross terms sum to zero since $\sum_i(y_i-\bar y)=0$. Thus
 
 $$\sum_i(y_i-\mu)^2=\sum_i(y_i-\bar y)^2+n(\mu-\bar y)^2.$$
 
-It is centred at $\bar y$ with variance $\sigma^2/n=1$.
+The first sum is constant in $\mu$. The likelihood is centred at $\bar y$ with variance $\sigma^2/n=1$.
+
+## Why do precisions add?
+
+Multiplying the prior and likelihood adds their exponents.
+Drop terms constant in $\mu$ and multiply by $-2$.
+
+$$\begin{aligned}
+\frac{(\mu-m_0)^2}{v_0}+\frac{n(\mu-\bar y)^2}{\sigma^2}
+&=\mu^2\left(\frac1{v_0}+\frac n{\sigma^2}\right)\\
+&\quad-2\mu\left(\frac{m_0}{v_0}+\frac{n\bar y}{\sigma^2}\right)
++\text{constant}.
+\end{aligned}$$
+
+Match the coefficients to $(\mu-m_1)^2/v_1$.
+The coefficient of $\mu^2$ is the posterior precision $1/v_1$.
 
 ## Precision tells us how to combine information
 
@@ -105,7 +134,32 @@ plt.tight_layout()
 plt.show()
 ```
 
-**What happens if the observation variance were larger?**
+**If observations were noisier, which way would the posterior mean move?**
+
+## What lets us estimate a slope?
+
+Suppose every market return equals 2%. Then each expected return is
+
+$$\alpha+0.02\beta_{\rm mkt}.$$
+
+Both $(\alpha,\beta_{\rm mkt})=(0,1)$ and $(0.01,0.5)$ imply 2%.
+
+**Which market observations would help us distinguish these lines?**
+
+## From one return to the sample
+
+$$y_i\mid r_{m,i},\beta,\sigma^2\sim N(\alpha+\beta_{\rm mkt}r_{m,i},\sigma^2)$$
+
+Stack the observations and collect the coefficients.
+
+$$X=\begin{pmatrix}1&r_{m,1}\\\vdots&\vdots\\1&r_{m,n}\end{pmatrix},
+\quad\beta=\begin{pmatrix}\alpha\\\beta_{\rm mkt}\end{pmatrix},
+\quad y=\begin{pmatrix}y_1\\\vdots\\y_n\end{pmatrix}.$$
+
+With $k$ coefficients, $X$ is $n\times k$. Here $k=2$.
+
+Independent errors let us multiply the $n$ Normal densities.
+Their squared residuals add to $(y-X\beta)^\top(y-X\beta)$.
 
 ## The regression likelihood
 
@@ -114,7 +168,7 @@ $$y=X\beta+\varepsilon,\qquad y\mid\beta,\sigma^2,X\sim N_n(X\beta,\sigma^2I_n)$
 $$p(y\mid\beta,\sigma^2,X)=(2\pi\sigma^2)^{-n/2}
 \exp\left[-\frac{(y-X\beta)^\top(y-X\beta)}{2\sigma^2}\right].$$
 
-- Smaller squared residuals give higher likelihood
+- At fixed variance, smaller squared residuals give higher likelihood
 - The factor $(\sigma^2)^{-n/2}$ matters once $\sigma^2$ is unknown
 - $\sigma^2I_n$ (independent errors, common variance) is an **assumption**
 
@@ -129,7 +183,23 @@ E[\sigma^2]=\frac{d_0}{a_0-1}.$$
 
 - $b_0$: prior centre; $B_0$: coefficient covariance relative to $\sigma^2$
 - Scaling by $\sigma^2$ makes $\beta$ and $\sigma^2$ **dependent** a priori
-- That restriction is what makes the closed form possible
+- The displayed expectation requires $a_0>1$
+
+## Why scale the prior covariance by $\sigma^2$?
+
+Bayes' rule gives three factors.
+
+$$p(\beta,\sigma^2\mid y,X)\propto
+p(y\mid X,\beta,\sigma^2)\,p(\beta\mid\sigma^2)\,p(\sigma^2).$$
+
+Both Normal exponents divide a squared distance by $2\sigma^2$.
+We can combine them into one square.
+
+| Factor | Power of $\sigma^2$ |
+|:--|--:|
+| $n$ observations | $-n/2$ |
+| $k$ coefficients | $-k/2$ |
+| Variance prior | $-(a_0+1)$ |
 
 ## Multiply and collect the quadratic terms
 
@@ -141,6 +211,22 @@ $$R(\beta)=\underbrace{(y-X\beta)^\top(y-X\beta)}_{\text{misfit to data}}
 +\underbrace{(\beta-b_0)^\top P_0(\beta-b_0)}_{\text{departure from prior}},
 \qquad P_0=B_0^{-1}.$$
 
+## Where is the new centre?
+
+Expand the two squared distances.
+
+$$\begin{aligned}
+R(\beta)&=\beta^\top(P_0+X^\top X)\beta\\
+&\quad-2\beta^\top(P_0b_0+X^\top y)\\
+&\quad+b_0^\top P_0 b_0+y^\top y.
+\end{aligned}$$
+
+A square around $b_1$ begins with
+
+$$\beta^\top P_1\beta-2\beta^\top P_1 b_1.$$
+
+Match the quadratic terms first. What must $P_1b_1$ equal?
+
 ## Complete the square
 
 $$P_1=P_0+X^\top X,\qquad B_1=P_1^{-1},\qquad
@@ -150,6 +236,20 @@ $$R(\beta)=(\beta-b_1)^\top P_1(\beta-b_1)+Q,\qquad
 Q=y^\top y+b_0^\top P_0b_0-b_1^\top P_1b_1.$$
 
 The same expression, rewritten around its new centre: no approximation.
+
+## Which terms belong to the variance posterior?
+
+The conditional Normal density for $\beta$ uses
+
+$$(\sigma^2)^{-k/2}
+\exp\left[-\frac{(\beta-b_1)^\top P_1(\beta-b_1)}{2\sigma^2}\right].$$
+
+After taking out that density, the remaining terms are
+
+$$(\sigma^2)^{-(a_0+n/2+1)}
+\exp\left[-\frac{d_0+Q/2}{\sigma^2}\right].$$
+
+Compare with the Inverse-Gamma prior. Which parameters changed?
 
 ## The conjugate update
 
@@ -167,7 +267,7 @@ The joint posterior is conditional Normal × marginal Inverse-Gamma.
 
 ## Read the update
 
-With $\hat\beta=(X^\top X)^{-1}X^\top y$:
+For full column rank, write $\hat\beta=(X^\top X)^{-1}X^\top y$:
 
 $$b_1=(P_0+X^\top X)^{-1}(P_0b_0+X^\top X\hat\beta).$$
 
@@ -176,7 +276,7 @@ A precision-weighted compromise between prior centre and OLS.
 $$Q=\underbrace{\|y-Xb_1\|^2}_{\text{residual misfit}}
 +\underbrace{(b_1-b_0)^\top P_0(b_1-b_0)}_{\text{prior conflict}}.$$
 
-A prior that conflicts with the data **raises** the variance scale.
+Both terms contribute to $d_1$. The second vanishes when $b_1=b_0$.
 
 ## A matrix update by hand
 
@@ -188,7 +288,7 @@ $$X^\top X=\begin{pmatrix}3&0\\0&2\end{pmatrix},\
 P_1=\begin{pmatrix}4&0\\0&3\end{pmatrix},\
 b_1=\begin{pmatrix}1\\5/3\end{pmatrix}.$$
 
-OLS gives intercept $4/3$ and slope $2$; both posterior values move toward them.
+OLS gives $(4/3,2)^\top$. The posterior slope is $(1+2\times2)/3$.
 
 $$Q=\tfrac{11}{9}+\tfrac{13}{9}=\tfrac83,\qquad a_1=\tfrac92,\qquad d_1=\tfrac{10}3.$$
 
@@ -202,7 +302,22 @@ $$\beta_j\mid y,X\sim t_{2a_1}\left(b_{1j},\ \text{scale}=\sqrt{\tfrac{d_1}{a_1}
 
 A mixture of narrow and wide Normals: **heavier tails** than fixing $\sigma^2$.
 
-## Fixing the variance understates uncertainty
+## How likely is a slope above one?
+
+In the hand example, $2a_1=9$ and $B_{1,22}=1/3$.
+
+$$s=\sqrt{\frac{d_1}{a_1}B_{1,22}}=\sqrt{20/81}.$$
+
+The scale $s$ converts the threshold to standard Student-$t$ units.
+Subtract the area to the left from one.
+
+$$P(\beta_{\rm mkt}>1\mid y,X)
+=1-F_9\left(\frac{1-5/3}{s}\right)\approx 0.89.$$
+
+The posterior standard deviation is larger than the scale.
+It uses $d_1/(a_1-1)$ in place of $d_1/a_1$.
+
+## Equal variance, different tails
 
 ```{python}
 #| out-height: "430px"
@@ -223,6 +338,22 @@ plt.tight_layout()
 plt.show()
 ```
 
+## Why is a new month harder to predict?
+
+Write $x_*=(1,-0.05)^\top$ for the scenario, including the intercept.
+At a given $\sigma^2$, the posterior for the height of the line is
+
+$$x_*^\top\beta\mid\sigma^2,y,X\sim
+N(x_*^\top b_1,\sigma^2 x_*^\top B_1 x_*).$$
+
+A new month adds an independent error with variance $\sigma^2$.
+Independent variances add.
+
+$$\sigma^2 x_*^\top B_1x_*+\sigma^2
+=\sigma^2(x_*^\top B_1x_*+1).$$
+
+Now average over the same variance posterior as before.
+
 ## Two kinds of uncertainty in a prediction
 
 $$y_*=x_*^\top\beta+\varepsilon_*$$
@@ -232,7 +363,6 @@ $$y_*\mid y,X,x_*\sim t_{2a_1}\left(x_*^\top b_1,\
 
 - $x_*^\top B_1x_*$: uncertainty about the fitted mean
 - $\mathbf{1}$: new observation noise
-- Neither is Monte Carlo error
 
 ## Application: the market beta of US banks
 
@@ -281,7 +411,7 @@ print(md_table(summary))
 print(f"\n\n$P(\\beta_{{\\mathrm{{mkt}}}}>1\\mid y,X)={beta_post.sf(1):.3f}$")
 ```
 
-Four lines of matrix algebra: no simulation needed.
+How much posterior probability lies above a market beta of one?
 
 ## Mean versus a new observation
 
@@ -308,6 +438,26 @@ ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False
 plt.tight_layout()
 plt.show()
 ```
+
+## Back to the −5% scenario
+
+Read the two bands at the same market return.
+
+```{python}
+x_star = np.array([1.0, -0.05])
+centre = x_star @ b1
+mean_multiplier = x_star @ B1 @ x_star
+for target, extra in [("Expected return", 0), ("One new month", 1)]:
+    spread = np.sqrt(d1 / a1 * (mean_multiplier + extra))
+    low, high = centre + np.array([-1, 1]) * critical * spread
+    print(f"{target}: {centre:.2%}, 95% interval [{low:.2%}, {high:.2%}]")
+```
+
+Which interval would you report to a manager concerned about losses
+over **one month**?
+
+The market return is given in this scenario. Forecasting it would require
+an additional model.
 
 ## How much did we learn about beta?
 
@@ -359,16 +509,17 @@ plt.show()
 
 A narrower interval can reflect a stronger **assumption**, not better evidence.
 
-## Connection to classical regression
+## How does this compare with least squares?
 
-Under the improper reference prior $p(\beta,\sigma^2)\propto1/\sigma^2$:
+OLS minimises $\|y-X\beta\|^2$. The posterior centre minimises
 
-$$\beta_j\mid y,X\sim t_{n-k}\left(\hat\beta_j,\ \text{scale}=s\sqrt{[(X^\top X)^{-1}]_{jj}}\right),
-\qquad s^2=\frac{\|y-X\hat\beta\|^2}{n-k}.$$
+$$\|y-X\beta\|^2+(\beta-b_0)^\top P_0(\beta-b_0).$$
 
-- Credible intervals then have the **same endpoints** as OLS $t$ confidence intervals
-- Their interpretation still differs (Lecture 1)
-- With much data and a weak proper prior, posterior centres are close to OLS
+- When the sample is informative relative to the prior, the two estimates can be close
+- The posterior also gives an area above one for the market beta
+
+**What does a 95% credible interval tell the manager?**
+Recall what the 95% refers to in a confidence interval.
 
 ## Check your understanding
 
@@ -380,11 +531,23 @@ $$\beta_j\mid y,X\sim t_{n-k}\left(\hat\beta_j,\ \text{scale}=s\sqrt{[(X^\top X)
 
 ## Exercise session
 
-**Matrix update for a CAPM beta, without simulation**
+[A fund manager claims a beta above one](../exercise-sessions/02-linear-regression.qmd)
 
-- Build $X$, choose $b_0,B_0,a_0,d_0$, compute $B_1,b_1,a_1,d_1$
-- Use the marginal Student-$t$ for $P(\beta_{\mathrm{mkt}}>1\mid y,X)$
-- Check $Q$ both ways; halve the sample; tighten the prior
+Does that mean the fund loses more than the market in every downturn?
+
+1. Derive the posterior centre and update four observations by hand
+2. Use matrix algebra to estimate exposure from 60 monthly returns
+3. Compare the probability of a slope above one with the probability of underperformance in a down market
+
+[Student notebook](../downloads/week-02-student.ipynb) · [Worked solution](../downloads/week-02-solution.ipynb)
+
+## How could we check the answer by simulation?
+
+1. Draw $\sigma^2$ from $IG(a_1,d_1)$
+2. Given that draw, sample $\beta$ from $N(b_1,\sigma^2 B_1)$
+3. Repeat and count the fraction of market betas above one
+
+For the bank sample we expect about 98.2%. Lecture 3 will show how much simulation error to expect.
 
 ## Next: Monte Carlo integration
 

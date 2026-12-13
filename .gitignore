@@ -5,3 +5,4 @@
 *.quarto_ipynb
 .venv/
 __pycache__/
+/render.log

@@ -69,7 +69,7 @@ links appear on the corresponding chapter when a deck is available.
 
 - [Lectures](lecture-notes/index.qmd) — read the chapters and access available presentation slides
 - [Exercises](exercise-sessions/index.qmd) — practise derivations, implementation, and interpretation
-- [Course information](course-information.qmd) — prerequisites, weekly plan, examination, and textbooks
+- [Course information](course-information.qmd) — prerequisites, lecture plan, examination, and textbooks
 
 ::: {.callout-note}
 ## Course platform

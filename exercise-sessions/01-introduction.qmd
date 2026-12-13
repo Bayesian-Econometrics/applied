@@ -1,187 +1,485 @@
 ---
-title: "Week 1: Grid search"
+title: "Lecture 1: Grid search"
 subtitle: "Python exercise session"
 ---
 
 [Chapter text](../lecture-notes/01-introduction.qmd) · [Fixed course schedule](../course-information.qmd#weekly-plan)
 
-## The economic question
+[Download student notebook](../downloads/week-01-student.ipynb){download="week-01-student.ipynb"} · [Download solution notebook](../downloads/week-01-solution.ipynb){download="week-01-solution.ipynb"}
 
-How much should twelve observations change a prior belief about a success probability?
+Open the student notebook in Jupyter. Run the supplied setup cell before
+Python 1. The solution notebook generates the figures when you run its cells.
 
-## Derive before coding
+## Can the strategy beat its benchmark?
 
-For $y=9$ successes in $n=12$ trials and a $\operatorname{Beta}(5,5)$ prior,
-derive $p(\theta\mid y)$ by multiplying the two kernels. Then explain the difference
-between a density at a grid point and the probability assigned to a grid cell.
-On an equally spaced midpoint grid of width $\Delta$, masses are proportional to
-$p(y\mid\theta_j)p(\theta_j)\Delta$.
+In this illustrative example, an investment strategy beat its benchmark in
+**nine of twelve months**. A manager predicts a 75% chance of beating it
+next month. Would you make the same forecast?
 
-## Core assignment
+Let $\theta$ be the probability of outperformance in a month. Assume a
+common $\theta$ and independent monthly outcomes given $\theta$. Before
+seeing the twelve returns, we chose a Beta(5,5) prior. It gives equal weight
+to the possibilities that $\theta$ lies above or below one half.
 
-1. Build 25, 100, and 1,000 midpoint grids on (0,1); avoid singular endpoints
-2. At each grid point, multiply the likelihood by the prior and normalise by dividing by the sum. Calculate the mean, a 95% equal-tailed interval, and the probability that theta exceeds 0.5
-3. Compare against the analytic Beta posterior and report approximation error
+By the end you should be able to derive the posterior, approximate it on
+a grid and explain why the probability that $\theta>0.5$ differs from
+the probability of beating the benchmark next month.
 
-With many observations these products become too small for the computer to store, and we work with log weights instead. Twelve observations are no problem.
+| Minutes | Activity |
+|:--|:--|
+| 0–5 | Discuss the manager's forecast and open a Python notebook |
+| 5–20 | Derive the posterior |
+| 20–35 | Calculate the forecast by hand |
+| 35–50 | Python 1. Construct the grid and evaluate the prior and likelihood |
+| 50–65 | Python 2. Normalise and plot the posterior |
+| 65–80 | Python 3. Calculate posterior quantities and check the approximation |
+| 80–90 | Interpret the results and discuss questions |
 
-Submit your derivation, runnable code, and a short interpretation. State the prior convention, distinguish posterior uncertainty from simulation error, and explain one sensitivity check.
+For each 15-minute block, spend **8 minutes working independently**.
+Keep the solution closed until the **7-minute walkthrough**. If you got
+stuck, run the solution before starting the next block.
 
-## Reference implementation
+## Exercise 1. Derive the posterior
 
-The code implements the model above in a reproducible standalone example. Identify where each posterior parameter enters the calculation, then change one assumption at a time.
+Work on paper. Let $S$ count the months of outperformance in $n$ months.
+We observe $S=s$ and use a Beta$(a,b)$ prior, where $a,b>0$.
+
+1. Write down the binomial likelihood and the prior density
+2. Multiply them and collect the powers of $\theta$ and $1-\theta$
+   Which factors can you leave out when identifying the posterior shape?
+3. Identify the posterior distribution. Express its mean as a weighted
+   average of the prior mean and the sample proportion
 
 ::: {.callout-note collapse="true"}
-## Show the reference implementation
+## Show the derivation
+
+Each success contributes $\theta$ and each failure contributes $1-\theta$.
+There are $\binom ns$ ways to arrange the successes. The likelihood and
+the prior density are therefore
+
+$$P(S=s\mid\theta)=\binom ns\theta^s(1-\theta)^{n-s},
+\qquad p(\theta)=\frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)}.$$
+
+Bayes' theorem tells us to multiply. The factors $\binom ns$ and
+$1/B(a,b)$ are the same for every $\theta$, so they cancel when we
+divide by the total area.
+
+$$\begin{aligned}
+p(\theta\mid S=s)
+&\propto\theta^s(1-\theta)^{n-s}\theta^{a-1}(1-\theta)^{b-1}\\
+&=\theta^{a+s-1}(1-\theta)^{b+n-s-1}.
+\end{aligned}$$
+
+Matching the exponents with the Beta density gives
+$\theta\mid S=s\sim\operatorname{Beta}(a+s,b+n-s)$.
+The area of the last expression is $B(a+s,b+n-s)$.
+
+The mean of a Beta distribution is its first parameter divided by the
+sum of both parameters. Split the numerator into $a$ and $s$.
+
+$$\begin{aligned}
+E[\theta\mid S=s]
+&=\frac{a+s}{a+b+n}\\
+&=\frac{a+b}{a+b+n}\frac{a}{a+b}
++\frac{n}{a+b+n}\frac{s}{n}.
+\end{aligned}$$
+
+The prior mean receives weight $(a+b)/(a+b+n)$. For fixed $a,b$, the
+sample proportion receives an increasing share as $n$ grows.
+:::
+
+## Exercise 2. Calculate the forecast by hand
+
+Use the manager's twelve months and the Beta(5,5) prior.
+
+1. Calculate the prior mean and the observed frequency. Predict where
+   the posterior mean will lie before calculating it
+2. Find the posterior distribution, its mean and its variance.
+   Recall that a Beta distribution with mean $\mu$ and parameter sum
+   $c$ has variance $\mu(1-\mu)/(c+1)$
+3. Calculate the probability of beating the benchmark next month and
+   the expected number of outperforming months over the next year.
+   Explain any difference from the manager's forecast
+
+::: {.callout-note collapse="true"}
+## Show the calculation
+
+The prior mean is $5/10=0.5$ and the observed frequency is $9/12=0.75$.
+Both weights are positive, so the posterior mean lies between them.
+Nine successes and three failures give
+
+$$\theta\mid S=9\sim\operatorname{Beta}(5+9,5+3)=\operatorname{Beta}(14,8).$$
+
+The posterior mean and variance are
+
+$$\begin{aligned}
+E[\theta\mid S=9]&=\frac{10}{22}(0.5)+\frac{12}{22}(0.75)
+=\frac{14}{22}\approx0.6364,\\
+\operatorname{Var}(\theta\mid S=9)&=\frac{(14/22)(8/22)}{23}\approx0.0101.
+\end{aligned}$$
+
+At any given $\theta$, the probability of outperformance next month is
+$\theta$. Its posterior average is therefore **63.6%**. The manager uses
+the sample frequency alone. Our prior gives nearly as much weight to 50%
+as the sample gives to 75%.
+
+Each future month has the same forecast probability under this model.
+Summing the twelve probabilities gives $12(14/22)\approx7.64$ expected
+months of outperformance.
+:::
+
+## Exercise 3. Approximate the posterior in Python
+
+We know the exact answer. Can we recover it by applying Bayes' theorem
+at a set of possible values of $\theta$? Keep your calculations in one
+notebook so each step can use the previous results.
+
+### Supplied setup and plots
+
+Run this cell once. The plotting commands are ready to use. You will
+supply the numbers that determine the curves.
 
 ```{python}
 import numpy as np
-import pandas as pd
+import matplotlib.pyplot as plt
 from scipy import stats
 
-import matplotlib.pyplot as plt
+n, s = 12, 9
+a, b = 5, 5
+size = 100
 
-N_TRIALS, SUCCESSES = 12, 9
-A_PRIOR, B_PRIOR = 5.0, 5.0
-exact = stats.beta(A_PRIOR + SUCCESSES, B_PRIOR + N_TRIALS - SUCCESSES)
-rows, grid_data = [], {}
-for size in [25, 100, 1000]:
-    theta = (np.arange(size) + 0.5) / size
-    weight = (stats.binom.pmf(SUCCESSES, N_TRIALS, theta)
-              * stats.beta.pdf(theta, A_PRIOR, B_PRIOR))
-    mass = weight / weight.sum()
-    interval = theta[np.searchsorted(np.cumsum(mass), [0.025, 0.975])]
-    rows.append({'grid': size, 'mean': mass @ theta,
-                 'mean error': abs(mass @ theta - exact.mean()),
-                 'lower': interval[0], 'upper': interval[1],
-                 'P(theta > .5)': mass[theta > 0.5].sum()})
-    grid_data[size] = (theta, mass)
-    assert np.isclose(mass.sum(), 1)
-pd.DataFrame(rows)
+plt.rcParams.update({"figure.figsize": (9, 4.5), "font.size": 12,
+                     "axes.spines.top": False, "axes.spines.right": False})
+blue, brown, grey = "#527a99", "#aa8066", "#777777"
+
+
+def plot_inputs(theta, prior, likelihood):
+    for values, label, color in [(prior, "Prior density", grey),
+                                 (likelihood, "Probability of nine successes", brown)]:
+        fig, ax = plt.subplots(figsize=(9, 4))
+        ax.plot(theta, values, color=color)
+        ax.set(xlabel="Monthly outperformance probability", ylabel=label)
+        ax.grid(axis="y", alpha=0.3)
+        fig.tight_layout()
+        plt.show()
+
+
+def plot_update(theta, prior, likelihood, mass):
+    width = theta[1] - theta[0]
+    fig, ax = plt.subplots()
+    ax.plot(theta, prior, color=grey, ls=":", label="Prior")
+    ax.plot(theta, likelihood / (likelihood.sum() * width),
+            color=brown, ls="--", label="Scaled likelihood")
+    ax.plot(theta, mass / width, color=blue, lw=2.5, label="Posterior")
+    ax.set(xlabel="Monthly outperformance probability", ylabel="Density")
+    ax.grid(axis="y", alpha=0.3)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=3)
+    plt.tight_layout()
+    plt.show()
 ```
 
-```{python}
-theta_grid = np.linspace(0.001, 0.999, 500)
-fig, ax = plt.subplots(figsize=(6, 4))
-ax.plot(theta_grid, exact.pdf(theta_grid), color='black', lw=2, label='analytic Beta posterior')
-for size, colour in zip([25, 100, 1000], ['tab:blue', 'tab:orange', 'tab:green']):
-    theta, mass = grid_data[size]
-    ax.plot(theta, mass * size, lw=1, color=colour, label=f'grid density, {size} points')
-ax.set(xlabel=r'$\theta$', ylabel='density',
-       title='Grid posterior approximations against the analytic Beta density')
-ax.legend()
-plt.tight_layout()
-plt.show()
-```
+### Python 1. Where do the prior and likelihood peak?
 
-The mean should approach 14/22. Interval endpoints move in grid-sized steps,
-so their error need not decrease smoothly at every refinement. The masses sum
-to one; plotted as a density, they must be divided by the cell width. A nonuniform
-grid needs different cell widths, which no longer cancel in normalisation.
-:::
-
-## What the result looks like
-
-```{python}
-sizes = [row['grid'] for row in rows]
-errors = [row['mean error'] for row in rows]
-fig, ax = plt.subplots(figsize=(6, 4))
-ax.loglog(sizes, errors, marker='o', color='steelblue', label='|grid mean − analytic mean|')
-ax.set(xlabel='grid size', ylabel='absolute error in the posterior mean',
-       title='Grid approximation error as the grid is refined')
-ax.legend()
-plt.tight_layout()
-plt.show()
-```
-
-## Discuss the results
-
-The mean should approach 14/22. Interval endpoints move in grid-sized steps,
-so their error need not decrease smoothly at every refinement. The masses sum
-to one; plotted as a density, they must be divided by the cell width. A nonuniform
-grid needs different cell widths, which no longer cancel in normalisation.
-
-Which result reflects the economic model, which reflects the prior, and which could change simply because a new simulation seed was used?
-
-## Second model: counts of rare events
-
-A loan book shows 7 defaults over 800 firm-years. Model the number of
-defaults as Poisson with intensity $\theta$ per firm-year, and use a
-$\operatorname{Gamma}(2, 500)$ prior (shape 2, rate 500): roughly two defaults
-in 500 firm-years of earlier experience.
-
-1. Derive the posterior by multiplying the likelihood kernel
-   $\theta^{s}e^{-n\theta}$ by the prior kernel $\theta^{a-1}e^{-b\theta}$.
-   Show that it is $\operatorname{Gamma}(a+s,\ b+n)$
-2. Write the posterior mean as a weighted average of the prior mean $a/b$ and
-   the observed rate $s/n$. What are the two weights?
-3. Calculate the posterior mean and a 95% credible interval. Note that
-   `scipy.stats.gamma` uses `scale` = 1 / rate
-4. Repeat the calculation on a grid, as in the core assignment, and compare
-   it with the exact answer
+1. Split the interval from zero to one into 100 equal cells. Store the
+   cell width as `width` and the midpoints as `theta`. The first cell
+   runs from 0 to 0.01, so its midpoint is 0.005
+2. Evaluate the Beta prior density using `stats.beta.pdf` and the
+   probability of exactly nine successes using `stats.binom.pmf`.
+   Name the arrays `prior` and `likelihood`
+3. Run `plot_inputs(theta, prior, likelihood)`. Explain the two peaks
 
 ::: {.callout-note collapse="true"}
-## Show the reference implementation
+## Show Python 1
+
+`np.arange(size)` gives the integers 0 through 99. Adding half a cell
+places each point at its midpoint.
 
 ```{python}
-a_g, b_g = 2.0, 500.0      # prior: about 2 defaults in 500 firm-years
-s_ev, n_exp = 7, 800       # data: 7 defaults in 800 firm-years
-
-prior_g = stats.gamma(a_g, scale=1 / b_g)
-post_g = stats.gamma(a_g + s_ev, scale=1 / (b_g + n_exp))
-theta_g = np.linspace(0.0001, 0.03, 400)
-
-fig, ax = plt.subplots(figsize=(6, 4))
-for dist, name, color, ls in [(prior_g, 'prior', 'grey', ':'),
-                              (post_g, 'posterior', 'steelblue', '-')]:
-    dens = dist.pdf(theta_g)
-    ax.plot(theta_g, dens, color=color, ls=ls)
-    i = dens.argmax()
-    ax.text(theta_g[i] + 0.0015, dens[i], name, color=color, va='center')
-ax.axvline(s_ev / n_exp, color='grey', lw=1)
-ax.set(xlabel='default intensity per firm-year', ylabel='density')
-ax.grid(axis='y', alpha=0.3)
-ax.spines[['top', 'right']].set_visible(False)
-plt.tight_layout()
-plt.show()
-
-print(pd.DataFrame({'prior mean': [a_g / b_g], 'observed rate': [s_ev / n_exp],
-                    'posterior mean': [post_g.mean()],
-                    'lower': [post_g.ppf(0.025)], 'upper': [post_g.ppf(0.975)]}))
+width = 1 / size
+theta = (np.arange(size) + 0.5) * width
+prior = stats.beta.pdf(theta, a, b)
+likelihood = stats.binom.pmf(s, n, theta)
+plot_inputs(theta, prior, likelihood)
 ```
 
-The posterior mean, 0.0069, lies between the prior mean 0.004 and the observed
-rate 0.00875. The weights are $b/(b+n)=0.38$ and $n/(b+n)=0.62$: prior
-exposure against observed exposure, just as $a+b$ against $n$ for the coin.
+The prior is symmetric around 0.5. The likelihood peaks at the sample
+proportion 0.75. The grid evaluates both curves just to either side
+of their theoretical peaks. The vertical axes differ because one curve
+shows density and the other shows the probability of a count.
 :::
 
-## Additional practice from the lecture
+### Python 2. How do we turn the curves into probabilities?
 
-The following items extend this week's grid-search exercise for the beta-binomial model.
+1. Approximate the prior probability of each cell using its height times
+   its width. Multiply by the likelihood to obtain `weights`
+2. Divide by the total to obtain posterior cell probabilities `mass`.
+   Check their sum
+3. Run `plot_update(theta, prior, likelihood, mass)`. Which values gained
+   probability relative to the prior?
 
-1. Repeat the grid calculation for $y=9$ successes in $n=12$ trials with a
-   $\text{Beta}(1,1)$ prior and with a $\text{Beta}(50,50)$ prior, on the 1,000-point grid.
-   Report the posterior mean in each case and check it against the weighted-average formula
-   $w\theta_0 + (1-w)\hat\theta$. At what prior sample size does the conclusion
-   $P(\theta > 0.5 \mid y) > 0.9$ break down?
-2. Derive the exact posterior mode $\hat\theta_{\text{mode}} = (y+a-1)/(n+a+b-2)$ for the
-   $\text{Beta}(a,b)$ prior used above, then confirm it numerically as the grid point with
-   the largest posterior mass on the 1,000-point grid, and report how close the two values are
-3. A lender uses the posterior probability $P(\theta > 0.5 \mid y)$ from the core assignment
-   as the trigger for continuing to extend credit to a borrower type. Recompute this
-   probability for a much smaller sample, $y=3$ successes in $n=4$ trials, under the same
-   $\text{Beta}(5,5)$ prior, and discuss whether the lender should treat five extra
-   observations as more or less decision-relevant than the prior
+::: {.callout-note collapse="true"}
+## Show Python 2
 
-## Going further (optional)
+```{python}
+weights = prior * width * likelihood
+mass = weights / weights.sum()
+print(f"Total posterior probability: {mass.sum():.6f}")
+plot_update(theta, prior, likelihood, mass)
+```
 
-1. Replace the prior by a two-component Beta mixture. Update both component
-   parameters and the component probabilities. The probabilities change with
-   how well each component predicted the data, an idea we return to in
-   Lecture 9
-2. Redo the 25, 100 and 1,000-point comparison on a grid that is uniform in
-   $\log\!\big(\theta/(1-\theta)\big)$ rather than in $\theta$, keeping
-   track of the varying cell width in the normalisation. Does the
-   approximation error at 25 points shrink or grow, and why?
-3. Repeat the core assignment with log weights, using
-   `scipy.special.logsumexp`, and check that the answer is unchanged
+The sum is one. The common width cancels in the division because every
+cell is equally wide. To plot a density, the supplied code divides each
+posterior cell probability by its width. It also scales the likelihood
+to have unit area for visual comparison.
+
+Around 0.7 the posterior curve lies above the prior. Around 0.3 it lies
+below. Nine successes make the first range more plausible and the second
+less plausible than before.
+:::
+
+### Python 3. What have we learned about the strategy?
+
+1. Calculate the posterior mean by weighting the midpoints by `mass`
+2. Add the probabilities of cells above 0.5. With 100 cells, 0.5 is
+   exactly a cell boundary
+3. Use `np.cumsum(mass)` to accumulate probabilities from left to right.
+   Use `np.searchsorted` to find the first cells reaching 0.025 and 0.975.
+   Use their midpoints as the endpoints of a 95% credible interval
+4. Compare with `stats.beta(a + s, b + n - s)`. Which result answers the
+   manager's question about next month?
+
+::: {.callout-note collapse="true"}
+## Show Python 3
+
+```{python}
+mean = np.sum(theta * mass)
+probability = mass[theta > 0.5].sum()
+cumulative = np.cumsum(mass)
+interval = theta[np.searchsorted(cumulative, [0.025, 0.975])]
+
+exact = stats.beta(a + s, b + n - s)
+print("Quantity                 Grid    Exact")
+print(f"Posterior mean         {mean:7.4f}  {exact.mean():7.4f}")
+print(f"Probability above 0.5  {probability:7.4f}  {exact.sf(0.5):7.4f}")
+for q, endpoint in zip([0.025, 0.975], interval):
+    print(f"Quantile {q:5.3f}         {endpoint:7.4f}  {exact.ppf(q):7.4f}")
+```
+
+`sf(0.5)` gives the area above one half. `ppf(q)` gives the value with
+fraction `q` of the posterior area below it. The exact quantiles can
+fall between grid points.
+
+There is about **90.5% posterior probability that the strategy's monthly
+outperformance probability exceeds one half**. For next month, average
+the possible monthly probabilities themselves. That gives the **63.6%**
+forecast from Exercise 2.
+:::
+
+## Discussion and questions
+
+A colleague says, “I'm 90% sure the strategy beats its benchmark more
+often than it loses, so I'd invest.” Which part can our calculation
+support? What information would you still need? Would a finer grid help?
+
+::: {.callout-note collapse="true"}
+## Discuss the investment decision
+
+The posterior supports the claim about frequency under our assumptions.
+A strategy that wins one percentage point in nine months and loses five
+in each of the other three has a negative average monthly excess return,
+$(9-15)/12=-0.5$ percentage points. The signs alone hide those magnitudes.
+
+A finer grid improves numerical accuracy. Learning about returns requires
+observations of their sizes. Lecture 2 models those returns directly.
+:::
+
+## Additional practice
+
+The following exercises are for independent study. Each has a separate solution.
+
+### A. Prior sensitivity
+
+Keep nine successes in twelve trials. Predict how the posterior mean
+changes under Beta(1,1), Beta(5,5) and Beta(50,50) priors. Calculate
+each mean and the posterior probability above 0.5.
+
+::: {.callout-note collapse="true"}
+## Show the sensitivity calculation
+
+```{python}
+for strength in [1, 5, 50]:
+    post = stats.beta(strength + 9, strength + 3)
+    print(f"Beta({strength},{strength}): {post.mean():.3f}, {post.sf(0.5):.3f}")
+```
+
+The means are $10/14$, $14/22$ and $59/112$. All priors centre on one
+half. The last gives that centre a weight of 100 against 12 observations,
+so its posterior mean stays closest to one half.
+:::
+
+### B. More observations
+
+Repeat the comparison with 90 successes in 120 months. The frequency is
+unchanged. How do the means and intervals change?
+
+::: {.callout-note collapse="true"}
+## Show the sample size comparison
+
+```{python}
+for trials, wins in [(12, 9), (120, 90)]:
+    for strength in [1, 5, 50]:
+        post = stats.beta(strength + wins, strength + trials - wins)
+        low, high = post.interval(0.95)
+        print(f"n={trials}, prior Beta({strength},{strength}): "
+              f"mean {post.mean():.3f}, interval [{low:.3f}, {high:.3f}]")
+```
+
+For Beta(5,5), the mean rises from $14/22$ to $95/130$. The prior's
+share falls from $10/22$ to $10/130$. Each interval narrows because
+the posterior parameter sum increases and the mean moves away from 0.5.
+:::
+
+### C. More grid points
+
+Keep the original data and Beta(5,5) prior. Compare 25, 100 and 1,000
+cells. How do you handle the cell centred exactly at 0.5 on the first grid?
+
+::: {.callout-note collapse="true"}
+## Show the approximation errors
+
+The middle cell on the 25-cell grid covers 0.48 to 0.52. Our rectangle
+approximation assigns half of its mass to each side of the threshold.
+
+```{python}
+benchmark = stats.beta(14, 8)
+for cells in [25, 100, 1000]:
+    grid = (np.arange(cells) + 0.5) / cells
+    raw = stats.beta.pdf(grid, 5, 5) * stats.binom.pmf(9, 12, grid)
+    probabilities = raw / raw.sum()
+    above = probabilities[grid > 0.5].sum() + 0.5 * probabilities[grid == 0.5].sum()
+    print(f"{cells} cells: mean error {abs(grid @ probabilities - benchmark.mean()):.2e}, "
+          f"probability error {abs(above - benchmark.sf(0.5)):.2e}")
+```
+
+Both errors measure numerical approximation. The analytical posterior
+remains Beta(14,8) because the data and prior are unchanged.
+:::
+
+### D. A different likelihood for loan defaults
+
+A lender observes seven defaults over 800 firm-years of exposure. Assume
+a Poisson count with mean $n\theta$, where $n$ is exposure and $\theta$
+is the default rate per firm-year. Use a Gamma prior with shape $a=2$
+and rate $b=500$.
+
+1. Multiply the likelihood shape $\theta^s e^{-n\theta}$ for $s$ defaults
+   by the prior shape $\theta^{a-1}e^{-b\theta}$. Identify the posterior
+2. Write its mean as a weighted average of $a/b$ and $s/n$
+3. Calculate a 95% credible interval and compare with a grid approximation
+
+::: {.callout-note collapse="true"}
+## Show the Poisson–Gamma solution
+
+The product is proportional to $\theta^{a+s-1}e^{-(b+n)\theta}$.
+This gives a Gamma posterior with shape 9 and rate 1,300. Its mean is
+
+$$\frac{a+s}{b+n}
+=\frac{b}{b+n}\frac ab+\frac{n}{b+n}\frac sn
+=\frac9{1300}\approx0.00692.$$
+
+Prior and sample weights are $500/1300$ and $800/1300$. SciPy uses
+the reciprocal of the rate as its scale. The grid stops at 0.04, so
+check the omitted posterior probability as well as the cell width.
+
+```{python}
+rate_post = stats.gamma(9, scale=1 / 1300)
+rates = (np.arange(4000) + 0.5) * 0.04 / 4000
+raw = stats.gamma.pdf(rates, 2, scale=1 / 500) * stats.poisson.pmf(7, 800 * rates)
+rate_mass = raw / raw.sum()
+print("Exact:", rate_post.mean(), rate_post.interval(0.95))
+print("Grid:", rates @ rate_mass, rates[np.searchsorted(rate_mass.cumsum(), [0.025, 0.975])])
+print("Probability beyond grid:", rate_post.sf(0.04))
+```
+:::
+
+### E. Naive Bayes and spam classification
+
+Six emails have been labelled by hand. A new email arrives, and we want the
+probability that it is spam. The example follows the first practical of the
+Bayesian course at Universidad Politécnica de Madrid (UPM).
+
+| Label | Email |
+|:--|:--|
+| spam | "send us your password" |
+| ham | "send us your review" |
+| ham | "password review" |
+| spam | "review us" |
+| spam | "send your password" |
+| spam | "send us your account" |
+
+: {.striped}
+
+Each email is described by which of the six words it contains: review, send,
+us, your, password, account. As with the coin tosses given $\theta$, we assume
+that the words are independent once we know whether an email is spam or ham.
+This is why the method is called naive Bayes.
+
+1. Estimate $\Pr(\text{spam})$ and $\Pr(\text{review}\mid\text{spam})$,
+   $\Pr(\text{review}\mid\text{ham})$ by relative frequencies. Use Bayes'
+   theorem to compute $\Pr(\text{spam}\mid\text{review})$
+2. Compute $\Pr(\text{spam}\mid\text{review your account})$ with the same
+   frequency estimates. Treat a word that does not appear as a failure, with
+   probability $1-\Pr(\text{word}\mid\text{class})$. What goes wrong, and why?
+3. Put a uniform $\operatorname{Beta}(1,1)$ prior on $\Pr(\text{spam})$ and
+   on every word probability. Derive the posterior of $\Pr(\text{spam})$ and
+   use posterior means as estimates. Repeat tasks 1 and 2
+
+::: {.callout-note collapse="true"}
+## Show the answers
+
+1. Four of six emails are spam, so $\Pr(\text{spam})=4/6$. "review" appears
+   in one of four spam emails and in both ham emails:
+
+$$
+\Pr(\text{spam}\mid\text{review})
+=\frac{\frac14\cdot\frac46}{\frac14\cdot\frac46+\frac22\cdot\frac26}=\frac13
+$$
+
+2. "account" never appears in a ham email, so $\Pr(\text{account}\mid\text{ham})=0$
+   The ham likelihood is zero and $\Pr(\text{spam}\mid\text{review your account})=1$,
+   whatever the other words say. Any email containing "account" is classified
+   as spam, because one word that was never seen in six emails rules out ham
+   completely
+
+3. With four spam and two ham emails, the likelihood is $\theta_s^{4}(1-\theta_s)^{2}$
+   and the prior is constant, so
+
+$$
+\theta_s\mid\text{data}\sim\operatorname{Beta}(1+4,\,1+2),\qquad
+\Pr(\text{spam})=\frac{1+4}{2+6}=\frac58
+$$
+
+   Each word probability is updated the same way, with posterior mean
+   $(1+k)/(2+N)$ for a word seen in $k$ of $N$ emails of that class. For
+   "review": $\Pr(\text{review}\mid\text{spam})=2/6$ and
+   $\Pr(\text{review}\mid\text{ham})=3/4$. Then
+
+$$
+\Pr(\text{spam}\mid\text{review})
+=\frac{\frac26\cdot\frac58}{\frac26\cdot\frac58+\frac34\cdot\frac38}\approx0.426
+$$
+
+   For "review your account", every probability is now positive. The likelihoods
+   are $\frac26\cdot\frac26\cdot\frac26\cdot\frac46\cdot\frac36\cdot\frac26=0.0041$
+   for spam and $\frac34\cdot\frac24\cdot\frac24\cdot\frac24\cdot\frac24\cdot\frac14=0.0117$
+   for ham (words in the order review, send, us, your, password, account), so
+
+$$
+\Pr(\text{spam}\mid\text{review your account})
+=\frac{0.0041\cdot\frac58}{0.0041\cdot\frac58+0.0117\cdot\frac38}\approx0.37
+$$
+
+   The email is now classified as ham. The uniform prior acts like one extra
+   success and one extra failure for every probability, so no estimate is
+   exactly zero. In machine learning this is known as Laplace smoothing
+:::
