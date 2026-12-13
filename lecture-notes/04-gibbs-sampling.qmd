@@ -17,10 +17,11 @@ format:
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}
 
-- Direct simulation in Lecture 3 began with the **marginal posterior** of the variance. A different prior can make that first draw difficult
-- A **full conditional** describes one unknown given the data and all other unknowns. Gibbs sampling draws from each full conditional in turn
-- One **sweep** updates every block once. Use the latest draw in each update
-- The resulting draws form a **Markov chain**. Check how well it explores the posterior and how dependence affects numerical accuracy
+**When drawing directly from the joint posterior is difficult, Gibbs sampling updates one parameter block at a time using its full conditional distribution.**
+
+- A full conditional holds the other parameters fixed at their latest values.
+- One sweep updates every block once.
+- The draws form a Markov chain. Check how well it explores the posterior and account for dependence when estimating numerical accuracy.
 :::
 
 ## What changes when we change the prior? {#sec-motivation}
@@ -1012,6 +1013,3 @@ lacks a familiar sampling rule.
 
 - Casella and George (1992), *Explaining the Gibbs Sampler*, on sampling from full conditionals
 - Gelfand and Smith (1990), *Sampling-Based Approaches to Calculating Marginal Densities*, on recovering marginal distributions from joint draws
-- Koop (2003), *Bayesian Econometrics*, on regression with independent priors and Gibbs sampling
-- Bauwens, Lubrano and Richard (1999), *Bayesian Inference in Dynamic Econometric Models*, on posterior simulation
-- Robert and Casella (2004), *Monte Carlo Statistical Methods*, on Markov chains and convergence

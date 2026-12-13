@@ -35,10 +35,12 @@ BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
 ## What you should take away
 
 ::: {.callout-tip icon=false}
-- We can compare posterior density values even when we cannot draw a full conditional
-- Metropolis–Hastings corrects for how we propose a move. A rejection repeats the current state
-- Hamiltonian Monte Carlo uses gradients to construct proposals. NUTS chooses how far to travel
-- Compare precision for the same posterior quantity and the time it took to estimate it
+
+**When full conditionals are hard to sample, we can construct a Markov chain using a posterior density known up to a constant.**
+
+- Metropolis–Hastings corrects for the proposal probabilities. A rejection repeats the current draw.
+- HMC uses gradients to propose moves. NUTS adapts the length of the simulated path.
+- Compare precision for the same posterior quantity. Acceptance rates alone cannot establish accuracy.
 :::
 
 ::: {.notes}
@@ -802,6 +804,8 @@ Derive the target, work through a rejection by hand and program the random walk.
 Compare your results with fixed-length HMC and PyMC's NUTS.
 
 [Student notebook](../downloads/week-05-student.ipynb) · [Solution notebook](../downloads/week-05-solution.ipynb) · [Mroz data](../data/mroz.csv)
+
+**Reading** · Chib and Greenberg (1995) · Hoffman and Gelman (2014)
 
 ## What can we now compute?
 

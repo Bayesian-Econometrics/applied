@@ -19,10 +19,11 @@ format:
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}
 
-- The observed proportion estimates an unknown probability.
-- Bayes' theorem combines the prior and the likelihood to give the posterior.
-- We average predictions over the posterior to account for uncertainty about the parameter.
-- **Three different questions.** How likely is $\theta>0.5$ given the sample? How likely is a head on the next toss? How often would a fair coin produce at least this many heads (the one-sided p-value)?
+**Bayes’ theorem updates our uncertainty about an unknown parameter when we observe data.**
+
+- The sample proportion estimates the underlying probability.
+- The likelihood tells us how probable the observations are at each parameter value.
+- A posterior probability about the parameter, a forecast for the next observation and a p-value answer three different questions.
 :::
 
 ## What do we want to learn from data? {#sec-motivation}
@@ -1454,4 +1455,3 @@ analytical results. What changes if you use 25 or 1,000 cells instead of 100?
 
 - Koop (2003), *Bayesian Econometrics*, Chapter 1, introduces estimation, prediction and model comparison
 - Zellner (1971), *An Introduction to Bayesian Inference in Econometrics*, develops the probability foundations of Bayesian inference
-- Chivers (2024), *Everything Is Predictable*, Introduction, gives everyday examples of how prior information affects conclusions

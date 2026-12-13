@@ -34,10 +34,12 @@ BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
 ## What you should take away
 
 ::: {.callout-tip icon=false}
-- Changing a prior can make direct posterior simulation difficult
-- Gibbs sampling draws one block at a time, conditional on the latest values of the other blocks
-- Each complete sweep gives a new pair of coefficients and variance
-- Dependence affects how precisely we can estimate a posterior average
+
+**When drawing directly from the joint posterior is difficult, Gibbs sampling updates one parameter block at a time using its full conditional distribution.**
+
+- A full conditional holds the other parameters fixed at their latest values.
+- One sweep updates every block once.
+- The draws form a Markov chain. Check how well it explores the posterior and account for dependence when estimating numerical accuracy.
 :::
 
 ::: {.notes}
@@ -672,8 +674,7 @@ A binary outcome requires a probability model. A logistic likelihood and a Norma
 
 How can we generate draws when the conditional distribution also lacks a familiar sampling rule?
 
-**Reading**
-Koop (2003), *Bayesian Econometrics*, on regression with independent priors. Robert and Casella (2004), *Monte Carlo Statistical Methods*, on Markov chains.
+**Reading** · Casella and George (1992) · Gelfand and Smith (1990)
 
 ## Optional — How much precision does each quarter get?
 

@@ -42,10 +42,12 @@ def md_table(df, digits=4):
 ## What you should take away
 
 ::: {.callout-tip icon=false}
-- Market beta measures how expected bank excess returns change when the market excess return rises by one percentage point.
-- The posterior combines prior information with the observed returns.
-- Averaging over the unknown error variance gives a Student-$t$ distribution for beta.
-- The posterior probability that bank beta exceeds one is 98.2%. If the market excess return is −5%, the probability that banks underperform the market that month is 64.2%.
+
+**The joint posterior of the regression coefficients and error variance lets us estimate market exposure and predict a new return.**
+
+- The posterior combines prior information with observed returns.
+- Averaging over the unknown error variance gives a Student-$t$ posterior for market beta.
+- The probability that bank beta exceeds one is 98.2%. At a market excess return of −5%, the probability of underperformance is 64.2%.
 :::
 
 ## What if the market falls 5%?
@@ -590,7 +592,7 @@ Could we recover it using simulated coefficient draws?
 Lecture 3 uses the same idea to estimate posterior expectations when
 the integral has no convenient analytical solution.
 
-**Reading:** Koop (2003), Ch. 2–3; Bauwens, Lubrano and Richard (1999), Sections 2.7 and 5.3.
+**Reading** · Koop (2003), Chapters 2–3 · Box and Tiao (1973)
 
 ## Appendix · Equal variance, different tails
 

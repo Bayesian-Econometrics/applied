@@ -17,10 +17,11 @@ format:
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}
 
-- To sample from many posteriors we only need to **compare density values**. The unknown normalising constant cancels
-- **Metropolis–Hastings (MH)** proposes a move and corrects for how often we would propose the reverse move. If we reject, we record the current value again
-- **Hamiltonian Monte Carlo (HMC)** uses derivatives to propose a sequence of coordinated moves. **NUTS** chooses how far to explore on each iteration
-- Compare the precision of the same posterior quantity across samplers. A high acceptance rate alone tells us little about that precision
+**When full conditionals are hard to sample, we can construct a Markov chain using a posterior density known up to a constant.**
+
+- Metropolis–Hastings corrects for the proposal probabilities. A rejection repeats the current draw.
+- HMC uses gradients to propose moves. NUTS adapts the length of the simulated path.
+- Compare precision for the same posterior quantity. Acceptance rates alone cannot establish accuracy.
 :::
 
 ## What if we cannot draw a full conditional? {#sec-motivation}
@@ -1148,8 +1149,5 @@ about coefficients that the data barely identify. We turn to shrinkage priors.
 
 ### Reading guide
 
-- Robert and Casella (2004), *Monte Carlo Statistical Methods*, on Metropolis–Hastings
-- Koop (2003), *Bayesian Econometrics*, on posterior simulation
-- Gelman et al. (2013), *Bayesian Data Analysis*, third edition, on Hamiltonian Monte Carlo
 - Chib and Greenberg (1995), *Understanding the Metropolis-Hastings Algorithm*, on the acceptance rule
 - Hoffman and Gelman (2014), [The No-U-Turn Sampler](https://jmlr.org/papers/v15/hoffman14a.html), on adaptive path length

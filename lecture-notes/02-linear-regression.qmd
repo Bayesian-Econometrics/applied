@@ -17,10 +17,11 @@ format:
 ::: {.callout-tip icon=false}
 ## Key takeaways {.unnumbered}
 
-- Market beta measures how expected bank excess returns change when the market excess return rises by one percentage point.
-- The posterior combines prior information with the observed returns.
-- Averaging over the unknown error variance gives a Student-$t$ distribution for beta.
-- The posterior probability that bank beta exceeds one is 98.2%. If the market excess return is −5%, the probability that banks underperform the market that month is 64.2%.
+**The joint posterior of the regression coefficients and error variance lets us estimate market exposure and predict a new return.**
+
+- The posterior combines prior information with observed returns.
+- Averaging over the unknown error variance gives a Student-$t$ posterior for market beta.
+- The probability that bank beta exceeds one is 98.2%. At a market excess return of −5%, the probability of underperformance is 64.2%.
 :::
 
 ## How much market risk do banks carry? {#sec-motivation}
@@ -1564,19 +1565,11 @@ will then have a concrete computational purpose.
 
 ### Reading guide
 
-- **Koop (2003), *Bayesian Econometrics*, Chapters 2–3:** the Normal linear regression model, conjugate analysis and interpretation of posterior quantities.
-- **Bauwens, Lubrano and Richard (1999), *Bayesian Inference in Dynamic Econometric Models*, Sections 2.7 and 5.3:** conjugate regression analysis; Section 4.2 discusses prior elicitation.
-- **Box and Tiao (1973), *Bayesian Inference in Statistical Analysis*:** background on Normal-model inference and Bayesian uncertainty.
+- Koop (2003), *Bayesian Econometrics*, Chapters 2–3, on conjugate priors and posterior inference in linear regression
+- Box and Tiao (1973), *Bayesian Inference in Statistical Analysis*, on inference about the mean and variance of a normal distribution
 
 When a source uses precision $h=1/\sigma^2$, our $IG(a_0,d_0)$ for variance
 corresponds to a Gamma distribution for $h$ with shape $a_0$ and **rate** $d_0$.
 In the inverted-gamma-2 convention the exponent is minus the scale
 parameter divided by $2\sigma^2$. Matching it to $-d_0/\sigma^2$
 gives a scale parameter of $2d_0$ and degrees of freedom $\nu_0=2a_0$.
-
-In Sylvia Frühwirth-Schnatter's *Bayesian Computing* (Part II, Section 2.3),
-$N$ counts observations and $d$ counts regressors, our $n$ and $k$.
-The conjugate model uses $G^{-1}(c_0,C_0)$ for our $IG(a_0,d_0)$,
-with $c_0=a_0$ and $C_0=d_0$. The coefficient update gives
-$b_N=b_1$ and $B_N=B_1$. For the variance, $S_\varepsilon=Q$,
-so $c_N=c_0+N/2=a_1$ and $C_N=C_0+S_\varepsilon/2=d_1$.

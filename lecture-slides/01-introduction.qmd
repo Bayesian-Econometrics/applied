@@ -32,10 +32,12 @@ BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
 ## What you should take away
 
 ::: {.callout-tip icon=false}
-- The observed proportion is evidence about an unknown probability
-- A **likelihood** describes how well parameter values explain the observations
-- A **prior** and the likelihood give a **posterior distribution**
-- A posterior probability about $\theta$, a next-toss forecast and a p-value answer three different questions
+
+**Bayes’ theorem updates our uncertainty about an unknown parameter when we observe data.**
+
+- The sample proportion estimates the underlying probability.
+- The likelihood tells us how probable the observations are at each parameter value.
+- A posterior probability about the parameter, a forecast for the next observation and a p-value answer three different questions.
 :::
 
 ## What can last year's returns tell us?
@@ -549,6 +551,8 @@ forecasts a probability of $9/12=75\%$ for next month.
 [Open the exercise and download the notebooks](../exercise-sessions/01-introduction.qmd)
 
 [Lecture notes](../lecture-notes/01-introduction.qmd) · [Course information](../course-information.qmd)
+
+**Reading** · Koop (2003) · Zellner (1971)
 
 ## Appendix — Which priors stay in the same family?
 
