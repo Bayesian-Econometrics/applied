@@ -52,17 +52,28 @@ We can use the same sample to answer several questions.
 
 ### Two interpretations of probability
 
-Let $\theta$ denote the unknown probability of underperformance in a
-month. Suppose we could observe many samples of twelve months under
-the same conditions. Even if $\theta$ were fixed, the number of months
-of underperformance would vary from one sample to the next.
+Let $\theta$ denote the unknown monthly probability of underperformance.
+We use the share of months in which the market underperforms to estimate it.
 
-In the **frequentist interpretation**, a probability describes the
-long-run relative frequency of an event under repeated sampling.
-In frequentist inference, $\theta$ is fixed and unknown. We study how
-an estimator such as the sample proportion varies across samples.
-For example, how often would an interval constructed by a given procedure
-contain the true $\theta$?
+An **estimator** is a rule we can apply to any sample. Write $\hat\theta$
+for our rule, read “theta hat”.
+
+$$\hat\theta=\frac{\text{number of months of underperformance}}{12}.$$
+
+An **estimate** is the number we obtain when we apply the rule to a
+particular sample. In 2024 it was $3/12=0.25$. A different sample might
+give seven such months and an estimate of $7/12$.
+
+In **frequentist inference** the parameter is fixed and unknown.
+Suppose, for the purpose of a calculation, that its true value is 0.5.
+If we repeatedly observed twelve months under those conditions, how often
+would our estimator exceed the true value?
+
+Half of twelve is six. With six months of underperformance the estimate
+would equal 0.5. To exceed 0.5 we need at least seven. The probability
+we seek describes how often a **sample** would give seven or more such
+months under the stated assumption. We have made no claim that 0.5
+is the actual value.
 
 In the **Bayesian interpretation**, probability can also express a
 degree of belief about an unknown quantity given the available information.
@@ -74,11 +85,14 @@ use Bayes' theorem to obtain the **posterior distribution**. This lets
 us ask, for example, what probability we assign to $\theta>0.5$ given
 the observations.
 
-Both approaches allow for sampling variation. In the frequentist
-calculation we fix the parameter and consider different samples.
-In the Bayesian calculation we condition on the sample we observed
-and compare possible parameter values. We will use the same observations
-to see why a p-value, a posterior probability and a forecast can differ.
+Compare the two questions. In the first, the hat is on $\hat\theta$.
+We specify a value for $\theta$ and ask how often the estimator would
+cross a threshold in repeated samples. In the second, we already know
+the estimate was 0.25. We ask how plausible it is that the **underlying
+probability** exceeds 0.5. Both approaches allow for sampling variation.
+
+We will use a coin to calculate a p-value, a posterior probability and
+a forecast from the same observations.
 
 ### Why might two analysts disagree?
 
@@ -997,6 +1011,13 @@ Assume the null hypothesis of a fair coin, $H_0:\theta=0.5$. For the
 alternative $H_1:\theta>0.5$, larger head counts provide stronger evidence
 against the null. The one-sided **p-value** asks how often a fair coin
 would produce at least seven heads in ten tosses.
+
+Let $S$ count heads. Our estimator is $\hat\theta=S/10$. The observed
+estimate is $7/10=0.7$. A new estimate would be at least that large
+exactly when $S\ge7$. This time we compare the estimator with the
+observed 0.7, rather than asking whether it exceeds 0.5.
+
+$$P(\hat\theta\ge0.7\mid\theta=0.5)=P(S\ge7\mid\theta=0.5).$$
 
 Each sequence has probability $1/2^{10}$. Using the binomial count formula,
 

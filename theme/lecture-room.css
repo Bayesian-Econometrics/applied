@@ -60,6 +60,20 @@
   max-height: 370px;
 }
 
+.reveal .slides section.level2.market-questions table {
+  width: auto !important;
+  table-layout: auto;
+  margin-inline: auto;
+}
+
+.reveal .slides .market-questions col {
+  width: auto !important;
+}
+
+.reveal .slides .market-questions :is(th, td):first-child {
+  padding-right: 1.3em;
+}
+
 .reveal .slides .probability-comparison col:nth-child(1) {
   width: 61% !important;
 }

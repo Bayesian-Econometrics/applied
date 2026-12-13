@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="slide-logo" viewBox="0 0 170 50" width="170" height="50" role="img" aria-label="University of Freiburg">
+  <rect width="5" height="50" fill="#c1002a"/>
+  <g font-family="Roboto, Arial, sans-serif" fill="#004a99">
+    <text x="14" y="23" font-size="20" font-weight="500">UNI FREIBURG</text>
+    <text x="14" y="41" font-size="12">Albert-Ludwigs-Universität</text>
+  </g>
+</svg>

@@ -30,6 +30,15 @@ $selection-bg: #cfe0f2 !default;
 
 /*-- scss:rules --*/
 
+.reveal.has-logo .slide-logo {
+  height: 50px;
+  max-height: 7vh;
+  width: auto;
+  max-width: 22vw;
+  right: 12px;
+  bottom: 8px;
+}
+
 .reveal a {
   line-height: 1.5em;
 }

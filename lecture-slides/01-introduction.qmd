@@ -47,41 +47,50 @@ Bayes’ theorem combines the prior and the likelihood to give the **posterior d
 A p-value, a posterior probability and a forecast answer three different questions.
 :::
 
-## What can last year's returns tell us?
+## What can last year's returns tell us? {.market-questions}
 
 In 2024 the US stock market earned less than the risk-free rate in
 3 of 12 months. The observed frequency was $3/12=25\%$.
 
-Let $\theta$ denote the unknown probability that the market earns less than the risk-free rate in a given month.
+Let $\theta$ be the unknown probability of underperformance in a given month.
 
 | Task | Question |
 |:--|:--|
 | Estimation | What is our estimate of $\theta$? |
-| Uncertainty | How precisely can we estimate $\theta$ from twelve months? |
-| Assessing a hypothesis | How likely is it that $\theta>0.5$? |
-| Prediction | Will the market underperform in January 2025? How often in the next twelve months? |
+| Uncertainty | How precise is our estimate? |
+| Hypothesis | How likely is $\theta>0.5$? |
+| Prediction | Will the market underperform in January? |
 
-Using a sample to draw conclusions about an unknown quantity is called
-**statistical inference**.
+How often might the market underperform in the next twelve months?
+
+Using a sample to draw conclusions about an unknown quantity is called **statistical inference**.
 
 ## What does probability describe?
 
-**Frequentist inference** treats $\theta$ as fixed. Imagine observing
-many samples of twelve months under the same conditions. How much would
-the estimated frequency vary across samples?
+The **parameter** $\theta$ is the unknown probability of a negative excess return in a month.
 
-**Bayesian inference** also uses probability to express uncertainty
-about $\theta$. Given what we knew before 2024 and the twelve returns
-we observed, which values of $\theta$ are now plausible?
+Our **estimator** $\hat\theta$ is the number of such months divided by 12.
+The **estimate** for 2024 is $3/12=0.25$.
 
-Both approaches can produce forecasts. Today we will derive a forecast
-that accounts for uncertainty about $\theta$.
+. . .
+
+**Frequentist question.** Suppose $\theta=0.5$. How often would a sample of twelve months give $\hat\theta>0.5$?
+
+. . .
+
+Six negative months give $6/12=0.5$. We need **seven or more**.
+
+. . .
+
+**Bayesian question.** Given our prior information and the three negative months we observed, how likely is $\theta>0.5$?
 
 ## Seven heads in ten tosses
 
 We can code both questions as yes or no. Did the market underperform? Did the coin land heads?
 
 **H H T H H T H T H H**
+
+. . .
 
 Let $\theta$ denote the probability of heads. We observed seven heads
 in ten tosses, so the sample proportion is $7/10=0.7$.
@@ -101,7 +110,9 @@ Two independent tosses of a fair coin give four equally likely outcomes.
 | TH | No | Yes |
 | TT | No | No |
 
-Given $B$, we can exclude TT. Two of the three remaining outcomes start with heads. We write $P(A\mid B)=2/3$.
+. . .
+
+Before learning $B$, $P(A)=2/4$. Given $B$, exclude TT. HH and HT start with heads, so $P(A\mid B)=2/3$.
 
 ## Joint probability and Bayes’ theorem
 
@@ -132,32 +143,42 @@ Write $Y_i=1$ for heads and $Y_i=0$ for tails. We observe
 $y=(1,1,0,1,1,0,1,0,1,1)$.
 
 Every toss has the same heads probability $\theta$. Given $\theta$, the
-tosses are independent (**conditional independence**). We multiply
-seven factors of $\theta$ and three of $1-\theta$.
+tosses are independent (**conditional independence**).
+
+. . .
+
+HHT gives $\theta\cdot\theta\cdot(1-\theta)$. The full sequence gives $\theta^7(1-\theta)^3$.
+
+. . .
 
 | Proposed heads probability | Probability of this sequence |
 |:--|--:|
 | $\theta=0.5$ | $0.5^{10}\approx0.000977$ |
 | $\theta=0.7$ | $0.7^7(0.3)^3\approx0.002224$ |
 
+. . .
+
 The sequence is $0.002224/0.000977\approx2.28$ times as probable
 under $\theta=0.7$ as under $\theta=0.5$.
 
 ## How does the evidence change our probabilities?
 
-Give each of two possible values, $\theta=0.5$ and $\theta=0.7$,
-prior probability $1/2$. Multiply each sequence probability by $1/2$ and add
-to get the probability of the sequence. Bayes' theorem gives
+We select one of two coins with equal probability. Which coin is more likely after observing the sequence $y$?
 
 . . .
 
-$$P(\theta=0.7\mid y)
-\approx\frac{(1/2)0.002224}{(1/2)0.002224+(1/2)0.000977}
-\approx0.695.$$
+| Coin | Prior | Probability of $y$ | Joint probability |
+|:--|--:|--:|--:|
+| $\theta=0.5$ | $1/2$ | 0.000977 | $(1/2)0.000977$ |
+| $\theta=0.7$ | $1/2$ | 0.002224 | $(1/2)0.002224$ |
 
-The denominator follows the **law of total probability**. We add the
-probabilities of observing the sequence in each of the two cases,
-weighted by their prior probabilities.
+Add the two joint probabilities to get the probability of $y$ (**law of total probability**).
+
+. . .
+
+$$P(\theta=0.7\mid y)\approx
+\frac{(1/2)0.002224}{(1/2)0.000977+(1/2)0.002224}
+=\frac{2224}{3201}\approx69.5\%.$$
 
 ## Which value maximises the likelihood?
 
@@ -211,12 +232,19 @@ A **prior distribution** expresses what we believe before seeing the sample.
 
 ## A density assigns probabilities through areas
 
-Consider the prior density $p(\theta)=6\theta(1-\theta)$ on $[0,1]$.
-Its total area is one. How much lies between 0.4 and 0.6?
+To favour values near 0.5, start with $\theta(1-\theta)$. What is its area?
+
+. . .
+
+$$\int_0^1(\theta-\theta^2)\,d\theta=\frac12-\frac13=\frac16.$$
+
+Multiply by six. How much probability lies between 0.4 and 0.6?
+
+. . .
 
 ```{python}
 #| label: prior-area
-#| out-height: "305px"
+#| out-height: "255px"
 x = np.linspace(0, 1, 1001)
 density = 6 * x * (1 - x)
 left, right = 0.4, 0.6
@@ -280,27 +308,28 @@ How much probability does it assign to a narrow interval?
 Split $[0,1]$ into cells of width $\Delta$. Use the density at each
 midpoint as the height of a rectangle.
 
+. . .
+
 | Quantity | Approximation |
 |:--|:--|
 | Prior probability in the interval | $p(\theta)\Delta$ |
 | Probability of the sequence at that parameter value | $p(y\mid\theta)$ |
 | Parameter in the interval **and** observed sequence | $p(y\mid\theta)p(\theta)\Delta$ |
 
-Multiply the prior probability of the interval by the likelihood at its midpoint.
+With 100 cells, cell 61 spans 0.60 to 0.61. Its midpoint is $(0.60+0.61)/2=0.605$.
 
 ## Condition on the observed sequence
 
-Use Beta$(2,2)$. Cell 61 spans 0.60 to 0.61. Its midpoint is 0.605.
+At $\theta=0.605$, the probability of tails is $1-0.605=0.395$. Use Beta$(2,2)$.
 
 - Prior area $\approx 6(0.605)(0.395)(0.01)=0.0143385$
 - Likelihood $=0.605^7(0.395)^3\approx0.00182843$
 
 . . .
 
-Sum the products over all 100 cells (law of total probability). Divide the
-product for cell 61 by that sum.
+The product is 0.000026217. Sum the products over all 100 cells to get the probability of the sequence (law of total probability).
 
-$$\frac{0.0143385\times0.00182843}{0.000932401}\approx0.0281.$$
+$$P(\text{cell 61}\mid y)\approx\frac{0.000026217}{0.000932401}\approx0.0281.$$
 
 . . .
 
@@ -374,6 +403,8 @@ $$p(\theta\mid y)\propto
 \theta^s(1-\theta)^{n-s}\theta^{a-1}(1-\theta)^{b-1}
 =\theta^{a+s-1}(1-\theta)^{b+n-s-1}.$$
 
+. . .
+
 $$\boxed{\theta\mid y\sim\operatorname{Beta}(a+s,b+n-s)=\operatorname{Beta}(a_n,b_n)}.$$
 
 Add heads to the first parameter and tails to the second.
@@ -415,25 +446,24 @@ our posterior under a uniform prior. Our Beta$(2,2)$ prior gives Beta$(9,5)$.
 
 ## The posterior mean combines information
 
-How much weight does the posterior mean give to the prior mean
-$a/(a+b)$ and to the sample proportion $s/n$?
+For Beta$(9,5)$, the first parameter is $2+7$. The two parameters sum to $4+10$. Separate the prior and the data.
+
+$$E[\theta\mid y]=\frac9{14}=\frac2{14}+\frac7{14}.$$
+
+. . .
+
+To recover the prior mean and sample proportion, multiply by $4/4$ and $10/10$.
+
+$$\frac4{14}\frac24+\frac{10}{14}\frac7{10}
+=\frac4{14}(0.5)+\frac{10}{14}(0.7)\approx0.643.$$
+
+. . .
+
+For any Beta$(a,b)$ prior and $s$ heads in $n$ tosses,
 
 $$E[\theta\mid y]=\frac{a+s}{a+b+n}
-=\frac{a}{a+b+n}+\frac{s}{a+b+n}.$$
-
-. . .
-
-Multiply the first term by $(a+b)/(a+b)$ and the second by $n/n$.
-
-$$E[\theta\mid y]=\frac{a+b}{a+b+n}\frac{a}{a+b}
+=\frac{a+b}{a+b+n}\frac{a}{a+b}
 +\frac{n}{a+b+n}\frac{s}{n}.$$
-
-. . .
-
-$$E[\theta\mid y]=\frac4{14}(0.5)+\frac{10}{14}(0.7)=\frac9{14}\approx0.643.$$
-
-The prior receives weight $4/14$ and the ten tosses receive weight
-$10/14$. The posterior mean lies between 0.5 and 0.7.
 
 ## What changes when we observe more tosses?
 
@@ -513,31 +543,38 @@ $$P(\theta>0.5\mid y)=1-0.1334\approx 86.7\%.$$
 
 ## What does a frequentist test ask?
 
-Under $H_0:\theta=0.5$, all $2^{10}=1{,}024$ sequences are equally probable.
+If the coin is fair, all $2^{10}=1{,}024$ sequences are equally probable.
+How often would $\hat\theta=S/10$ reach at least 0.7?
 
-For the alternative $\theta>0.5$, the **one-sided p-value** is the
-probability of at least seven heads under $H_0$.
+. . .
 
-$$
-\begin{aligned}
-P(S\ge7\mid\theta=0.5)
-&=\frac{\binom{10}7+\binom{10}8+\binom{10}9+\binom{10}{10}}{2^{10}}\\
-&=\frac{120+45+10+1}{1{,}024}\approx0.172.
-\end{aligned}
-$$
+| Heads | Positions for tails | Sequences |
+|:--|:--|--:|
+| 7 | Choose 3 of 10 | $10\cdot9\cdot8/(3\cdot2\cdot1)=120$ |
+| 8 | Choose 2 of 10 | $10\cdot9/2=45$ |
+| 9 | Choose 1 of 10 | 10 |
+| 10 | No tails | 1 |
 
-A fair coin produces seven or more heads in about **17.2%** of such samples.
+. . .
+
+For the alternative $\theta>0.5$, the **one-sided p-value** is
+
+$$P(S\ge7\mid\theta=0.5)=\frac{120+45+10+1}{1024}=\frac{176}{1024}\approx17.2\%.$$
 
 ## Does 86.7% mean an 86.7% chance of heads?
 
 Let $Y_{11}$ be the indicator for heads on the next toss. At a given
 $\theta$, $P(Y_{11}=1\mid\theta,y)=\theta$.
 
+. . .
+
 | Possible $\theta$ | Indicator for $\theta>0.5$ | Probability of heads next |
 |---:|---:|---:|
 | 0.4 | 0 | 0.4 |
 | 0.6 | 1 | 0.6 |
 | 0.8 | 1 | 0.8 |
+
+. . .
 
 For the **posterior predictive probability**, average the last column
 over the full posterior.
@@ -553,8 +590,12 @@ $$P(Y_{11}=1\mid y)=\int_0^1\theta p(\theta\mid y)\,d\theta
 | Given the sample, how probable is it that heads are more likely than tails? | $P(\theta>0.5\mid y)$ | 86.7% |
 | Given the sample, how likely is a head on the next toss? | $P(Y_{11}=1\mid y)$ | 64.3% |
 
+. . .
+
 With only 0.5 and 0.7 possible, we assigned 69.5% to 0.7. With a Beta$(2,2)$
 prior, we assign 86.7% to **all values above 0.5 together**.
+
+. . .
 
 With 70 heads in 100 tosses, Beta$(72,32)$ puts over 99.9% above 0.5.
 
@@ -581,9 +622,13 @@ Keep the same coin and assume independent tosses given $\theta$.
 After seven heads and three tails our posterior is Beta$(9,5)$.
 Now observe six more heads and four more tails.
 
+. . .
+
 $$\operatorname{Beta}(9+6,5+4)=\operatorname{Beta}(15,9).$$
 
 Starting with the original prior and all twenty tosses gives
+
+. . .
 
 $$\operatorname{Beta}(2+13,2+7)=\operatorname{Beta}(15,9).$$
 
@@ -625,12 +670,16 @@ months are independent given a common $\theta$ that also applies next year.
 Three negative months and nine other months give the likelihood
 $\theta^3(1-\theta)^9$. With our Beta$(2,2)$ prior,
 
+. . .
+
 $$
 p(\theta\mid y)\propto\theta^3(1-\theta)^9\,\theta(1-\theta)
 =\theta^4(1-\theta)^{10}.
 $$
 
-The exponents are $5-1$ and $11-1$, so $\theta\mid y\sim\operatorname{Beta}(5,11)$.
+$$\theta\mid y\sim\operatorname{Beta}(2+3,2+9)=\operatorname{Beta}(5,11).$$
+
+. . .
 
 - Central 95% credible interval for $\theta$ is $[11.8\%,55.1\%]$
 - January forecast is $5/16=31.25\%$, compared with the observed 25%
@@ -667,6 +716,10 @@ Why does greater confidence in 0.5 raise the forecast?
 ## What did we learn from the data?
 
 We combined a **prior** with the **likelihood** to obtain a **posterior**.
+
+Can you match **64.3%**, **17.2%** and **86.7%** to the three questions?
+
+. . .
 
 - Assume a fair coin. How often do we see at least seven heads in ten tosses? **17.2%** (p-value).
 - Given the data and prior, how probable is $\theta>0.5$? **86.7%** (posterior probability).
