@@ -15,6 +15,8 @@ Each chapter links to its **exercise session** and, where available, its
 **presentation slides**. The slides support classroom presentations; use the
 chapter text for the full explanation and its reading guide for further study.
 
+[Course overview slides](../lecture-slides/00-course-overview.qmd) cover the organisation, structure and examination of the course.
+
 | Lecture | Topic |
 |--:|:--|
 | 1 | [Introduction: the Bayesian paradigm](01-introduction.qmd) |

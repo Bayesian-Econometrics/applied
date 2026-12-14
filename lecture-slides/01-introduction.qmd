@@ -771,4 +771,4 @@ Why does greater confidence in 0.5 raise the forecast?
 
 A p-value, a posterior probability and a forecast answer three different questions.
 
-**Reading** · Koop (2003) · Zellner (1971)
+**Reading** · Koop (2003)

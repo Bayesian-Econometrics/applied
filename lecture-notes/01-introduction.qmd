@@ -1630,4 +1630,3 @@ analytical results. What changes if you use 25 or 1,000 cells instead of 100?
 ### Reading guide
 
 - Koop (2003), *Bayesian Econometrics*, Chapter 1, introduces estimation, prediction and model comparison
-- Zellner (1971), *An Introduction to Bayesian Inference in Econometrics*, develops the probability foundations of Bayesian inference
