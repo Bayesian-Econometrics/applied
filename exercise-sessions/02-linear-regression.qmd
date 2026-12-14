@@ -14,13 +14,13 @@ before opening the solution. Run the setup cell before Python 1.
 
 We use the regression model of the lecture, $y=X\beta+\varepsilon$ with
 $\varepsilon\mid\sigma^2\sim N(0_n,\sigma^2I_n)$. In all examples
-$\beta=(\beta_1,\beta_2)^\top$, where $\beta_1$ is the intercept and
-$\beta_2$ the market beta. The regressor is the market excess return.
+$\beta=(\beta_0,\beta_1)^\top$, where $\beta_0$ is the intercept and
+$\beta_1$ the market beta. The regressor is the market excess return.
 
 | | Noninformative prior | Conjugate prior |
 |:--|:--|:--|
-| Prior | $p(\beta,\sigma^2)\propto1/\sigma^2$ | $\beta\mid\sigma^2\sim N_k(b_0,\sigma^2B_0)$, $\sigma^2\sim IG(a_0,d_0)$ |
-| $\beta\mid\sigma^2,y$ | $N_k(\hat\beta,\sigma^2(X^\top X)^{-1})$ | $N_k(b_1,\sigma^2B_1)$ |
+| Prior | $p(\beta,\sigma^2)\propto1/\sigma^2$ | $\beta\mid\sigma^2\sim N_{k+1}(b_0,\sigma^2B_0)$, $\sigma^2\sim IG(a_0,d_0)$ |
+| $\beta\mid\sigma^2,y$ | $N_{k+1}(\hat\beta,\sigma^2(X^\top X)^{-1})$ | $N_{k+1}(b_1,\sigma^2B_1)$ |
 | $\sigma^2\mid y$ | $IG(\nu/2,\nu s^2/2)$ | $IG(a_1,d_1)$ |
 | $\beta\mid y$ | $t_\nu(\hat\beta,s^2(X^\top X)^{-1})$ | $t_{2a_1}(b_1,(d_1/a_1)B_1)$ |
 
@@ -32,7 +32,7 @@ $d_1=d_0+\frac12\{y^\top y+b_0^\top B_0^{-1}b_0-b_1^\top B_1^{-1}b_1\}$.
 
 The lecture stated that under the noninformative prior
 $p(\beta,\sigma^2)\propto1/\sigma^2$ the marginal posterior of $\beta$ is
-a multivariate Student-$t$ distribution with $\nu=n-k$ degrees of freedom.
+a multivariate Student-$t$ distribution with $\nu=n-k-1$ degrees of freedom.
 Prove it. The joint posterior kernel is
 
 $$p(\beta,\sigma^2\mid y)\propto(\sigma^2)^{-(n+2)/2}
@@ -42,12 +42,12 @@ A(\beta)=\nu s^2+(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta).$$
 You may use two facts.
 
 - The Inverse-Gamma density $IG(a,d)$ integrates to one, so that $\int_0^\infty x^{-(a+1)}\exp(-d/x)\,dx=\Gamma(a)\,d^{-a}$.
-- A $k$-dimensional Student-$t$ distribution $t_\nu(m,S)$ has a density proportional to $\left[\nu+(\beta-m)^\top S^{-1}(\beta-m)\right]^{-(\nu+k)/2}$.
+- A $(k+1)$-dimensional Student-$t$ distribution $t_\nu(m,S)$ has a density proportional to $\left[\nu+(\beta-m)^\top S^{-1}(\beta-m)\right]^{-(\nu+k+1)/2}$.
 
 1. Read the kernel as a function of $\sigma^2$. Which values of $a$ and $d$ match the Inverse-Gamma kernel?
 2. Integrate the kernel over $\sigma^2$. What remains as a function of $\beta$?
 3. Compare the result with the Student-$t$ kernel. Read off the degrees of freedom, the location and the scale matrix.
-4. Under the conjugate prior the joint posterior kernel is $(\sigma^2)^{-(a_1+k/2+1)}\exp\left[-\left\{2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)\right\}/(2\sigma^2)\right]$. Repeat the steps. Which Student-$t$ distribution do you obtain?
+4. Under the conjugate prior the joint posterior kernel is $(\sigma^2)^{-(a_1+(k+1)/2+1)}\exp\left[-\left\{2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)\right\}/(2\sigma^2)\right]$. Repeat the steps. Which Student-$t$ distribution do you obtain?
 
 ::: {.callout-note collapse="true"}
 ## Show the proof
@@ -65,15 +65,15 @@ p(\beta\mid y)\propto\int_0^\infty(\sigma^2)^{-(n/2+1)}
 \propto A(\beta)^{-n/2}.
 $$
 
-**3. Compare with the Student-$t$ kernel.** Use $n=\nu+k$ and divide the
+**3. Compare with the Student-$t$ kernel.** Use $n=\nu+k+1$ and divide the
 bracket by $s^2$. This changes only the constant.
 
 $$
 \begin{aligned}
 p(\beta\mid y)&\propto\left[\nu s^2+(\beta-\hat\beta)^\top X^\top X
-(\beta-\hat\beta)\right]^{-(\nu+k)/2}\\
+(\beta-\hat\beta)\right]^{-(\nu+k+1)/2}\\
 &\propto\left[\nu+(\beta-\hat\beta)^\top\left(s^2(X^\top X)^{-1}\right)^{-1}
-(\beta-\hat\beta)\right]^{-(\nu+k)/2}.
+(\beta-\hat\beta)\right]^{-(\nu+k+1)/2}.
 \end{aligned}
 $$
 
@@ -81,13 +81,13 @@ This is the kernel of $t_\nu\left(\hat\beta,s^2(X^\top X)^{-1}\right)$.
 The degrees of freedom are $\nu$, the location is $\hat\beta$ and the
 scale matrix is $s^2(X^\top X)^{-1}$.
 
-**4. Conjugate prior.** Now $a=a_1+k/2$ and
+**4. Conjugate prior.** Now $a=a_1+(k+1)/2$ and
 $d=\left\{2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)\right\}/2$.
 Integrating over $\sigma^2$ gives
 
 $$
 p(\beta\mid y)\propto\left[2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)
-\right]^{-(2a_1+k)/2}.
+\right]^{-(2a_1+k+1)/2}.
 $$
 
 Divide the bracket by $d_1/a_1$ to obtain
@@ -99,7 +99,7 @@ the kernel of $t_{2a_1}\left(b_1,(d_1/a_1)B_1\right)$.
 
 Use **percentage points** for this small example.
 
-| Month | Market $x_{i2}$ | Return $y_i$ |
+| Month | Market $x_{i1}$ | Return $y_i$ |
 |---:|---:|---:|
 | 1 | −1 | −2 |
 | 2 | −1 | −1 |
@@ -109,9 +109,9 @@ Use **percentage points** for this small example.
 For the conjugate prior take $b_0=(0,1)^\top$, $B_0=I_2$, $a_0=3$ and $d_0=2$.
 
 1. Compute $X^\top X$ and $X^\top y$. Why is the off-diagonal entry zero?
-2. Noninformative prior. Compute $\hat\beta$, $\nu$ and $s^2$. State the marginal posterior of $\beta_2$. Does its variance exist?
-3. Conjugate prior. Compute $B_1$ and $b_1$. Write the posterior mean of $\beta_2$ as a weighted average of the prior mean and the OLS estimate.
-4. Compute $a_1$ and $d_1$. State the marginal posterior of $\beta_2$ and compare it with part 2.
+2. Noninformative prior. Compute $\hat\beta$, $\nu$ and $s^2$. State the marginal posterior of $\beta_1$. Does its variance exist?
+3. Conjugate prior. Compute $B_1$ and $b_1$. Write the posterior mean of $\beta_1$ as a weighted average of the prior mean and the OLS estimate.
+4. Compute $a_1$ and $d_1$. State the marginal posterior of $\beta_1$ and compare it with part 2.
 
 ::: {.callout-note collapse="true"}
 ## Show the calculation
@@ -128,10 +128,10 @@ $$
 
 **2. Noninformative prior.** $\hat\beta=(X^\top X)^{-1}X^\top y=(0,1.5)^\top$.
 The fitted values are $(-1.5,-1.5,1.5,1.5)^\top$ and the residuals
-$(-0.5,0.5,-0.5,0.5)^\top$. With $\nu=n-k=2$,
+$(-0.5,0.5,-0.5,0.5)^\top$. With $\nu=n-k-1=2$,
 
 $$s^2=\frac{4(0.25)}{2}=0.5,\qquad
-\beta_2\mid y\sim t_2\left(1.5,\frac{0.5}{4}\right)=t_2(1.5,0.125).$$
+\beta_1\mid y\sim t_2\left(1.5,\frac{0.5}{4}\right)=t_2(1.5,0.125).$$
 
 The posterior mean is the OLS estimate 1.5. The variance requires
 $\nu>2$, so it does not exist here. Two degrees of freedom leave very
@@ -160,7 +160,7 @@ As a check, the other expression gives
 $\nu s^2+(\hat\beta-b_0)^\top[B_0+(X^\top X)^{-1}]^{-1}(\hat\beta-b_0)
 =1+0.5^2/1.25=1.2$, which is the same increase of $1.2/2$.
 
-$$\beta_2\mid y\sim t_{10}\left(1.4,\frac{2.6}{5}\cdot\frac15\right)=t_{10}(1.4,0.104).$$
+$$\beta_1\mid y\sim t_{10}\left(1.4,\frac{2.6}{5}\cdot\frac15\right)=t_{10}(1.4,0.104).$$
 
 Compared with part 2, the location moves from 1.5 towards the prior mean
 of one, and the degrees of freedom rise from 2 to 10. The prior adds
@@ -176,9 +176,9 @@ excess return of −5% is entered as $-0.05$.
 
 $$
 \begin{aligned}
-x_{i2}&\sim N(0.006,0.045^2),\qquad
+x_{i1}&\sim N(0.006,0.045^2),\qquad
 \varepsilon_i\sim N(0,0.04^2),\\
-y_i&=0.002+1.2x_{i2}+\varepsilon_i.
+y_i&=0.002+1.2x_{i1}+\varepsilon_i.
 \end{aligned}
 $$
 
@@ -219,12 +219,12 @@ B0 = np.diag(np.array([0.01, 0.5]) ** 2 / prior_variance)
 
 ```{python}
 X = np.column_stack([np.ones(n), market])
-k = X.shape[1]
+k = X.shape[1] - 1  # regressors without the intercept
 XtX = X.T @ X
 
 # Noninformative prior: OLS quantities
 beta_ols = np.linalg.solve(XtX, X.T @ y)
-nu = n - k
+nu = n - k - 1
 s2 = np.sum((y - X @ beta_ols) ** 2) / nu
 sd_non = np.sqrt(nu / (nu - 2) * s2 * np.diag(np.linalg.inv(XtX)))
 
@@ -254,12 +254,12 @@ The marginal posteriors of the market beta are Student-$t$ distributions.
 
 | Prior | Degrees of freedom | Location | Scale for `stats.t` |
 |:--|--:|--:|--:|
-| Noninformative | $\nu$ | $\hat\beta_2$ | $\sqrt{s^2[(X^\top X)^{-1}]_{22}}$ |
-| Conjugate | $2a_1$ | $b_{1,2}$ | $\sqrt{(d_1/a_1)B_{1,22}}$ |
+| Noninformative | $\nu$ | $\hat\beta_1$ | $\sqrt{s^2[(X^\top X)^{-1}]_{11}}$ |
+| Conjugate | $2a_1$ | $b_{1,1}$ | $\sqrt{(d_1/a_1)B_{1,11}}$ |
 
-1. Construct both distributions with `stats.t(df, loc=..., scale=...)`. Python counts from zero, so `B1[1, 1]` is the second diagonal entry.
+1. Construct both distributions with `stats.t(df, loc=..., scale=...)`. Python counts from zero, so `B1[1, 1]` is the entry for $\beta_0$.
 2. Compute the central 95% credible intervals with `.interval(0.95)`. Do they contain one and the generating slope of 1.2?
-3. Compute $P(\beta_2>1\mid y)$ under both priors with `.sf(1)`. Which classical quantity equals $P(\beta_2\le1\mid y)$ under the noninformative prior?
+3. Compute $P(\beta_1>1\mid y)$ under both priors with `.sf(1)`. Which classical quantity equals $P(\beta_1\le1\mid y)$ under the noninformative prior?
 
 ::: {.callout-note collapse="true"}
 ## Show the probabilities
@@ -276,9 +276,9 @@ The intervals are **[0.841, 1.332]** and **[0.852, 1.307]**. Both contain
 one and 1.2. The probability of a market beta above one is 75.8% under
 the noninformative prior and 75.6% under the conjugate prior.
 
-Under the noninformative prior, $P(\beta_2\le1\mid y)=24.2\%$ equals the
-one-sided p-value of the classical $t$-test of $\beta_2=1$ against
-$\beta_2>1$. The number is the same, the statement is not.
+Under the noninformative prior, $P(\beta_1\le1\mid y)=24.2\%$ equals the
+one-sided p-value of the classical $t$-test of $\beta_1=1$ against
+$\beta_1>1$. The number is the same, the statement is not.
 :::
 
 ### Python 3. Prior shrinkage
@@ -286,7 +286,7 @@ $\beta_2>1$. The number is the same, the statement is not.
 How does the prior standard deviation of the market beta change its
 posterior mean? Keep everything else fixed.
 
-1. Write the update of $b_1$ as a function of the prior standard deviation of $\beta_2$.
+1. Write the update of $b_1$ as a function of the prior standard deviation of $\beta_1$.
 2. Evaluate it for the standard deviations 0.05, 0.1, 0.25, 0.5, 1 and 5.
 3. Which values does the posterior mean approach for a very small and for a very large prior standard deviation?
 
@@ -321,7 +321,7 @@ $x_*^\top b_1$ and $2a_1$ degrees of freedom.
 | New observation $y_*$ | $\sqrt{(d_1/a_1)(1+q_*)}$ |
 
 1. Construct both distributions and compute their central 95% intervals. Where does the additional one come from?
-2. Compute $P(y_*<-0.05\mid y)$ with `.cdf(-0.05)`. Compare it with $P(\beta_2>1\mid y)$ from Python 2.
+2. Compute $P(y_*<-0.05\mid y)$ with `.cdf(-0.05)`. Compare it with $P(\beta_1>1\mid y)$ from Python 2.
 
 ::: {.callout-note collapse="true"}
 ## Show the prediction
@@ -363,14 +363,14 @@ $y_*=x_*^\top\beta+\varepsilon_*$ has the predictive distribution
 $$y_*\mid y\sim t_{2a_1}\left(x_*^\top b_1,
 \frac{d_1}{a_1}\left(1+x_*^\top B_1x_*\right)\right).$$
 
-Prove it. Use the posterior $\beta\mid\sigma^2,y\sim N_k(b_1,\sigma^2B_1)$
+Prove it. Use the posterior $\beta\mid\sigma^2,y\sim N_{k+1}(b_1,\sigma^2B_1)$
 and $\sigma^2\mid y\sim IG(a_1,d_1)$. The new error
 $\varepsilon_*\sim N(0,\sigma^2)$ is independent of $\beta$ given
 $\sigma^2$. You may use the two facts from Exercise 1.
 
 1. Fix $\sigma^2$. What is the distribution of $y_*$ given $\sigma^2$ and $y$?
 2. Multiply this density by the posterior density of $\sigma^2$. Read the product as a function of $\sigma^2$. Which values of $a$ and $d$ match the Inverse-Gamma kernel?
-3. Integrate over $\sigma^2$ and compare the result with the Student-$t$ kernel for $k=1$. Read off the degrees of freedom, the location and the scale.
+3. Integrate over $\sigma^2$ and compare the result with the Student-$t$ kernel for a scalar, which has the exponent $-(\nu+1)/2$. Read off the degrees of freedom, the location and the scale.
 
 ::: {.callout-note collapse="true"}
 ## Show the predictive proof

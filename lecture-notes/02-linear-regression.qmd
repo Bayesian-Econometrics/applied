@@ -40,16 +40,16 @@ Later lectures relax these assumptions.
 We have $k$ explanatory variables $x_{i1},\ldots,x_{ik}$ and observations
 $i=1,\ldots,n$. The regression model is
 
-$$y_i=\beta_1+\beta_2x_{i2}+\cdots+\beta_kx_{ik}+\varepsilon_i.$$
+$$y_i=\beta_0+\beta_1x_{i1}+\cdots+\beta_kx_{ik}+\varepsilon_i.$$
 
-The first explanatory variable $x_{i1}$ is set to one, which gives the
-intercept. In matrix notation,
+The coefficient $\beta_0$ is the intercept, so the model has $k+1$
+coefficients. In matrix notation,
 
 $$y=X\beta+\varepsilon,$$
 
 where $y$ is the $n\times1$ vector of observations of the dependent
-variable, $X$ is the $n\times k$ matrix of regressors, $\beta$ is the
-$k\times1$ vector of regression coefficients and $\varepsilon$ is the
+variable, $X$ is the $n\times(k+1)$ matrix of regressors with a first
+column of ones, $\beta$ is the $(k+1)\times1$ vector of regression coefficients and $\varepsilon$ is the
 $n\times1$ vector of errors.
 
 The classical assumptions are that the errors are independent and Normal
@@ -58,7 +58,7 @@ with mean zero and the same variance $\sigma^2$.
 $$\varepsilon\mid\sigma^2\sim N(0_n,\sigma^2I_n).$$
 
 All elements of $X$ are treated as fixed. We assume that $X$ has full
-column rank and that $n>k$.
+column rank and that $n>k+1$.
 
 ### Least squares
 
@@ -74,7 +74,7 @@ $$\hat\beta=(X^\top X)^{-1}X^\top y.$$
 
 The usual unbiased estimator of $\sigma^2$ is
 
-$$s^2=\frac{(y-X\hat\beta)^\top(y-X\hat\beta)}{\nu},\qquad\nu=n-k.$$
+$$s^2=\frac{(y-X\hat\beta)^\top(y-X\hat\beta)}{\nu},\qquad\nu=n-k-1.$$
 
 ### The likelihood in terms of the OLS quantities
 
@@ -149,29 +149,29 @@ Koop (2003), state their results for the precision $h=1/\sigma^2$, which
 then has a Gamma distribution.
 
 Now split the posterior kernel into two factors. Write the power of
-$\sigma^2$ as $-(n+2)/2=-k/2-(\nu/2+1)$ with $\nu=n-k$, and separate the
+$\sigma^2$ as $-(n+2)/2=-(k+1)/2-(\nu/2+1)$ with $\nu=n-k-1$, and separate the
 two terms in the exponent.
 
 $$
 \begin{aligned}
 p(\beta,\sigma^2\mid y)\propto{}&
-\underbrace{(\sigma^2)^{-k/2}\exp\left[-\frac{(\beta-\hat\beta)^\top
+\underbrace{(\sigma^2)^{-(k+1)/2}\exp\left[-\frac{(\beta-\hat\beta)^\top
 X^\top X(\beta-\hat\beta)}{2\sigma^2}\right]}_{\text{Normal in }\beta}\\
 &\times\underbrace{(\sigma^2)^{-(\nu/2+1)}
 \exp\left[-\frac{\nu s^2/2}{\sigma^2}\right]}_{\text{Inverse-Gamma in }\sigma^2}.
 \end{aligned}
 $$
 
-The first factor is the density of $N_k(\hat\beta,\sigma^2(X^\top X)^{-1})$
-up to a constant. The power $(\sigma^2)^{-k/2}$ belongs to it, because the
-Normal density of a $k$-vector with covariance $\sigma^2(X^\top X)^{-1}$
+The first factor is the density of $N_{k+1}(\hat\beta,\sigma^2(X^\top X)^{-1})$
+up to a constant. The power $(\sigma^2)^{-(k+1)/2}$ belongs to it, because the
+Normal density of a $(k+1)$-vector with covariance $\sigma^2(X^\top X)^{-1}$
 carries exactly this power. The second factor does not contain $\beta$.
 Compared with the Inverse-Gamma density it has $a=\nu/2$ and $d=\nu s^2/2$.
 
 The posterior is therefore a Normal-Inverse-Gamma density. It factorises as
 $p(\beta,\sigma^2\mid y)=p(\beta\mid\sigma^2,y)\,p(\sigma^2\mid y)$ with
 
-$$\beta\mid\sigma^2,y\sim N_k\left(\hat\beta,\sigma^2(X^\top X)^{-1}\right),
+$$\beta\mid\sigma^2,y\sim N_{k+1}\left(\hat\beta,\sigma^2(X^\top X)^{-1}\right),
 \qquad
 \sigma^2\mid y\sim IG\left(\frac{\nu}{2},\frac{\nu s^2}{2}\right).$$
 
@@ -205,14 +205,14 @@ The mean exists if $\nu>1$ and the variance if $\nu>2$.
 With the noninformative prior we get the OLS results. The posterior mean
 of $\beta$ is the OLS estimate. The Bayesian results are very similar to
 the classical ones and suffer from the same problems. $X$ must have full
-rank, and the posterior is improper if $n<k+1$.
+rank, and the posterior is improper if $n<k+2$.
 
 The numbers agree, but the interpretations differ.
 
 - **Same interval.** The 95% credible interval $\hat\beta_j\pm t_{0.975,\nu}\operatorname{se}_j$ has the same endpoints as the classical 95% confidence interval. Here $\operatorname{se}_j=s\sqrt{[(X^\top X)^{-1}]_{jj}}$ is the OLS standard error.
 - **Credible interval.** A probability statement about $\beta_j$ given the observed sample.
 - **Confidence interval.** A statement about the procedure over repeated samples, as in Lecture 1.
-- **More questions.** The posterior also gives probabilities such as $P(\beta_2>1\mid y)$, which have no classical counterpart.
+- **More questions.** The posterior also gives probabilities such as $P(\beta_1>1\mid y)$, which have no classical counterpart.
 
 ## Regression with a conjugate prior {#sec-conjugate}
 
@@ -231,7 +231,7 @@ Normal-Inverse-Gamma density. The natural conjugate prior is therefore
 a Normal-Inverse-Gamma density. Conditional on $\sigma^2$, $\beta$ is
 multivariate Normal.
 
-$$\beta\mid\sigma^2\sim N_k(b_0,\sigma^2B_0).$$
+$$\beta\mid\sigma^2\sim N_{k+1}(b_0,\sigma^2B_0).$$
 
 The prior for the error variance is Inverse-Gamma.
 
@@ -243,7 +243,7 @@ researcher. The joint prior is the product of the two densities.
 $$
 \begin{aligned}
 p(\beta,\sigma^2)&=p(\beta\mid\sigma^2)\,p(\sigma^2)\\
-&\propto\underbrace{(\sigma^2)^{-k/2}\exp\left[-\frac{(\beta-b_0)^\top
+&\propto\underbrace{(\sigma^2)^{-(k+1)/2}\exp\left[-\frac{(\beta-b_0)^\top
 B_0^{-1}(\beta-b_0)}{2\sigma^2}\right]}_{\text{Normal in }\beta}
 \times\underbrace{(\sigma^2)^{-(a_0+1)}
 \exp\left[-\frac{d_0}{\sigma^2}\right]}_{\text{Inverse-Gamma in }\sigma^2}.
@@ -253,7 +253,7 @@ $$
 Collecting the powers of $\sigma^2$ and writing
 $d_0/\sigma^2=2d_0/(2\sigma^2)$ gives the prior kernel
 
-$$p(\beta,\sigma^2)\propto(\sigma^2)^{-(a_0+k/2+1)}
+$$p(\beta,\sigma^2)\propto(\sigma^2)^{-(a_0+(k+1)/2+1)}
 \exp\left[-\frac{1}{2\sigma^2}\left\{2d_0
 +(\beta-b_0)^\top B_0^{-1}(\beta-b_0)\right\}\right],$$
 
@@ -269,7 +269,7 @@ where the last two require $a_0>1$.
 
 The posterior has the same form as the prior.
 
-$$\beta\mid\sigma^2,y\sim N_k(b_1,\sigma^2B_1),\qquad
+$$\beta\mid\sigma^2,y\sim N_{k+1}(b_1,\sigma^2B_1),\qquad
 \sigma^2\mid y\sim IG(a_1,d_1),$$
 
 with
@@ -297,7 +297,7 @@ from above and the likelihood in terms of the OLS quantities.
 $$
 \begin{aligned}
 p(\beta,\sigma^2\mid y)\propto{}&
-\underbrace{(\sigma^2)^{-(a_0+k/2+1)}\exp\left[-\frac{1}{2\sigma^2}\left\{2d_0
+\underbrace{(\sigma^2)^{-(a_0+(k+1)/2+1)}\exp\left[-\frac{1}{2\sigma^2}\left\{2d_0
 +(\beta-b_0)^\top B_0^{-1}(\beta-b_0)\right\}\right]}_{\text{prior}}\\
 &\times\underbrace{(\sigma^2)^{-n/2}\exp\left[-\frac{1}{2\sigma^2}\left\{\nu s^2
 +(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)\right\}\right]}_{\text{likelihood}}.
@@ -308,7 +308,7 @@ Collecting the powers of $\sigma^2$ and adding the two exponents gives
 
 $$
 \begin{aligned}
-p(\beta,\sigma^2\mid y)\propto{}&(\sigma^2)^{-(a_0+n/2+k/2+1)}\\
+p(\beta,\sigma^2\mid y)\propto{}&(\sigma^2)^{-(a_0+n/2+(k+1)/2+1)}\\
 &\times\exp\left[-\frac{1}{2\sigma^2}\left\{2d_0
 +(\beta-b_0)^\top B_0^{-1}(\beta-b_0)+\nu s^2
 +(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)\right\}\right].
@@ -358,7 +358,7 @@ second expression for $d_1$ given above. Step 6 derives the first.
 **Step 5: recognise the posterior.** With $a_1=a_0+n/2$ the posterior
 kernel is
 
-$$p(\beta,\sigma^2\mid y)\propto(\sigma^2)^{-(a_1+k/2+1)}
+$$p(\beta,\sigma^2\mid y)\propto(\sigma^2)^{-(a_1+(k+1)/2+1)}
 \exp\left[-\frac{1}{2\sigma^2}\left\{2d_1
 +(\beta-b_1)^\top B_1^{-1}(\beta-b_1)\right\}\right].$$
 
@@ -395,7 +395,7 @@ $$
 \end{aligned}
 $$
 
-because $B_1\left(X^\top X+B_0^{-1}\right)=I_k$. Finally,
+because $B_1\left(X^\top X+B_0^{-1}\right)=I_{k+1}$. Finally,
 $B_0+(X^\top X)^{-1}=B_0\left(X^\top X+B_0^{-1}\right)(X^\top X)^{-1}
 =B_0B_1^{-1}(X^\top X)^{-1}$, so that
 $M=\left[B_0+(X^\top X)^{-1}\right]^{-1}$.
@@ -447,7 +447,7 @@ $B_1=\left(B_0^{-1}+X^\top X\right)^{-1}$,
 
 $$b_1=\underbrace{B_1B_0^{-1}}_{\text{weight of the prior}}\,b_0
 +\underbrace{B_1X^\top X}_{\text{weight of the data}}\,\hat\beta,
-\qquad B_1B_0^{-1}+B_1X^\top X=I_k.$$
+\qquad B_1B_0^{-1}+B_1X^\top X=I_{k+1}.$$
 
 The two weights sum to the identity matrix. The more informative the
 prior (small $B_0$), the larger the weight of $b_0$. The more informative
@@ -539,18 +539,18 @@ regression. With $y_0=X_0b_0$, its residual sum of squares is $2(d_1-d_0)$.
 
 ### Special cases
 
-**Ridge regression.** Setting $b_0=0$ and $B_0=\frac1\lambda I_k$ gives
+**Ridge regression.** Setting $b_0=0$ and $B_0=\frac1\lambda I_{k+1}$ gives
 
-$$b_1=\left(X^\top X+\lambda I_k\right)^{-1}X^\top y.$$
+$$b_1=\left(X^\top X+\lambda I_{k+1}\right)^{-1}X^\top y.$$
 
 This is the ridge regression estimate. Classical ridge regression
-minimises $(y-X\beta)^\top(y-X\beta)+\lambda\sum_{j=1}^k\beta_j^2$.
+minimises $(y-X\beta)^\top(y-X\beta)+\lambda\sum_{j=0}^k\beta_j^2$.
 
 **The g-prior.** The conjugate prior has many hyperparameters to specify,
 in particular the matrix $B_0$. A simplified version is the g-prior of
 Zellner (1986)
 
-$$\beta\mid\sigma^2\sim N_k\left(0,g\,\sigma^2(X^\top X)^{-1}\right),$$
+$$\beta\mid\sigma^2\sim N_{k+1}\left(0,g\,\sigma^2(X^\top X)^{-1}\right),$$
 
 where $g>0$ is a scalar to be chosen. The posterior mean and variance are
 
@@ -564,15 +564,15 @@ still requires $X^\top X$ to be invertible.
 
 A noninformative version of the conjugate prior makes $B_0$ big, which
 implies large prior uncertainty. There is not a unique way of doing this.
-A common way is $B_0^{-1}=\frac1\tau I_k$ with $\frac1\tau\to0$.
+A common way is $B_0^{-1}=\frac1\tau I_{k+1}$ with $\frac1\tau\to0$.
 
 The noninformative prior $p(\beta,\sigma^2)\propto1/\sigma^2$ is the
-conjugate prior kernel with $B_0^{-1}=0$, $d_0=0$ and $a_0=-k/2$. The
+conjugate prior kernel with $B_0^{-1}=0$, $d_0=0$ and $a_0=-(k+1)/2$. The
 value of $b_0$ is irrelevant when $B_0^{-1}=0$. With these values the
 update formulas give the posterior under the noninformative prior, with
-$2a_1=n-k$ degrees of freedom.
+$2a_1=n-k-1$ degrees of freedom.
 
-This is an argument about the form of the kernel. The value $a_0=-k/2$
+This is an argument about the form of the kernel. The value $a_0=-(k+1)/2$
 lies outside the range $a_0>0$ of a proper Inverse-Gamma distribution,
 so the noninformative prior is not a limit of proper conjugate priors.
 A limit of proper priors lets $a_0\to0$ instead, which is sometimes
@@ -655,15 +655,16 @@ panel = pd.merge(factors[["mkt_rf", "rf"]], industries[["banks"]],
 panel = panel.loc["2015-01-01":"2019-12-31"].dropna()
 y = (panel["banks"] - panel["rf"]).to_numpy()
 X = np.column_stack([np.ones(len(panel)), panel["mkt_rf"].to_numpy()])
-n, k = X.shape
+n = X.shape[0]
+k = X.shape[1] - 1  # regressors without the intercept
 ```
 
 - **Dataset:** $n=60$ monthly returns from January 2015 to December 2019, from the Kenneth French Data Library ([data sources](../data/SOURCES.md)).
 - **Dependent variable:** $y_i$ is the excess return of the US banking industry portfolio in month $i$.
-- **Regressor:** $x_{i2}$ is the excess return of the US stock market.
+- **Regressor:** $x_{i1}$ is the excess return of the US stock market.
 
-The model is $y_i=\beta_1+\beta_2x_{i2}+\varepsilon_i$. The intercept
-$\beta_1$ is the monthly alpha and the slope $\beta_2$ is the market
+The model is $y_i=\beta_0+\beta_1x_{i1}+\varepsilon_i$. The intercept
+$\beta_0$ is the monthly alpha and the slope $\beta_1$ is the market
 beta. Returns are measured as decimals.
 
 ### Setup
@@ -675,7 +676,7 @@ market excess return is one percentage point higher, we expect the bank
 excess return to be one percentage point higher. If the market excess
 return is zero, we expect a bank excess return of zero. This yields the
 prior means $b_0=(0,1)^\top$. We choose prior standard deviations of
-$0.01$ for $\beta_1$ and $0.5$ for $\beta_2$ to indicate prior
+$0.01$ for $\beta_0$ and $0.5$ for $\beta_1$ to indicate prior
 uncertainty.
 
 For the error variance we set $a_0=3$ and $d_0=0.0032$, so that
@@ -695,7 +696,7 @@ B0 = np.diag(prior_sd**2 * (a0 - 1) / d0)
 # OLS quantities
 XtX = X.T @ X
 beta_ols = np.linalg.solve(XtX, X.T @ y)
-nu = n - k
+nu = n - k - 1
 s2 = np.sum((y - X @ beta_ols) ** 2) / nu
 
 # Posterior under the noninformative prior
@@ -750,10 +751,10 @@ plt.show()
 #| label: capm-table-means
 #| echo: false
 #| output: asis
-names = [r"$\beta_1$", r"$\beta_2$"]
+names = [r"$\beta_0$", r"$\beta_1$"]
 print("| | Prior, informative | Posterior, noninformative prior | Posterior, informative prior |")
 print("|:--|--:|--:|--:|")
-for j in range(k):
+for j in range(k + 1):
     print(f"| {names[j]} | {b0[j]:.4f} ({prior_sd[j]:.4f}) "
           f"| {beta_ols[j]:.4f} ({sd_non[j]:.4f}) "
           f"| {b1[j]:.4f} ({sd_inf[j]:.4f}) |")
@@ -761,11 +762,11 @@ print()
 print(": Prior and posterior means for $\\beta$. Standard deviations in parentheses.")
 ```
 
-- **Market beta.** Under the informative prior the posterior mean of $\beta_2$ is 1.22. If the market excess return is one percentage point higher, the bank excess return is on average 1.22 percentage points higher.
-- **Alpha.** The posterior mean of $\beta_1$ is practically zero under both priors, −0.01% and −0.03% per month.
-- **Noninformative prior.** The posterior mean is the OLS estimate, 1.24 for $\beta_2$.
-- **Prior and data.** The informative prior moves the posterior mean of $\beta_2$ from 1.24 towards its prior mean of one, but only 7.8% of the way. The prior for $\beta_2$ carries about as much information as five additional months of data. The sample has 60 months.
-- **Uncertainty.** The posterior standard deviation of $\beta_2$ is about 0.10, against a prior standard deviation of 0.5. It is slightly smaller under the informative prior, because the prior adds information.
+- **Market beta.** Under the informative prior the posterior mean of $\beta_1$ is 1.22. If the market excess return is one percentage point higher, the bank excess return is on average 1.22 percentage points higher.
+- **Alpha.** The posterior mean of $\beta_0$ is practically zero under both priors, −0.01% and −0.03% per month.
+- **Noninformative prior.** The posterior mean is the OLS estimate, 1.24 for $\beta_1$.
+- **Prior and data.** The informative prior moves the posterior mean of $\beta_1$ from 1.24 towards its prior mean of one, but only 7.8% of the way. The prior for $\beta_1$ carries about as much information as five additional months of data. The sample has 60 months.
+- **Uncertainty.** The posterior standard deviation of $\beta_1$ is about 0.10, against a prior standard deviation of 0.5. It is slightly smaller under the informative prior, because the prior adds information.
 
 ### Posterior probabilities and intervals
 
@@ -773,12 +774,12 @@ print(": Prior and posterior means for $\\beta$. Standard deviations in parenthe
 #| label: capm-table-probabilities
 #| echo: false
 #| output: asis
-post_inf = [stats.t(2 * a1, loc=b1[j], scale=scale_inf[j]) for j in range(k)]
-post_non = [stats.t(nu, loc=beta_ols[j], scale=scale_non[j]) for j in range(k)]
+post_inf = [stats.t(2 * a1, loc=b1[j], scale=scale_inf[j]) for j in range(k + 1)]
+post_non = [stats.t(nu, loc=beta_ols[j], scale=scale_non[j]) for j in range(k + 1)]
 print(r"| | | $P(\beta_j>0\mid y)$ | 95% credible interval |")
 print("|:--|:--|--:|--:|")
 for label, post in [("Informative prior", post_inf), ("Noninformative prior", post_non)]:
-    for j in range(k):
+    for j in range(k + 1):
         low, high = post[j].ppf([0.025, 0.975])
         print(f"| {label if j == 0 else ''} | {names[j]} | {post[j].sf(0):.2f} "
               f"| [{low:.4f}, {high:.4f}] |")
@@ -786,17 +787,17 @@ print()
 print(": Posterior probabilities and 95% credible intervals.")
 print()
 print(f"For the market beta the relevant benchmark is one. The posterior probability "
-      f"$P(\\beta_2>1\\mid y)$ is {post_inf[1].sf(1):.3f} under the informative prior "
+      f"$P(\\beta_1>1\\mid y)$ is {post_inf[1].sf(1):.3f} under the informative prior "
       f"and {post_non[1].sf(1):.3f} under the noninformative prior.")
 ```
 
-- **Market beta above one.** Under the informative prior $P(\beta_2>1\mid y)=98.2\%$, and the 95% credible interval $[1.02,1.42]$ excludes one. Given the data and the prior, it is very likely that bank stocks amplify market movements.
-- **Alpha.** $P(\beta_1>0\mid y)$ is 0.49. The sample does not tell us the sign of alpha. Its 95% credible interval runs from −0.70% to +0.68% per month.
+- **Market beta above one.** Under the informative prior $P(\beta_1>1\mid y)=98.2\%$, and the 95% credible interval $[1.02,1.42]$ excludes one. Given the data and the prior, it is very likely that bank stocks amplify market movements.
+- **Alpha.** $P(\beta_0>0\mid y)$ is 0.49. The sample does not tell us the sign of alpha. Its 95% credible interval runs from −0.70% to +0.68% per month.
 - **Two priors.** Both priors give nearly the same answers. With 60 observations the sample dominates, as in Lecture 1.
-- **Classical comparison.** Under the noninformative prior the interval $[1.02,1.45]$ is the classical 95% confidence interval. The posterior probability $P(\beta_2\le1\mid y)=1.5\%$ equals the one-sided p-value of the classical $t$-test of $\beta_2=1$ against $\beta_2>1$. The numbers are the same, the statements are not.
+- **Classical comparison.** Under the noninformative prior the interval $[1.02,1.45]$ is the classical 95% confidence interval. The posterior probability $P(\beta_1\le1\mid y)=1.5\%$ equals the one-sided p-value of the classical $t$-test of $\beta_1=1$ against $\beta_1>1$. The numbers are the same, the statements are not.
 
 The figure shows the marginal prior and the marginal posterior of the
-market beta $\beta_2$ under the informative prior.
+market beta $\beta_1$ under the informative prior.
 
 ```{python}
 #| label: fig-capm-beta-learning
