@@ -516,8 +516,6 @@ Why is the posterior mean $9/14\approx0.643$ and not the sample proportion $0.7$
 
 . . .
 
-For the posterior mean, the Beta$(2,2)$ prior counts like four earlier tosses with two heads.
-
 | Source | Tosses | Heads | Share of heads |
 |:--|--:|--:|--:|
 | Prior Beta$(2,2)$ | 4 | 2 | 0.5 |
@@ -526,13 +524,13 @@ For the posterior mean, the Beta$(2,2)$ prior counts like four earlier tosses wi
 
 . . .
 
-The combined share is a weighted average. Each source counts with its share of the 14 tosses.
+Each source counts with its share of the 14 tosses.
 
 $$\frac9{14}=\frac4{14}(0.5)+\frac{10}{14}(0.7).$$
 
 . . .
 
-The same holds for any Beta$(a,b)$ prior and $s$ heads in $n$ tosses.
+For any Beta$(a,b)$ prior and $s$ heads in $n$ tosses,
 
 $$E[\theta\mid y]=\frac{a+s}{a+b+n}
 =\frac{a+b}{a+b+n}\frac{a}{a+b}
@@ -774,150 +772,3 @@ Why does greater confidence in 0.5 raise the forecast?
 A p-value, a posterior probability and a forecast answer three different questions.
 
 **Reading** · Koop (2003) · Zellner (1971)
-
-## Appendix — Why is the maximum at 0.7?
-
-$$L(\theta)=\theta^7(1-\theta)^3.$$
-
-Taking logs preserves the location of the maximum.
-
-$$
-\begin{aligned}
-\log L(\theta)&=7\log\theta+3\log(1-\theta),\\
-\frac{d\log L}{d\theta}&=\frac7\theta-\frac3{1-\theta}
-=\frac{7-10\theta}{\theta(1-\theta)}.
-\end{aligned}
-$$
-
-The derivative is positive below 0.7 and negative above it.
-The **maximum likelihood estimate** is $\hat\theta=7/10$.
-
-## Appendix — From a sequence to a count
-
-Let $S$ count heads in $n$ tosses and let $s$ be the observed count.
-One head in two tosses can occur as HT or TH. Adding their probabilities gives
-$\theta(1-\theta)+(1-\theta)\theta=2\theta(1-\theta)$.
-
-For $s$ heads, choose their positions in $\binom ns$ ways. Each sequence
-has the same probability. Their sum gives the **binomial distribution**.
-
-$$P(S=s\mid\theta)=\binom ns\theta^s(1-\theta)^{n-s}.$$
-
-For seven heads in ten tosses $\binom{10}{7}=10!/(7!3!)=120$.
-The factor 120 cancels in likelihood ratios and in the posterior.
-
-## Appendix — Which priors stay in the same family?
-
-| Sampling model | Unknown | Prior and posterior |
-|:--|:--|:--|
-| Binomial | Probability | Beta |
-| Poisson | Rate | Gamma |
-| Normal, variance known | Mean | Normal |
-| Normal, mean known | Variance | Inverse-Gamma |
-
-Which assumption would change if we had to learn both the mean and variance?
-
-## Appendix — Which single estimate should we report?
-
-A loss function specifies the cost of reporting $c$ when the true value
-is $\theta$. Choose $c$ to minimise its posterior expected loss.
-
-| Loss | Estimate | Beta$(9,5)$ |
-|:--|:--|--:|
-| Squared error | Mean | $9/14\approx0.643$ |
-| Absolute error | Median | 50th percentile $\approx0.650$ |
-| Error beyond a shrinking tolerance | Mode in the limit | $8/(8+4)\approx0.667$ |
-
-Squaring an error makes a mistake of 0.2 four times as costly as a
-mistake of 0.1. Absolute loss makes it twice as costly.
-
-## Appendix — What makes a prior objective?
-
-An objective prior follows a formal rule intended to limit the role of
-personal judgement. Jeffreys' rule uses **Fisher information**, the expected squared
-derivative of the log likelihood.
-
-| Outcome | Log likelihood | Derivative |
-|:--|:--|:--|
-| Head | $\log\theta$ | $1/\theta$ |
-| Tail | $\log(1-\theta)$ | $-1/(1-\theta)$ |
-
-$$I(\theta)=\frac{\theta}{\theta^2}+\frac{1-\theta}{(1-\theta)^2}
-=\frac{1}{\theta(1-\theta)}.$$
-
-Jeffreys' prior is proportional to $\sqrt{I(\theta)}$.
-Both exponents are $-1/2$, so $a=b=1/2$ in the Beta density.
-
-## Appendix — Confidence intervals concern repeated samples {.long-heading .coverage .plot-between-text}
-
-For seven heads in ten tosses, the exact (Clopper–Pearson) 95% confidence interval is $[0.348,0.933]$. What changes when we repeat the experiment?
-
-```{python}
-#| out-height: "430px"
-#| label: confidence-coverage
-rng = np.random.default_rng(7)
-true_theta, sample_size = 0.7, 10
-successes = rng.binomial(sample_size, true_theta, size=60)
-lower = np.zeros(60)
-upper = np.ones(60)
-positive = successes > 0
-below_n = successes < sample_size
-lower[positive] = stats.beta.ppf(0.025, successes[positive],
-                                sample_size - successes[positive] + 1)
-upper[below_n] = stats.beta.ppf(0.975, successes[below_n] + 1,
-                               sample_size - successes[below_n])
-covers = (lower <= true_theta) & (true_theta <= upper)
-fig, ax = plt.subplots(figsize=(9, 6))
-ax.hlines(np.arange(60), lower, upper, color=np.where(covers, BLUE, BROWN), lw=1.5)
-ax.axvline(true_theta, color=GREY, linestyle="--")
-ax.set(xlabel="Heads probability", ylabel="Repeated sample", xlim=(0, 1))
-ax.grid(axis="y", alpha=0.3)
-plt.tight_layout()
-plt.show()
-```
-
-Each line uses ten simulated tosses with $\theta=0.7$. A blue interval
-contains 0.7. The procedure covers the fixed parameter in at least 95%
-of repeated samples.
-
-## Appendix — What is the chance of ten heads in a row?
-
-For ten future heads the conditional probability is $\theta^{10}$.
-Should we average before or after taking the tenth power?
-
-**Fix $\theta$ at its posterior mean.** This gives $(9/14)^{10}\approx1.2\%$.
-
-**Average the conditional probabilities.** Multiply the Beta$(9,5)$ density by $\theta^{10}$.
-
-$$
-\int_0^1\frac{\theta^{18}(1-\theta)^4}{B(9,5)}\,d\theta
-=\frac{B(19,5)}{B(9,5)}\approx3.8\%.
-$$
-
-The same unknown $\theta$ applies to all ten tosses. Averaging the
-binomial count probabilities over its Beta posterior gives the
-**Beta–binomial distribution**.
-
-## Appendix — Parameter uncertainty changes the predicted count {.long-heading}
-
-```{python}
-#| out-height: "430px"
-#| label: predictive-counts
-future_n = 10
-counts = np.arange(future_n + 1)
-predictive = stats.betabinom(future_n, a + s, b + n - s)
-plugin = stats.binom(future_n, posterior.mean())
-fig, ax = plt.subplots()
-ax.bar(counts - 0.18, predictive.pmf(counts), width=0.36, color=BLUE,
-       label="Posterior predictive")
-ax.bar(counts + 0.18, plugin.pmf(counts), width=0.36, color=BROWN,
-       label="Probability fixed at posterior mean")
-ax.set(xlabel="Heads in ten future tosses", ylabel="Probability", xticks=counts)
-ax.grid(axis="y", alpha=0.3)
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), fontsize=14)
-plt.tight_layout()
-plt.show()
-```
-
-Both forecasts imply $10(9/14)\approx6.43$ heads on average.
-Which assigns more probability to extreme counts?

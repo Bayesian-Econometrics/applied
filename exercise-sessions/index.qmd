@@ -8,6 +8,9 @@ Each session follows the lecture schedule. Derive the update first, implement it
 
 The exercises use Python notebooks. Set up your computer once, before the first session.
 
+::: {.callout-note collapse="true"}
+## Show the setup steps
+
 1. **Install uv.** Open a terminal and run the command for your system.
 
    Windows (PowerShell)
@@ -47,6 +50,7 @@ The exercises use Python notebooks. Set up your computer once, before the first 
 If you prefer an editor, open the course folder in [Positron](https://positron.posit.co/) or VS Code and select the `.venv` interpreter. This setup follows the [Tidy Finance guide](https://www.tidy-finance.org/chapters/setting-up-your-environment.html), which describes the Positron route.
 
 Without installation, the notebooks for Lectures 1 to 4 also run in the browser with [JupyterLite](https://jupyterlite.github.io/demo/). Upload the student notebook there and download it again when you finish, because your work is stored only in the browser.
+:::
 
 ## Exercise sessions
 

@@ -53,12 +53,11 @@ above beside you. In Exercise 2 you will use the numbers to make a forecast.
 
 **1. Turn the prior shape into a density.** We need the total area under
 $\theta^{a-1}(1-\theta)^{b-1}$ from zero to one. We call this area
-$B(a,b)$, the **Beta function**. The letter $u$ runs from zero to one
-while we calculate the area.
+$B(a,b)$, the **Beta function**. Here $u$ is only the variable of integration.
 
 $$B(a,b)=\int_0^1 u^{a-1}(1-u)^{b-1}\,du.$$
 
-Divide every height by that same area. The new area is $B(a,b)/B(a,b)=1$.
+A density must have area one, so we divide the curve by $B(a,b)$.
 This gives the prior density
 
 $$p(\theta)=\frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)},\qquad 0<\theta<1.$$
@@ -168,7 +167,9 @@ The data suggest a higher win probability than we expected before seeing
 the returns. How far does our estimate move from 50% towards 75%?
 
 **2. Update the distribution.** There were $12-9=3$ months without a win.
-Check the two powers before naming the posterior.
+Multiply the prior shape by the likelihood shape and add the powers.
+A Beta$(a,b)$ density has the powers $a-1$ and $b-1$, so each parameter
+is one more than its power.
 
 $$
 \begin{aligned}
@@ -179,8 +180,7 @@ $$
 
 The posterior is Beta$(14,8)$. Its mean is $14/(14+8)=14/22\approx0.6364$.
 
-**Where are the 50% and 75% in this answer?** Trace the numerator and
-denominator back to the prior and the twelve observations.
+**Where are the 50% and 75% in this answer?** Split 14 and 22 into the part from the prior and the part from the sample.
 
 | Source | Contribution to the numerator | Contribution to the denominator |
 |:--|--:|--:|
@@ -203,12 +203,11 @@ $$
 
 The observed win rate receives $12/22\approx54.5\%$ of the weight.
 The prior mean receives the remaining $10/22\approx45.5\%$. That is
-why 63.6% lies slightly closer to 75% than to 50%. The 10 comes from
-our choice of prior. We observed only twelve months.
+why 63.6% lies slightly closer to 75% than to 50%. For the posterior mean, our prior counts like 10 observations. That is close
+to the 12 months we observed, so both get similar weight.
 
-**What changes with a different prior or sample size?** The same two
-identities apply. Multiply the prior mean by $a+b$ to recover $a$.
-Multiply the sample proportion by $n$ to recover $s$.
+**What changes with a different prior or sample size?** The same steps work in general. Write $a$ as $a+b$ times the prior mean,
+and $s$ as $n$ times the sample proportion.
 
 $$a=(a+b)\times\frac{a}{a+b},\qquad s=n\times\frac{s}{n}.$$
 
@@ -226,22 +225,25 @@ $$
 If the observed win rate stays at 75% and we collect more months,
 $n$ grows while $a+b$ stays fixed. The posterior mean moves closer to 75%.
 
-**3. Forecast next month.** For any given $\theta$, conditional
-independence implies $P(Y_{13}=1\mid\theta,S=9)=\theta$. Average this
-probability over the posterior.
+**3. Forecast next month.** If we knew $\theta$, the probability of a win next month would be $\theta$.
+We do not know it, so we average $\theta$ over the posterior.
 
 $$
 \begin{aligned}
 P(Y_{13}=1\mid S=9)
 &=\int_0^1 P(Y_{13}=1\mid\theta,S=9)p(\theta\mid S=9)\,d\theta\\
 &=\int_0^1\theta p(\theta\mid S=9)\,d\theta
-=\frac{14}{22}\approx0.6364.
+=E[\theta\mid S=9].
 \end{aligned}
 $$
 
+This average is the posterior mean. For the Beta$(14,8)$ posterior it is
+
+$$\frac{14}{14+8}=\frac{14}{22}\approx0.6364.$$
+
 The manager forecasts 75% using the sample proportion. Our forecast
 is **63.6%** because the prior mean of 50% receives weight $10/22$.
-The difference is $100(0.75-14/22)\approx11.4$ percentage points.
+The two forecasts differ by $75\%-63.6\%\approx11.4$ percentage points.
 
 :::
 
@@ -323,9 +325,8 @@ therefore 0.005 and 0.995.
 Use `stats.beta.pdf` for the density of the continuous parameter and
 `stats.binom.pmf` for the probability of the discrete count.
 The argument `s` is fixed at nine. Only the proposed probability changes.
-With large samples the joint probabilities can become too small for a
-computer to store. We can then add the logarithms of the prior probabilities
-and the likelihoods. Here we can multiply the probabilities directly.
+With much larger samples these products become too small for the computer,
+and one works with logarithms. Here we can multiply directly.
 
 ```{python}
 width = 1 / size
@@ -350,16 +351,15 @@ Check these numbers with `prior[60]` and `likelihood[60]`.
 The first value is a density. The second is the probability of a count.
 This explains why the first can exceed one.
 
-The prior is proportional to $[\theta(1-\theta)]^4$. Its maximum is at
-0.5 since $\theta(1-\theta)=1/4-(\theta-1/2)^2$. The likelihood is
-maximised at $9/12=0.75$. Both maxima lie between grid midpoints.
+The prior is proportional to $[\theta(1-\theta)]^4$. Its maximum is at 0.5 because it is symmetric around one half. The likelihood is
+maximised at $9/12=0.75$. Neither 0.5 nor 0.75 is a grid midpoint, so the plotted peaks sit in the
+neighbouring cells.
 :::
 
 ### Python 2. How do we turn the curves into probabilities?
 
-Use cell $j$ with midpoint $\theta_j$ and width $\Delta$. Let $q_j$
-denote the approximate joint probability of the cell and the observation
-$S=9$. Let $w_j$ denote its probability conditional on $S=9$.
+Use cell $j$ with midpoint $\theta_j$ and width $\Delta$. Let $q_j$ be the prior probability of cell $j$ times the likelihood. Let $w_j$
+be the posterior probability of the cell.
 
 $$
 q_j=p(\theta_j)\Delta P(S=9\mid\theta_j),\qquad
@@ -387,8 +387,7 @@ P(0.60<\theta<0.61,S=9)&\approx0.0205471(0.147235)=0.00302526.
 $$
 
 The first line approximates the prior probability of this interval.
-The second multiplies it by the likelihood at the midpoint. To condition
-on $S=9$, divide by the probability of $S=9$ across **all** cells.
+The second multiplies it by the likelihood at the midpoint. Then divide by the sum of these products over **all** cells.
 The code performs these operations for all 100 cells at once.
 
 ```{python}
@@ -399,8 +398,8 @@ plot_update(theta, prior, likelihood, mass)
 ```
 
 The 100 joint probabilities sum to approximately 0.085139.
-This estimates the prior predictive probability of observing exactly
-nine successes. For the cell from 0.60 to 0.61, the posterior probability is
+This is the probability of nine wins in twelve months before we know
+$\theta$. It is the denominator $p(y)$ from the lecture. For the cell from 0.60 to 0.61, the posterior probability is
 
 $$
 \frac{0.00302526}{0.085139}\approx0.03553.
@@ -475,7 +474,7 @@ The first calculation sums over all cells. The second sums only over cells
 above 0.5. We obtain **63.6%** for next month and **90.5%** for the
 hypothesis that the monthly probability exceeds one half.
 
-The method `sf(0.5)` calculates the upper tail of the Beta distribution.
+`sf(0.5)` returns the probability above 0.5.
 :::
 
 ## Discussion and questions
