@@ -519,12 +519,20 @@ regression is
 
 $$
 \begin{aligned}
-(\tilde X^\top\tilde X)^{-1}\tilde X^\top\tilde y
-&=\left(X^\top X+X_0^\top X_0\right)^{-1}\left(X^\top y+X_0^\top y_0\right)\\
-&=\left(X^\top X+B_0^{-1}\right)^{-1}\left(X^\top X\hat\beta+B_0^{-1}b_0\right)
-=b_1.
+b_1&=\left(\tilde X^\top\tilde X\right)^{-1}\tilde X^\top\tilde y\\
+&=\Big({\color{#527a99}{X^\top X}}+\underbrace{{\color{#aa8066}{X_0^\top X_0}}}_{=B_0^{-1}}\Big)^{-1}
+\left({\color{#527a99}{X^\top y}}+{\color{#aa8066}{X_0^\top y_0}}\right)\\
+&=\left(X^\top X+B_0^{-1}\right)^{-1}
+\left({\color{#527a99}{X^\top X(X^\top X)^{-1}}}X^\top y
++{\color{#aa8066}{X_0^\top X_0(X_0^\top X_0)^{-1}}}X_0^\top y_0\right)\\
+&=\left(X^\top X+B_0^{-1}\right)^{-1}
+\left(X^\top X{\color{#527a99}{\hat\beta}}+B_0^{-1}{\color{#aa8066}{b_0}}\right)
 \end{aligned}
 $$
+
+Terms from the real data are blue and terms from the dummy observations
+are brown. The third line inserts $X^\top X(X^\top X)^{-1}$ and
+$X_0^\top X_0(X_0^\top X_0)^{-1}$, which are identity matrices.
 
 The posterior mean $b_1$ is the OLS formula applied to this extended
 regression. With $y_0=X_0b_0$, its residual sum of squares is $2(d_1-d_0)$.
