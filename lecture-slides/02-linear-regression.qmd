@@ -74,18 +74,20 @@ names = [r"$\beta_1$", r"$\beta_2$"]
 
 ## Today
 
-We apply the Bayesian approach of Lecture 1 to the linear regression model.
-
-- We keep the classical assumptions
-- We compare the Bayesian with the classical results
+Lecture 1 was about one unknown probability. Today we take the same steps
+for the regression model, with $k$ coefficients and an error variance.
 
 . . .
 
-1. The regression model
-2. Regression with a noninformative prior
-3. Regression with a conjugate prior
-4. What does a prior do?
-5. Prediction and an empirical illustration
+Three questions
+
+1. Without prior information, how do the Bayesian results compare with OLS?
+2. What does prior information do to the estimates?
+3. How do we predict a new observation?
+
+. . .
+
+Application: how strongly do US bank stocks move with the market?
 
 ## The regression model
 
@@ -161,7 +163,7 @@ The prior is flat in $\beta$. For $\sigma^2$ it uses $1/\sigma^2$ instead of a c
 The prior is **improper**. It does not integrate to one
 
 - The posterior is still proper
-- A uniform prior on a very wide bounded interval is proper and gives the same posterior
+- A uniform prior on a very wide bounded interval is proper and gives practically the same posterior
 
 ## The posterior under the noninformative prior
 
@@ -238,6 +240,19 @@ With the noninformative prior we get the OLS results.
 - The posterior mean of $\beta$ is the OLS estimate
 - The Bayesian results are very similar to the classical ones
 - They suffer from the same problems: $X$ must have full rank, and the posterior is improper if $n<k+1$
+
+## Same numbers, different interpretation
+
+$$\hat\beta_j\pm t_{0.975,\nu}\operatorname{se}_j,\qquad
+\operatorname{se}_j=s\sqrt{[(X^\top X)^{-1}]_{jj}}$$
+
+- **Same interval**: this 95% credible interval has the same endpoints as the classical 95% confidence interval
+- **Credible interval**: a probability statement about $\beta_j$ given the observed sample
+- **Confidence interval**: a statement about the procedure over repeated samples, as in Lecture 1
+
+. . .
+
+- **More questions**: the posterior also gives probabilities such as $P(\beta_2>1\mid y)$, which have no classical counterpart
 
 . . .
 
@@ -510,13 +525,13 @@ way is $B_0^{-1}=\frac1\tau I_k$ with $\frac1\tau\to0$.
 
 . . .
 
-$p(\beta,\sigma^2)\propto1/\sigma^2$ is the limit of the conjugate prior kernel when
+$p(\beta,\sigma^2)\propto1/\sigma^2$ is the conjugate prior kernel with
 
-$$B_0^{-1}\to0,\qquad d_0\to0,\qquad a_0\to-\frac k2.$$
+$$B_0^{-1}=0,\qquad d_0=0,\qquad a_0=-\frac k2.$$
 
-- The posterior is then the same as under the noninformative prior
-- With $a_0=-k/2$ the degrees of freedom are $2a_1=n-k$
-- With $a_0=0$, which is sometimes used, they are $n$
+- The update formulas then give the posterior under the noninformative prior, with $2a_1=n-k$ degrees of freedom
+- $a_0=-k/2$ is outside the range of a proper Inverse-Gamma: an argument about the kernel, not a limit of proper priors
+- The limit of proper priors is $a_0\to0$, which gives $n$ degrees of freedom
 
 ## Choosing the prior hyperparameters
 
@@ -563,8 +578,27 @@ p(\beta,\sigma^2\mid y)\,d\beta\,d\sigma^2$$
 $$y_*\mid y\sim t_{2a_1}\left(x_*^\top b_1,
 \frac{d_1}{a_1}\left(1+x_*^\top B_1x_*\right)\right)$$
 
-The proof is in the exercise session. Inference and prediction are
-analytical. There is no need for posterior simulation in this model.
+The proof is in the exercise session.
+
+## Two sources of predictive uncertainty
+
+Given $\sigma^2$, the regression line $x_*^\top\beta$ and the new error
+$\varepsilon_*$ are independent.
+
+$$\operatorname{Var}(y_*\mid\sigma^2,y)
+=\underbrace{\sigma^2x_*^\top B_1x_*}_{\text{uncertainty about }\beta}
++\underbrace{\sigma^2}_{\text{new error }\varepsilon_*}
+=\sigma^2\left(1+x_*^\top B_1x_*\right)$$
+
+. . .
+
+- The first term is the uncertainty about the regression line, and it shrinks as the sample grows
+- The second term is the variance of the new error, and it remains even if the coefficients were known
+
+. . .
+
+Inference and prediction are analytical. There is no need for posterior
+simulation in this model.
 
 ## Empirical illustration
 
@@ -621,8 +655,9 @@ plt.tight_layout()
 plt.show()
 ```
 
-Regression line at the posterior mean under the informative prior. The
-inner band shows uncertainty about the mean. The outer band covers one new observation.
+Regression line at the posterior mean under the informative prior. At the
+average market return the inner band, for the mean, is ±0.7 percentage points.
+The outer band, for one new month, is ±5.9 percentage points.
 
 ## Prior and posterior means
 
@@ -637,12 +672,22 @@ for j in range(k):
           f"| {b1[j]:.4f} ({sd_inf[j]:.4f}) |")
 ```
 
-Standard deviations in parentheses.
+Standard deviations in parentheses. Under the noninformative prior the
+posterior mean is the OLS estimate.
+
+## Interpreting the estimates
+
+- **Market beta**: if the market excess return is one percentage point higher, the bank excess return is on average 1.22 points higher
+- **Alpha**: practically zero under both priors
 
 . . .
 
-- Under the noninformative prior the posterior mean is the OLS estimate
-- The informative prior moves the posterior mean of $\beta_2$ slightly towards its prior mean of one
+- **Prior and data**: the posterior mean of $\beta_2$ lies only 7.8% of the way from the OLS estimate to the prior mean
+- The prior for $\beta_2$ counts like about five additional months, and the sample has 60
+
+. . .
+
+- **Uncertainty**: the posterior standard deviation of $\beta_2$ is about 0.10, the prior standard deviation was 0.5
 
 ## Posterior probabilities and intervals
 
@@ -663,6 +708,19 @@ print(f"For the market beta the relevant benchmark is one. The posterior probabi
       f"$P(\\beta_2>1\\mid y)$ is **{post_inf[1].sf(1):.3f}** under the informative prior "
       f"and **{post_non[1].sf(1):.3f}** under the noninformative prior.")
 ```
+
+## Interpreting the probabilities
+
+- **Beta above one**: $P(\beta_2>1\mid y)=98.2\%$ and the interval $[1.02,1.42]$ excludes one, so banks very likely amplify market movements
+- **Alpha**: $P(\beta_1>0\mid y)=0.49$, the sample does not tell us its sign
+
+. . .
+
+- **Two priors**: nearly the same answers, with 60 observations the sample dominates
+
+. . .
+
+- **Classical comparison**: under the noninformative prior, $P(\beta_2\le1\mid y)=1.5\%$ equals the one-sided p-value of the $t$-test of $\beta_2=1$. Same number, different statement
 
 ## Prior and posterior for market beta
 

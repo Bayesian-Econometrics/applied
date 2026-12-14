@@ -115,8 +115,8 @@ This prior is **improper**. It is not a density because it does not
 integrate to one. This does not prevent the posterior from being proper.
 Instead of a uniform distribution on $(-\infty,+\infty)$ we could use a
 uniform distribution on a bounded interval $(-B,+B)$. With $B$ very large
-but finite, the prior is proper and the posterior is the same as under the
-noninformative prior.
+but finite, the prior is proper and the posterior is practically the same
+as under the noninformative prior.
 
 ### The posterior
 
@@ -206,6 +206,13 @@ With the noninformative prior we get the OLS results. The posterior mean
 of $\beta$ is the OLS estimate. The Bayesian results are very similar to
 the classical ones and suffer from the same problems. $X$ must have full
 rank, and the posterior is improper if $n<k+1$.
+
+The numbers agree, but the interpretations differ.
+
+- **Same interval.** The 95% credible interval $\hat\beta_j\pm t_{0.975,\nu}\operatorname{se}_j$ has the same endpoints as the classical 95% confidence interval. Here $\operatorname{se}_j=s\sqrt{[(X^\top X)^{-1}]_{jj}}$ is the OLS standard error.
+- **Credible interval.** A probability statement about $\beta_j$ given the observed sample.
+- **Confidence interval.** A statement about the procedure over repeated samples, as in Lecture 1.
+- **More questions.** The posterior also gives probabilities such as $P(\beta_2>1\mid y)$, which have no classical counterpart.
 
 ## Regression with a conjugate prior {#sec-conjugate}
 
@@ -552,15 +559,17 @@ implies large prior uncertainty. There is not a unique way of doing this.
 A common way is $B_0^{-1}=\frac1\tau I_k$ with $\frac1\tau\to0$.
 
 The noninformative prior $p(\beta,\sigma^2)\propto1/\sigma^2$ is the
-limit of the conjugate prior kernel when $B_0^{-1}\to0$, $d_0\to0$ and
-$a_0\to-k/2$. These values are at the boundary of the admissible values.
-The value of $b_0$ is irrelevant when $B_0^{-1}=0$. With these values the
-posterior under the conjugate prior is the same as the posterior under
-the noninformative prior.
+conjugate prior kernel with $B_0^{-1}=0$, $d_0=0$ and $a_0=-k/2$. The
+value of $b_0$ is irrelevant when $B_0^{-1}=0$. With these values the
+update formulas give the posterior under the noninformative prior, with
+$2a_1=n-k$ degrees of freedom.
 
-For $a_0$ the limit is $-k/2$ rather than $0$, which is sometimes used.
-With $a_0=-k/2$ the degrees of freedom are $2a_1=n-k$. With $a_0=0$
-they are $n$. It is sensible to have the degrees of freedom correction.
+This is an argument about the form of the kernel. The value $a_0=-k/2$
+lies outside the range $a_0>0$ of a proper Inverse-Gamma distribution,
+so the noninformative prior is not a limit of proper conjugate priors.
+A limit of proper priors lets $a_0\to0$ instead, which is sometimes
+used. The degrees of freedom are then $n$. It is sensible to have the
+degrees of freedom correction.
 
 ## Choosing the prior hyperparameters {#sec-elicitation}
 
@@ -608,6 +617,19 @@ The resulting predictive distribution is a Student-$t$ distribution
 
 $$y_*\mid y\sim t_{2a_1}\left(x_*^\top b_1,
 \frac{d_1}{a_1}\left(1+x_*^\top B_1x_*\right)\right).$$
+
+The factor $1+x_*^\top B_1x_*$ has two sources. Given $\sigma^2$, the
+regression line $x_*^\top\beta$ and the new error $\varepsilon_*$ are
+independent.
+
+$$\operatorname{Var}(y_*\mid\sigma^2,y)
+=\underbrace{\sigma^2x_*^\top B_1x_*}_{\text{uncertainty about }\beta}
++\underbrace{\sigma^2}_{\text{new error }\varepsilon_*}
+=\sigma^2\left(1+x_*^\top B_1x_*\right).$$
+
+- The first term is the uncertainty about the regression line. It shrinks as the sample grows.
+- The second term is the variance of the new error. It gives the 1 and remains even if the coefficients were known.
+- In the figure of the empirical illustration, the inner band uses only the first term and the outer band uses both.
 
 Posterior inference about $\beta$ and prediction can both be done
 analytically. There is no need for posterior simulation in this model.
@@ -711,6 +733,9 @@ plt.tight_layout()
 plt.show()
 ```
 
+- **Regression line.** The inner band is narrow. At the average market return it is ±0.7 percentage points around the line.
+- **A single month.** The outer band is ±5.9 percentage points. Almost all of the uncertainty about one month comes from the new error. The posterior mean of $\sigma^2$ corresponds to an error standard deviation of 3.0% per month.
+
 ### Prior and posterior means
 
 ```{python}
@@ -728,9 +753,11 @@ print()
 print(": Prior and posterior means for $\\beta$. Standard deviations in parentheses.")
 ```
 
-Under the noninformative prior the posterior mean is the OLS estimate.
-The informative prior moves the posterior mean of $\beta_2$ slightly
-towards its prior mean of one.
+- **Market beta.** Under the informative prior the posterior mean of $\beta_2$ is 1.22. If the market excess return is one percentage point higher, the bank excess return is on average 1.22 percentage points higher.
+- **Alpha.** The posterior mean of $\beta_1$ is practically zero under both priors, −0.01% and −0.03% per month.
+- **Noninformative prior.** The posterior mean is the OLS estimate, 1.24 for $\beta_2$.
+- **Prior and data.** The informative prior moves the posterior mean of $\beta_2$ from 1.24 towards its prior mean of one, but only 7.8% of the way. The prior for $\beta_2$ carries about as much information as five additional months of data. The sample has 60 months.
+- **Uncertainty.** The posterior standard deviation of $\beta_2$ is about 0.10, against a prior standard deviation of 0.5. It is slightly smaller under the informative prior, because the prior adds information.
 
 ### Posterior probabilities and intervals
 
@@ -754,6 +781,11 @@ print(f"For the market beta the relevant benchmark is one. The posterior probabi
       f"$P(\\beta_2>1\\mid y)$ is {post_inf[1].sf(1):.3f} under the informative prior "
       f"and {post_non[1].sf(1):.3f} under the noninformative prior.")
 ```
+
+- **Market beta above one.** Under the informative prior $P(\beta_2>1\mid y)=98.2\%$, and the 95% credible interval $[1.02,1.42]$ excludes one. Given the data and the prior, it is very likely that bank stocks amplify market movements.
+- **Alpha.** $P(\beta_1>0\mid y)$ is 0.49. The sample does not tell us the sign of alpha. Its 95% credible interval runs from −0.70% to +0.68% per month.
+- **Two priors.** Both priors give nearly the same answers. With 60 observations the sample dominates, as in Lecture 1.
+- **Classical comparison.** Under the noninformative prior the interval $[1.02,1.45]$ is the classical 95% confidence interval. The posterior probability $P(\beta_2\le1\mid y)=1.5\%$ equals the one-sided p-value of the classical $t$-test of $\beta_2=1$ against $\beta_2>1$. The numbers are the same, the statements are not.
 
 The figure shows the marginal prior and the marginal posterior of the
 market beta $\beta_2$ under the informative prior.
