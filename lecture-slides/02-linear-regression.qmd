@@ -410,11 +410,17 @@ With $B_0^{-1}=0$ the two cases coincide.
 
 ## A weighted average of prior and data
 
-The posterior mean is a weighted average of the prior mean and the OLS estimate.
+Take the update formula for $b_1$ and multiply out.
 
-$$b_1=\underbrace{B_1B_0^{-1}}_{\text{weight of the prior}}\,b_0
-+\underbrace{B_1X^\top X}_{\text{weight of the data}}\,\hat\beta,
-\qquad B_1B_0^{-1}+B_1X^\top X=I_{k+1}$$
+$$b_1=B_1\left(B_0^{-1}b_0+X^\top X\hat\beta\right)
+=\underbrace{B_1B_0^{-1}}_{\text{weight of the prior}}\,b_0
++\underbrace{B_1X^\top X}_{\text{weight of the data}}\,\hat\beta$$
+
+. . .
+
+The two weights sum to the identity matrix, so $b_1$ is a weighted average.
+
+$$B_1B_0^{-1}+B_1X^\top X=B_1\left(B_0^{-1}+X^\top X\right)=B_1B_1^{-1}=I_{k+1}$$
 
 . . .
 
