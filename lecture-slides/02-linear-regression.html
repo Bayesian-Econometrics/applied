@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.5.57">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Dr.&nbsp;Christoph Frey">
+<meta name="dcterms.date" content="2026-12-15">
+
+<title>The linear regression model – Applied Bayesian Econometrics</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-fixed">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Applied Bayesian Econometrics</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../course-information.html"> 
+<span class="menu-text">Course information</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../lecture-notes/index.html"> 
+<span class="menu-text">Lectures</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../exercise-sessions/index.html"> 
+<span class="menu-text">Exercises</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <div id="quarto-announcement" data-announcement-id="7cecf7ee21e5b56565e09747510cfa50" class="alert alert-primary hidden"><i class="bi bi-info-circle quarto-announcement-icon"></i><div class="quarto-announcement-content">
+<p><strong>Work in progress.</strong> This site is being built up over the term. Lecture notes, slides, exercises, and the schedule will keep changing in the coming weeks, so check back for updates.</p>
+</div><i class="bi bi-x-lg quarto-announcement-action"></i></div>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#what-you-should-take-away" id="toc-what-you-should-take-away" class="nav-link active" data-scroll-target="#what-you-should-take-away">What you should take away</a></li>
+  <li><a href="#what-if-the-market-falls-5" id="toc-what-if-the-market-falls-5" class="nav-link" data-scroll-target="#what-if-the-market-falls-5">What if the market falls 5%?</a></li>
+  <li><a href="#what-do-we-need-to-estimate" id="toc-what-do-we-need-to-estimate" class="nav-link" data-scroll-target="#what-do-we-need-to-estimate">What do we need to estimate?</a></li>
+  <li><a href="#estimating-a-mean-when-the-variance-is-known" id="toc-estimating-a-mean-when-the-variance-is-known" class="nav-link" data-scroll-target="#estimating-a-mean-when-the-variance-is-known">Estimating a mean when the variance is known</a></li>
+  <li><a href="#why-do-precisions-add" id="toc-why-do-precisions-add" class="nav-link" data-scroll-target="#why-do-precisions-add">Why do precisions add?</a></li>
+  <li><a href="#precision-tells-us-how-to-combine-information" id="toc-precision-tells-us-how-to-combine-information" class="nav-link" data-scroll-target="#precision-tells-us-how-to-combine-information">Precision tells us how to combine information</a></li>
+  <li><a href="#prior-likelihood-and-posterior-for-a-mean" id="toc-prior-likelihood-and-posterior-for-a-mean" class="nav-link" data-scroll-target="#prior-likelihood-and-posterior-for-a-mean">Prior, likelihood and posterior for a mean</a></li>
+  <li><a href="#from-one-return-to-the-regression-likelihood" id="toc-from-one-return-to-the-regression-likelihood" class="nav-link" data-scroll-target="#from-one-return-to-the-regression-likelihood">From one return to the regression likelihood</a></li>
+  <li><a href="#why-choose-a-normalinverse-gamma-prior" id="toc-why-choose-a-normalinverse-gamma-prior" class="nav-link" data-scroll-target="#why-choose-a-normalinverse-gamma-prior">Why choose a Normal–Inverse-Gamma prior?</a></li>
+  <li><a href="#why-scale-the-prior-covariance-by-sigma2" id="toc-why-scale-the-prior-covariance-by-sigma2" class="nav-link" data-scroll-target="#why-scale-the-prior-covariance-by-sigma2">Why scale the prior covariance by <span class="math inline">\(\sigma^2\)</span>?</a></li>
+  <li><a href="#which-terms-depend-on-the-coefficients" id="toc-which-terms-depend-on-the-coefficients" class="nav-link" data-scroll-target="#which-terms-depend-on-the-coefficients">Which terms depend on the coefficients?</a></li>
+  <li><a href="#how-do-we-identify-the-posterior-mean" id="toc-how-do-we-identify-the-posterior-mean" class="nav-link" data-scroll-target="#how-do-we-identify-the-posterior-mean">How do we identify the posterior mean?</a></li>
+  <li><a href="#completing-the-square" id="toc-completing-the-square" class="nav-link" data-scroll-target="#completing-the-square">Completing the square</a></li>
+  <li><a href="#why-does-the-variance-update-contain-n2" id="toc-why-does-the-variance-update-contain-n2" class="nav-link" data-scroll-target="#why-does-the-variance-update-contain-n2">Why does the variance update contain <span class="math inline">\(n/2\)</span>?</a></li>
+  <li><a href="#the-conjugate-update" id="toc-the-conjugate-update" class="nav-link" data-scroll-target="#the-conjugate-update">The conjugate update</a></li>
+  <li><a href="#how-does-the-prior-change-the-ols-estimate" id="toc-how-does-the-prior-change-the-ols-estimate" class="nav-link" data-scroll-target="#how-does-the-prior-change-the-ols-estimate">How does the prior change the OLS estimate?</a></li>
+  <li><a href="#a-matrix-update-by-hand" id="toc-a-matrix-update-by-hand" class="nav-link" data-scroll-target="#a-matrix-update-by-hand">A matrix update by hand</a></li>
+  <li><a href="#why-is-the-marginal-slope-posterior-student-t" id="toc-why-is-the-marginal-slope-posterior-student-t" class="nav-link" data-scroll-target="#why-is-the-marginal-slope-posterior-student-t">Why is the marginal slope posterior Student-<span class="math inline">\(t\)</span>?</a></li>
+  <li><a href="#how-likely-is-a-slope-above-one" id="toc-how-likely-is-a-slope-above-one" class="nav-link" data-scroll-target="#how-likely-is-a-slope-above-one">How likely is a slope above one?</a></li>
+  <li><a href="#why-is-a-new-month-harder-to-predict" id="toc-why-is-a-new-month-harder-to-predict" class="nav-link" data-scroll-target="#why-is-a-new-month-harder-to-predict">Why is a new month harder to predict?</a></li>
+  <li><a href="#which-interval-answers-the-managers-question" id="toc-which-interval-answers-the-managers-question" class="nav-link" data-scroll-target="#which-interval-answers-the-managers-question">Which interval answers the manager’s question?</a></li>
+  <li><a href="#application-the-market-beta-of-us-banks" id="toc-application-the-market-beta-of-us-banks" class="nav-link" data-scroll-target="#application-the-market-beta-of-us-banks">Application: the market beta of US banks</a></li>
+  <li><a href="#posterior-for-alpha-and-beta" id="toc-posterior-for-alpha-and-beta" class="nav-link" data-scroll-target="#posterior-for-alpha-and-beta">Posterior for alpha and beta</a></li>
+  <li><a href="#mean-versus-a-new-observation" id="toc-mean-versus-a-new-observation" class="nav-link" data-scroll-target="#mean-versus-a-new-observation">Mean versus a new observation</a></li>
+  <li><a href="#back-to-the-5-scenario" id="toc-back-to-the-5-scenario" class="nav-link" data-scroll-target="#back-to-the-5-scenario">Back to the −5% scenario</a></li>
+  <li><a href="#how-much-did-we-learn-about-beta" id="toc-how-much-did-we-learn-about-beta" class="nav-link" data-scroll-target="#how-much-did-we-learn-about-beta">How much did we learn about beta?</a></li>
+  <li><a href="#how-much-does-the-prior-matter" id="toc-how-much-does-the-prior-matter" class="nav-link" data-scroll-target="#how-much-does-the-prior-matter">How much does the prior matter?</a></li>
+  <li><a href="#how-does-this-compare-with-least-squares" id="toc-how-does-this-compare-with-least-squares" class="nav-link" data-scroll-target="#how-does-this-compare-with-least-squares">How does this compare with least squares?</a></li>
+  <li><a href="#check-your-understanding" id="toc-check-your-understanding" class="nav-link" data-scroll-target="#check-your-understanding">Check your understanding</a></li>
+  <li><a href="#exercise-session" id="toc-exercise-session" class="nav-link" data-scroll-target="#exercise-session">Exercise session</a></li>
+  <li><a href="#next-lecture.-monte-carlo-integration" id="toc-next-lecture.-monte-carlo-integration" class="nav-link" data-scroll-target="#next-lecture.-monte-carlo-integration">Next lecture. Monte Carlo integration</a></li>
+  <li><a href="#appendix-equal-variance-different-tails" id="toc-appendix-equal-variance-different-tails" class="nav-link" data-scroll-target="#appendix-equal-variance-different-tails">Appendix · Equal variance, different tails</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="02-linear-regression.html"><i class="bi bi-file-slides"></i>RevealJS</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">The linear regression model</h1>
+<p class="subtitle lead">Lecture 2 · Conjugate Bayesian regression</p>
+</div>
+
+
+<div class="quarto-title-meta-author">
+  <div class="quarto-title-meta-heading">Author</div>
+  <div class="quarto-title-meta-heading">Affiliation</div>
+  
+    <div class="quarto-title-meta-contents">
+    <p class="author">Dr.&nbsp;Christoph Frey </p>
+  </div>
+  <div class="quarto-title-meta-contents">
+        <p class="affiliation">
+            Lancaster University
+          </p>
+      </div>
+  </div>
+
+<div class="quarto-title-meta">
+
+      
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">15 December 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="what-you-should-take-away" class="level2">
+<h2 class="anchored" data-anchor-id="what-you-should-take-away">What you should take away</h2>
+<div class="callout callout-style-default callout-tip no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Tip
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>The joint posterior of the regression coefficients and error variance lets us estimate market exposure and predict a new return.</strong></p>
+<ul>
+<li>The posterior combines prior information with observed returns.</li>
+<li>Averaging over the unknown error variance gives a Student-<span class="math inline">\(t\)</span> posterior for market beta.</li>
+<li>The probability that bank beta exceeds one is 98.2%. At a market excess return of −5%, the probability of underperformance is 64.2%.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="what-if-the-market-falls-5" class="level2">
+<h2 class="anchored" data-anchor-id="what-if-the-market-falls-5">What if the market falls 5%?</h2>
+<p>All returns are monthly returns in excess of the risk-free rate.</p>
+<p>Suppose banks move 1.2 percentage points on average for each one-point market move, with a zero intercept.</p>
+<ul>
+<li>Market <strong>−5%</strong> → expected bank return <strong>−6%</strong>.</li>
+<li>Banks actually earn <strong>−8%</strong> → unexplained return <strong>−2 percentage points</strong>.</li>
+</ul>
+<p><strong>Which quantity do we still need to forecast once we know the market return?</strong></p>
+</section>
+<section id="what-do-we-need-to-estimate" class="level2">
+<h2 class="anchored" data-anchor-id="what-do-we-need-to-estimate">What do we need to estimate?</h2>
+<p>Let <span class="math inline">\(y_i\)</span> denote the bank excess return and <span class="math inline">\(r_{m,i}\)</span> the market excess return in month <span class="math inline">\(i\)</span>. The intercept is <span class="math inline">\(\alpha\)</span>, the market slope is <span class="math inline">\(\beta_{\rm mkt}\)</span> and <span class="math inline">\(\varepsilon_i\)</span> is the error.</p>
+<p><span class="math display">\[y_i=\alpha+\beta_{\rm mkt}r_{m,i}+\varepsilon_i.\]</span></p>
+<ol type="1">
+<li>How probable is a market beta above one?</li>
+<li>If the market excess return is −5%, how precisely can we estimate the expected bank excess return?</li>
+<li>Under the same conditions, what might banks earn in one month?</li>
+</ol>
+</section>
+<section id="estimating-a-mean-when-the-variance-is-known" class="level2">
+<h2 class="anchored" data-anchor-id="estimating-a-mean-when-the-variance-is-known">Estimating a mean when the variance is known</h2>
+<p>First omit the market regressor. Four monthly excess returns in percentage points give <span class="math inline">\(\bar y=(1+2+2+3)/4=2\)</span>. Assume independent Normal returns with mean <span class="math inline">\(\mu\)</span> and known variance <span class="math inline">\(\sigma^2=4\)</span>. Use a Normal prior with mean <span class="math inline">\(m_0=0\)</span> and variance <span class="math inline">\(v_0=4\)</span>.</p>
+<p>The deviations from 2 sum to zero. Expanding <span class="math inline">\(y_i-\mu=(y_i-\bar y)+(\bar y-\mu)\)</span> gives</p>
+<p><span class="math display">\[\sum_i(y_i-\mu)^2=\sum_i(y_i-\bar y)^2+n(\mu-\bar y)^2.\]</span></p>
+<p>Only the second term varies with <span class="math inline">\(\mu\)</span>. Thus</p>
+<p><span class="math display">\[L(\mu)\propto\exp\left[-\frac{(\mu-\bar y)^2}{2(\sigma^2/n)}\right],
+\quad \sigma^2/n=4/4=1.\]</span></p>
+</section>
+<section id="why-do-precisions-add" class="level2">
+<h2 class="anchored" data-anchor-id="why-do-precisions-add">Why do precisions add?</h2>
+<p>Let <span class="math inline">\(m_1\)</span> and <span class="math inline">\(v_1\)</span> denote the posterior mean and variance. The negative log posterior, multiplied by two and up to a constant, is</p>
+<p><span class="math display">\[\begin{aligned}
+\frac{(\mu-m_0)^2}{v_0}+\frac{n(\mu-\bar y)^2}{\sigma^2}
+&amp;=\mu^2\left(\frac1{v_0}+\frac n{\sigma^2}\right)\\
+&amp;\quad-2\mu\left(\frac{m_0}{v_0}+\frac{n\bar y}{\sigma^2}\right)
++\text{constant}.
+\end{aligned}\]</span></p>
+<p>Match the coefficients to <span class="math inline">\((\mu-m_1)^2/v_1\)</span>. The coefficient of <span class="math inline">\(\mu^2\)</span> is the posterior precision <span class="math inline">\(1/v_1\)</span>.</p>
+</section>
+<section id="precision-tells-us-how-to-combine-information" class="level2">
+<h2 class="anchored" data-anchor-id="precision-tells-us-how-to-combine-information">Precision tells us how to combine information</h2>
+<p><span class="math display">\[\frac1{v_1}=\frac1{v_0}+\frac n{\sigma^2},\qquad
+m_1=v_1\left(\frac{m_0}{v_0}+\frac{n\bar y}{\sigma^2}\right).\]</span></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Source</th>
+<th style="text-align: right;">Precision</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Prior</td>
+<td style="text-align: right;"><span class="math inline">\(1/4\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Sample</td>
+<td style="text-align: right;"><span class="math inline">\(4/4=1\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Posterior</td>
+<td style="text-align: right;"><span class="math inline">\(1.25\)</span></td>
+</tr>
+</tbody>
+</table>
+<p><span class="math display">\[v_1=1/1.25=0.8,\qquad m_1=\frac{0.25(0)+1(2)}{1.25}=1.6.\]</span></p>
+<p>The weights are <span class="math inline">\(0.25/1.25=0.2\)</span> and <span class="math inline">\(1/1.25=0.8\)</span>.</p>
+</section>
+<section id="prior-likelihood-and-posterior-for-a-mean" class="level2">
+<h2 class="anchored" data-anchor-id="prior-likelihood-and-posterior-for-a-mean">Prior, likelihood and posterior for a mean</h2>
+<div id="2021da7d" class="cell" data-execution_count="2">
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="02-linear-regression_files/figure-html/cell-3-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>If observations were noisier, which way would the posterior mean move?</strong></p>
+</section>
+<section id="from-one-return-to-the-regression-likelihood" class="level2 smaller">
+<h2 class="smaller anchored" data-anchor-id="from-one-return-to-the-regression-likelihood">From one return to the regression likelihood</h2>
+<p><span class="math display">\[y_i=\alpha+\beta_{\rm mkt}r_{m,i}+\varepsilon_i,\qquad
+\varepsilon_i\mid X,\sigma^2\overset{\rm ind}{\sim}N(0,\sigma^2).\]</span></p>
+<p>Stack the <span class="math inline">\(n\)</span> observations. Here <span class="math inline">\(X\)</span> has <span class="math inline">\(k=2\)</span> columns.</p>
+<p><span class="math display">\[X=\begin{pmatrix}1&amp;r_{m,1}\\\vdots&amp;\vdots\\1&amp;r_{m,n}\end{pmatrix},
+\quad\beta=\begin{pmatrix}\alpha\\\beta_{\rm mkt}\end{pmatrix},
+\quad y=X\beta+\varepsilon.\]</span></p>
+<p>Given <span class="math inline">\(X\)</span>, we assume independent Normal errors with mean zero and common variance <span class="math inline">\(\sigma^2\)</span>. Independence lets us multiply the Normal densities.</p>
+<p><span class="math display">\[p(y\mid\beta,\sigma^2,X)=(2\pi\sigma^2)^{-n/2}
+\exp\left[-\frac{(y-X\beta)^\top(y-X\beta)}{2\sigma^2}\right].\]</span></p>
+<p>At any fixed <span class="math inline">\(\sigma^2\)</span>, maximising the likelihood minimises the residual sum of squares. This gives OLS. When estimating <span class="math inline">\(\sigma^2\)</span>, retain the factor <span class="math inline">\((\sigma^2)^{-n/2}\)</span>.</p>
+</section>
+<section id="why-choose-a-normalinverse-gamma-prior" class="level2">
+<h2 class="anchored" data-anchor-id="why-choose-a-normalinverse-gamma-prior">Why choose a Normal–Inverse-Gamma prior?</h2>
+<p>At fixed variance the log likelihood is quadratic in the coefficients. Choose a Normal prior with mean vector <span class="math inline">\(b_0\)</span> and conditional covariance <span class="math inline">\(\sigma^2 B_0\)</span>.</p>
+<p><span class="math display">\[\beta\mid\sigma^2\sim N_k(b_0,\sigma^2B_0).\]</span></p>
+<p>At fixed coefficients the likelihood is proportional to <span class="math inline">\((\sigma^2)^{-n/2}\exp[-RSS/(2\sigma^2)]\)</span>, where <span class="math inline">\(RSS\)</span> is the residual sum of squares. An Inverse-Gamma prior has the same functional form.</p>
+<p><span class="math display">\[p(\sigma^2)\propto(\sigma^2)^{-(a_0+1)}e^{-d_0/\sigma^2}.\]</span></p>
+<p>Here <span class="math inline">\(a_0\)</span> is the shape and <span class="math inline">\(d_0\)</span> the scale. For <span class="math inline">\(a_0&gt;1\)</span>, <span class="math inline">\(E[\sigma^2]=d_0/(a_0-1)\)</span>.</p>
+</section>
+<section id="why-scale-the-prior-covariance-by-sigma2" class="level2">
+<h2 class="anchored" data-anchor-id="why-scale-the-prior-covariance-by-sigma2">Why scale the prior covariance by <span class="math inline">\(\sigma^2\)</span>?</h2>
+<p>Suppose the prior mean of market beta is one and <span class="math inline">\(B_{0,22}=100\)</span>.</p>
+<p><span class="math display">\[\operatorname{SD}(\beta_{\rm mkt}\mid\sigma^2)=
+\sqrt{\sigma^2 B_{0,22}}=10\sigma.\]</span></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: right;">Error standard deviation</th>
+<th style="text-align: right;">Conditional prior SD of beta</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;"><span class="math inline">\(10\times0.02=0.2\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0.04</td>
+<td style="text-align: right;"><span class="math inline">\(10\times0.04=0.4\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The prior mean stays at one. We allow more uncertainty about the slope when returns vary more around the regression line.</p>
+</section>
+<section id="which-terms-depend-on-the-coefficients" class="level2 smaller">
+<h2 class="smaller anchored" data-anchor-id="which-terms-depend-on-the-coefficients">Which terms depend on the coefficients?</h2>
+<p>Bayes’ theorem gives</p>
+<p><span class="math display">\[p(\beta,\sigma^2\mid y,X)\propto
+p(y\mid X,\beta,\sigma^2)p(\beta\mid\sigma^2)p(\sigma^2).\]</span></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Factor</th>
+<th style="text-align: right;">Power of <span class="math inline">\(\sigma^2\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">\(n\)</span> observations</td>
+<td style="text-align: right;"><span class="math inline">\(-n/2\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">\(k\)</span> coefficients</td>
+<td style="text-align: right;"><span class="math inline">\(-k/2\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Variance prior</td>
+<td style="text-align: right;"><span class="math inline">\(-(a_0+1)\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>With <span class="math inline">\(P_0=B_0^{-1}\)</span> the terms involving <span class="math inline">\(\beta\)</span> are</p>
+<p><span class="math display">\[R(\beta)=(y-X\beta)^\top(y-X\beta)+(\beta-b_0)^\top P_0(\beta-b_0).\]</span></p>
+<p>Add the powers of <span class="math inline">\(\sigma^2\)</span> and combine the exponents.</p>
+<p><span class="math display">\[p(\beta,\sigma^2\mid y,X)\propto
+(\sigma^2)^{-[a_0+(n+k)/2+1]}
+\exp\left[-\frac{2d_0+R(\beta)}{2\sigma^2}\right].\]</span></p>
+</section>
+<section id="how-do-we-identify-the-posterior-mean" class="level2">
+<h2 class="anchored" data-anchor-id="how-do-we-identify-the-posterior-mean">How do we identify the posterior mean?</h2>
+<p>Expand the residual sum of squares and the prior quadratic form.</p>
+<p><span class="math display">\[
+\begin{aligned}
+R(\beta)&amp;=\beta^\top(P_0+X^\top X)\beta\\
+&amp;\quad-2\beta^\top(P_0b_0+X^\top y)+y^\top y+b_0^\top P_0b_0.
+\end{aligned}
+\]</span></p>
+<p>Compare this expression with the quadratic form for a Normal density with mean <span class="math inline">\(b_1\)</span> and precision <span class="math inline">\(P_1/\sigma^2\)</span>.</p>
+<p><span class="math display">\[
+(\beta-b_1)^\top P_1(\beta-b_1)
+=\beta^\top P_1\beta-2\beta^\top P_1 b_1+b_1^\top P_1b_1.
+\]</span></p>
+<p>The quadratic terms give <span class="math inline">\(P_1=P_0+X^\top X\)</span>. The linear terms give <span class="math inline">\(P_1b_1=P_0b_0+X^\top y\)</span>.</p>
+</section>
+<section id="completing-the-square" class="level2">
+<h2 class="anchored" data-anchor-id="completing-the-square">Completing the square</h2>
+<p>Solve the linear system to obtain the conditional posterior mean.</p>
+<p><span class="math display">\[B_1=P_1^{-1},\qquad b_1=B_1(P_0b_0+X^\top y).\]</span></p>
+<p>The constant from the Normal quadratic form is <span class="math inline">\(b_1^\top P_1b_1\)</span>. Subtract that term from the original constants to preserve equality.</p>
+<p><span class="math display">\[
+\begin{aligned}
+R(\beta)&amp;=(\beta-b_1)^\top P_1(\beta-b_1)+Q,\\
+Q&amp;=y^\top y+b_0^\top P_0b_0-b_1^\top P_1b_1=R(b_1).
+\end{aligned}
+\]</span></p>
+<p><span class="math inline">\(Q\)</span> is constant in <span class="math inline">\(\beta\)</span>, but <span class="math inline">\(Q/(2\sigma^2)\)</span> changes with the variance.</p>
+</section>
+<section id="why-does-the-variance-update-contain-n2" class="level2">
+<h2 class="anchored" data-anchor-id="why-does-the-variance-update-contain-n2">Why does the variance update contain <span class="math inline">\(n/2\)</span>?</h2>
+<p>Separate the power of <span class="math inline">\(\sigma^2\)</span> in the joint posterior.</p>
+<p><span class="math display">\[
+(\sigma^2)^{-[a_0+(n+k)/2+1]}
+=(\sigma^2)^{-k/2}(\sigma^2)^{-(a_0+n/2+1)}.
+\]</span></p>
+<p>The first factor belongs to the conditional Normal density of <span class="math inline">\(\beta\)</span>. Integrating that density over all coefficient values gives one. This leaves</p>
+<p><span class="math display">\[p(\sigma^2\mid y,X)\propto
+(\sigma^2)^{-(a_0+n/2+1)}e^{-(d_0+Q/2)/\sigma^2}.\]</span></p>
+<p>Compare with <span class="math inline">\((\sigma^2)^{-(a+1)}e^{-d/\sigma^2}\)</span>. The new shape is <span class="math inline">\(a_0+n/2\)</span> and the new scale is <span class="math inline">\(d_0+Q/2\)</span>.</p>
+</section>
+<section id="the-conjugate-update" class="level2">
+<h2 class="anchored" data-anchor-id="the-conjugate-update">The conjugate update</h2>
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><span class="math display">\[\begin{aligned}
+B_1&amp;=(B_0^{-1}+X^\top X)^{-1}, &amp; b_1&amp;=B_1(B_0^{-1}b_0+X^\top y),\\
+a_1&amp;=a_0+n/2, &amp; d_1&amp;=d_0+Q/2.
+\end{aligned}\]</span></p>
+<p><span class="math display">\[\beta\mid\sigma^2,y,X\sim N_k(b_1,\sigma^2B_1),\qquad
+\sigma^2\mid y,X\sim IG(a_1,d_1).\]</span></p>
+</div>
+</div>
+<p><strong>Try the limiting case.</strong> Suppose <span class="math inline">\(X\)</span> has full column rank. Let the prior precision <span class="math inline">\(P_0\)</span> tend to zero. What do <span class="math inline">\(b_1\)</span> and <span class="math inline">\(B_1\)</span> approach?</p>
+</section>
+<section id="how-does-the-prior-change-the-ols-estimate" class="level2">
+<h2 class="anchored" data-anchor-id="how-does-the-prior-change-the-ols-estimate">How does the prior change the OLS estimate?</h2>
+<p>For full column rank, the OLS normal equations give <span class="math inline">\(X^\top y=X^\top X\hat\beta\)</span>. Substitute into the posterior mean.</p>
+<p><span class="math display">\[
+\begin{aligned}
+b_1&amp;=B_1P_0 b_0+B_1X^\top X\hat\beta,\\
+B_1P_0+B_1X^\top X&amp;=B_1(P_0+X^\top X)=I_k.
+\end{aligned}
+\]</span></p>
+<p>The two matrix weights sum to the identity. When both are diagonal, each coefficient’s posterior mean is a weighted average of its prior mean and its OLS estimate.</p>
+</section>
+<section id="a-matrix-update-by-hand" class="level2">
+<h2 class="anchored" data-anchor-id="a-matrix-update-by-hand">A matrix update by hand</h2>
+<p>Use three observations, an intercept and one regressor. Set <span class="math inline">\(b_0=(0,1)^\top\)</span>, <span class="math inline">\(B_0=I_2\)</span>, <span class="math inline">\(a_0=3\)</span> and <span class="math inline">\(d_0=2\)</span>.</p>
+<p><span class="math display">\[X=\begin{pmatrix}1&amp;-1\\1&amp;0\\1&amp;1\end{pmatrix},\quad
+y=\begin{pmatrix}-1\\2\\3\end{pmatrix},\quad
+X^\top X=\begin{pmatrix}3&amp;0\\0&amp;2\end{pmatrix},\quad
+X^\top y=\begin{pmatrix}4\\4\end{pmatrix}.\]</span></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Coefficient</th>
+<th style="text-align: right;">OLS estimate</th>
+<th style="text-align: right;">Posterior mean</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Intercept</td>
+<td style="text-align: right;"><span class="math inline">\(4/3\)</span></td>
+<td style="text-align: right;"><span class="math inline">\((4+0)/(3+1)=1\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Slope</td>
+<td style="text-align: right;"><span class="math inline">\(4/2=2\)</span></td>
+<td style="text-align: right;"><span class="math inline">\((4+1)/(2+1)=5/3\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The prior mean of the slope is one. Why does it receive weight <span class="math inline">\(1/3\)</span>?</p>
+</section>
+<section id="why-is-the-marginal-slope-posterior-student-t" class="level2">
+<h2 class="anchored" data-anchor-id="why-is-the-marginal-slope-posterior-student-t">Why is the marginal slope posterior Student-<span class="math inline">\(t\)</span>?</h2>
+<p>At fixed variance the posterior of coefficient <span class="math inline">\(j\)</span> is <span class="math inline">\(N(b_{1,j},\sigma^2 B_{1,jj})\)</span>. Average this density over the <span class="math inline">\(IG(a_1,d_1)\)</span> posterior for <span class="math inline">\(\sigma^2\)</span>.</p>
+<p>Combining the two exponents and integrating over the variance gives</p>
+<p><span class="math display">\[p(\beta_j\mid y,X)\propto
+\left[1+\frac{(\beta_j-b_{1,j})^2}{2d_1B_{1,jj}}\right]^{-(2a_1+1)/2}.\]</span></p>
+<p>The Student-<span class="math inline">\(t\)</span> density has exponent <span class="math inline">\(-(\nu+1)/2\)</span> and denominator <span class="math inline">\(\nu s^2\)</span> inside the brackets. Comparing terms gives</p>
+<p><span class="math display">\[\nu=2a_1,\qquad s^2=\frac{2d_1B_{1,jj}}{2a_1}
+=\frac{d_1}{a_1}B_{1,jj}.\]</span></p>
+</section>
+<section id="how-likely-is-a-slope-above-one" class="level2 smaller">
+<h2 class="smaller anchored" data-anchor-id="how-likely-is-a-slope-above-one">How likely is a slope above one?</h2>
+<p>The hand example gives <span class="math inline">\(Q=11/9+13/9=8/3\)</span> from the squared residuals and the prior departure. Thus <span class="math inline">\(a_1=3+3/2=9/2\)</span> and <span class="math inline">\(d_1=2+(8/3)/2=10/3\)</span>.</p>
+<p>With <span class="math inline">\(B_{1,22}=1/3\)</span>, compare the two measures of spread.</p>
+<p><span class="math display">\[s=\sqrt{\frac{d_1}{a_1}B_{1,22}}\approx0.497,\qquad
+\text{Posterior SD}=\sqrt{\frac{d_1}{a_1-1}B_{1,22}}\approx0.563.\]</span></p>
+<p>Use the <strong>scale</strong> <span class="math inline">\(s\)</span> to standardise the threshold. Let <span class="math inline">\(F_9\)</span> be the standard Student-<span class="math inline">\(t\)</span> distribution function with nine degrees of freedom.</p>
+<p><span class="math display">\[P(\beta_{\rm mkt}&gt;1\mid y,X)
+=1-F_9\left(\frac{1-5/3}{s}\right)\approx1-F_9(-1.34)\approx0.894.\]</span></p>
+</section>
+<section id="why-is-a-new-month-harder-to-predict" class="level2">
+<h2 class="anchored" data-anchor-id="why-is-a-new-month-harder-to-predict">Why is a new month harder to predict?</h2>
+<p>For a market excess return of −5%, let <span class="math inline">\(x_*=(1,-0.05)^\top\)</span>. The conditional mean is <span class="math inline">\(m_*=x_*^\top\beta\)</span>. A realised return is <span class="math inline">\(y_*=m_*+\varepsilon_*\)</span>.</p>
+<p>At a given <span class="math inline">\(\sigma^2\)</span>, the posterior covariance of <span class="math inline">\(\beta\)</span> is <span class="math inline">\(\sigma^2B_1\)</span>. Define <span class="math inline">\(q_*=x_*^\top B_1x_*\)</span>. Conditional on the sample and <span class="math inline">\(\sigma^2\)</span>,</p>
+<p><span class="math display">\[
+\begin{aligned}
+\operatorname{Var}(m_*)&amp;=x_*^\top(\sigma^2 B_1)x_*=\sigma^2 q_*,\\
+\operatorname{Var}(y_*)&amp;=\sigma^2q_*+0+\sigma^2=\sigma^2(1+q_*).
+\end{aligned}
+\]</span></p>
+<p>The covariance term is zero because the new error is independent of the coefficients at a given variance.</p>
+</section>
+<section id="which-interval-answers-the-managers-question" class="level2">
+<h2 class="anchored" data-anchor-id="which-interval-answers-the-managers-question">Which interval answers the manager’s question?</h2>
+<p>Integrate over the <span class="math inline">\(IG(a_1,d_1)\)</span> posterior. Both Student-<span class="math inline">\(t\)</span> distributions have location <span class="math inline">\(x_*^\top b_1\)</span> and <span class="math inline">\(2a_1\)</span> degrees of freedom.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Quantity</th>
+<th style="text-align: right;">Scale</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Expected bank excess return <span class="math inline">\(m_*\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(\sqrt{(d_1/a_1)q_*}\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">One month’s bank excess return <span class="math inline">\(y_*\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(\sqrt{(d_1/a_1)(1+q_*)}\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>For a central 95% interval, multiply the scale by the 97.5% quantile of the standard Student-<span class="math inline">\(t\)</span> distribution and add and subtract that amount from <span class="math inline">\(x_*^\top b_1\)</span>.</p>
+<p><strong>Which uncertainty remains if we know both coefficients exactly?</strong></p>
+</section>
+<section id="application-the-market-beta-of-us-banks" class="level2">
+<h2 class="anchored" data-anchor-id="application-the-market-beta-of-us-banks">Application: the market beta of US banks</h2>
+<p>Use 60 monthly observations from the Kenneth French Data Library, January 2015–December 2019. Subtract the risk-free return from the bank portfolio return. The market series is already an excess return.</p>
+<p>In decimal units, choose prior means of 0 for the intercept and 1 for the market beta. Set <span class="math inline">\(a_0=3\)</span> and <span class="math inline">\(d_0=0.0032\)</span>.</p>
+<p><span class="math display">\[E[\sigma^2]=0.0032/(3-1)=0.0016.\]</span></p>
+<p>For marginal prior standard deviations of 0.01 and 0.5, solve <span class="math inline">\(\operatorname{Var}(\beta)=0.0016 B_0\)</span>.</p>
+<p><span class="math display">\[B_0=\operatorname{diag}(0.01^2,0.5^2)/0.0016
+=\operatorname{diag}(0.0625,156.25).\]</span></p>
+</section>
+<section id="posterior-for-alpha-and-beta" class="level2">
+<h2 class="anchored" data-anchor-id="posterior-for-alpha-and-beta">Posterior for alpha and beta</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">Posterior mean</th>
+<th style="text-align: right;">Posterior SD</th>
+<th style="text-align: right;">2.5%</th>
+<th style="text-align: right;">97.5%</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Monthly alpha</td>
+<td style="text-align: right;">-0.0001</td>
+<td style="text-align: right;">0.0035</td>
+<td style="text-align: right;">-0.0070</td>
+<td style="text-align: right;">0.0068</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Market beta</td>
+<td style="text-align: right;">1.2192</td>
+<td style="text-align: right;">0.1034</td>
+<td style="text-align: right;">1.0158</td>
+<td style="text-align: right;">1.4226</td>
+</tr>
+</tbody>
+</table>
+<p><span class="math inline">\(P(\beta_{\mathrm{mkt}}&gt;1\mid y,X)=0.9825\)</span></p>
+<p>The posterior mean beta is <strong>1.22</strong>. The posterior assigns <strong>98.2%</strong> probability to a slope above one. What does that tell us about a single month?</p>
+</section>
+<section id="mean-versus-a-new-observation" class="level2">
+<h2 class="anchored" data-anchor-id="mean-versus-a-new-observation">Mean versus a new observation</h2>
+<div id="570ede94" class="cell" data-execution_count="4">
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="02-linear-regression_files/figure-html/cell-5-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="back-to-the-5-scenario" class="level2">
+<h2 class="anchored" data-anchor-id="back-to-the-5-scenario">Back to the −5% scenario</h2>
+<p>At a market excess return of <strong>−5%</strong>, the fitted bank excess return is <strong>−6.10%</strong>.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Question</th>
+<th style="text-align: right;">Central 95% interval</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Where is the conditional mean?</td>
+<td style="text-align: right;">[−7.45%, −4.76%]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">What might banks earn in one month?</td>
+<td style="text-align: right;">[−12.13%, −0.08%]</td>
+</tr>
+</tbody>
+</table>
+<p>A return of −10% lies inside only the second interval. <strong>Why?</strong></p>
+<p>For underperformance we need the predictive probability <span class="math inline">\(P(y_*&lt;-0.05\mid y,X,x_*)\)</span>.</p>
+<p><strong>Underperformance in one month: 64.2%.</strong> Probability of a beta above one: <strong>98.2%</strong>.</p>
+</section>
+<section id="how-much-did-we-learn-about-beta" class="level2">
+<h2 class="anchored" data-anchor-id="how-much-did-we-learn-about-beta">How much did we learn about beta?</h2>
+<div id="8ac679e0" class="cell" data-execution_count="6">
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="02-linear-regression_files/figure-html/cell-7-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="how-much-does-the-prior-matter" class="level2">
+<h2 class="anchored" data-anchor-id="how-much-does-the-prior-matter">How much does the prior matter?</h2>
+<div id="d387351c" class="cell" data-execution_count="7">
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="02-linear-regression_files/figure-html/cell-8-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Prior SDs of <strong>0.15, 0.5 and 1</strong> give posterior means of <strong>1.12, 1.22 and 1.23</strong>. OLS gives 1.24. At SD 0.15 the 95% interval <strong>[0.97, 1.28]</strong> includes one.</p>
+</section>
+<section id="how-does-this-compare-with-least-squares" class="level2">
+<h2 class="anchored" data-anchor-id="how-does-this-compare-with-least-squares">How does this compare with least squares?</h2>
+<p>OLS minimises <span class="math inline">\(\|y-X\beta\|^2\)</span>. The posterior mean vector minimises</p>
+<p><span class="math display">\[\|y-X\beta\|^2+(\beta-b_0)^\top P_0(\beta-b_0).\]</span></p>
+<ul>
+<li>When the sample is informative relative to the prior, the two estimates can be close.</li>
+<li>The area above one under the marginal posterior is the probability that market beta exceeds one.</li>
+</ul>
+<p><strong>What does a 95% credible interval tell the manager?</strong> Recall what the 95% refers to in a confidence interval.</p>
+</section>
+<section id="check-your-understanding" class="level2">
+<h2 class="anchored" data-anchor-id="check-your-understanding">Check your understanding</h2>
+<ol type="1">
+<li>If the error standard deviation doubles, what happens to the conditional prior standard deviation of the slope?</li>
+<li>Why does the shape of the variance posterior increase by <span class="math inline">\(n/2\)</span> when the joint density includes <span class="math inline">\((n+k)/2\)</span>?</li>
+<li>A manager expects bank stocks to underperform in every downturn because <span class="math inline">\(P(\beta_{\rm mkt}&gt;1\mid y,X)=0.9825\)</span>. What does this argument omit?</li>
+</ol>
+</section>
+<section id="exercise-session" class="level2">
+<h2 class="anchored" data-anchor-id="exercise-session">Exercise session</h2>
+<p><a href="../exercise-sessions/02-linear-regression.html">A fund manager claims a beta above one</a></p>
+<p>Does that mean the fund loses more than the market in every downturn?</p>
+<ol type="1">
+<li>Derive the posterior mean and update four observations by hand.</li>
+<li>Estimate the market beta from 60 simulated monthly fund returns.</li>
+<li>Compare <span class="math inline">\(P(\beta_{\rm mkt}&gt;1\mid y,X)\)</span> with the probability that the fund underperforms when the market excess return is −5%.</li>
+</ol>
+<p>The exercise uses a simulated fund. The lecture used observed bank returns.</p>
+<p><a href="../downloads/week-02-student.ipynb">Student notebook</a> · <a href="../downloads/week-02-solution.ipynb">Worked solution</a></p>
+</section>
+<section id="next-lecture.-monte-carlo-integration" class="level2">
+<h2 class="anchored" data-anchor-id="next-lecture.-monte-carlo-integration">Next lecture. Monte Carlo integration</h2>
+<p>We calculated <span class="math inline">\(P(\beta_{\rm mkt}&gt;1\mid y,X)=0.9825\)</span> analytically. Could we recover it using simulated coefficient draws?</p>
+<ol type="1">
+<li>Draw <span class="math inline">\(\sigma^2\)</span> from <span class="math inline">\(IG(a_1,d_1)\)</span>.</li>
+<li>Given this variance, draw <span class="math inline">\(\beta\)</span> from <span class="math inline">\(N_2(b_1,\sigma^2B_1)\)</span>.</li>
+<li>Repeat and calculate the proportion of market betas above one.</li>
+</ol>
+<p>Lecture 3 uses the same idea to estimate posterior expectations when the integral has no convenient analytical solution.</p>
+<p><strong>Reading</strong> · Koop (2003), Chapters 2–3 · Box and Tiao (1973)</p>
+</section>
+<section id="appendix-equal-variance-different-tails" class="level2">
+<h2 class="anchored" data-anchor-id="appendix-equal-variance-different-tails">Appendix · Equal variance, different tails</h2>
+<div id="50b7d44f" class="cell" data-execution_count="8">
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="02-linear-regression_files/figure-html/cell-9-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    // For code content inside modals, clipBoardJS needs to be initialized with a container option
+    // TODO: Check when it could be a function (https://github.com/zenorocha/clipboard.js/issues/860)
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/bayesian-econometrics\.github\.io\/applied-bayesian-econometrics-homepage\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Applied Bayesian Econometrics · University of Freiburg</p>
+</div>   
+    <div class="nav-footer-center">
+<p>Dr.&nbsp;Christoph Frey</p>
+</div>
+    <div class="nav-footer-right">
+<p>Statistik und Ökonometrie</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

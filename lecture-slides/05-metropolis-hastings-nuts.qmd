@@ -11,6 +11,9 @@ execute:
 format:
   revealjs:
     slide-level: 2
+    width: 1200
+    smaller: false
+    css: ../theme/lecture-room.css
     transition: none
     toc: false
 ---
@@ -33,48 +36,68 @@ plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 13,
 BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
 ```
 
-## What you should take away
+## What should we take away?
 
-::: {.callout-tip icon=false}
+::: {.learning-summary}
+**When direct draws are difficult, we can use posterior density ratios to decide whether to move.**
 
-**When full conditionals are hard to sample, we can construct a Markov chain using a posterior density known up to a constant.**
-
-- Metropolis–Hastings corrects for the proposal probabilities. A rejection repeats the current draw.
-- HMC uses gradients to propose moves. NUTS adapts the length of the simulated path.
-- Compare precision for the same posterior quantity. Acceptance rates alone cannot establish accuracy.
+- Metropolis–Hastings (MH) proposes a value and accepts or rejects it
+- Rejection means recording the current value again
+- Hamiltonian Monte Carlo (HMC) uses gradients to construct proposals
+- NUTS chooses the path length during sampling
 :::
 
-::: {.notes}
-Spend 5 minutes on the link to Gibbs, 10 on the coin, 15 on detailed balance, 10 on proposal scale, 15 on the logistic model, 15 on HMC, 10 on NUTS and 10 on the participation application.
-:::
+**How precisely can we estimate a difference in participation probabilities?**
 
-## Where does Gibbs get stuck?
+## Does participation differ across these profiles?
 
-In Lecture 4 we simulated wages conditional on workers' characteristics.
+In the Mroz sample, 428 of 753 married women participated in 1975.
 
-Now ask whether someone participates in the labour force at all.
+| Characteristic | A | B |
+|:--|--:|--:|
+| Education in years | 12 | 12 |
+| Experience in years | 10 | 10 |
+| Children under six | 0 | 1 |
+| Other family income (US\$1,000s) | 20 | 20 |
 
-- The outcome is zero or one
-- A logistic model gives a probability between zero and one
-- With Normal coefficient priors the familiar Normal update disappears
+How much do the modelled participation probabilities differ?
 
-**What can we do if we can evaluate the posterior kernel at any proposed coefficient vector?**
+## What changes when the outcome is binary?
+
+- Lecture 4 — wages among workers
+- Today — participation in the labour force, yes or no
+
+. . .
+
+For a logit model with Normal coefficient priors
+
+- The familiar Normal full conditional is unavailable
+- We can evaluate likelihood times prior at any coefficient vector
+
+. . .
+
+**Can we use those evaluations to generate posterior draws?**
 
 ## A posterior we can check
 
-Seven heads in ten tosses and a Beta(2,2) prior gave us
+Let $\theta$ be the probability of heads. Seven heads in ten tosses and a $\mathrm{Beta}(2,2)$ prior give
 
-$$\theta\mid y\sim\operatorname{Beta}(9,5).$$
+$$
+k(\theta)=\underbrace{\theta^7(1-\theta)^3}_{\text{likelihood kernel}}
+\underbrace{\theta(1-\theta)}_{\text{prior kernel}}
+=\theta^8(1-\theta)^4.
+$$
 
-The likelihood and prior give the kernel
+- Posterior $\mathrm{Beta}(9,5)$ with mean $9/14\approx0.643$
+- Use it to check our simulation
 
-$$k(\theta)=\theta^7(1-\theta)^3\theta(1-\theta)
-=\theta^8(1-\theta)^4,\quad 0<\theta<1.$$
+. . .
 
-If $p(\theta\mid y)=k(\theta)/Z$, the same $Z$ appears at every point.
-It cancels when we compare two heights.
+For $p(\theta\mid y)=k(\theta)/Z$, the common normalising constant cancels.
 
-## Which way should we move?
+$$\frac{p(B\mid y)}{p(A\mid y)}=\frac{k(B)/Z}{k(A)/Z}=\frac{k(B)}{k(A)}.$$
+
+## Where should we see more draws?
 
 ```{python}
 #| label: mh-beta
@@ -96,25 +119,34 @@ plt.show()
 
 
 At $A=0.50$ and $B=0.75$, the ratio is
-$k(B)/k(A)=1.5^8(0.5)^4\approx1.602$.
+$k(B)/k(A)=(0.75/0.50)^8(0.25/0.50)^4\approx1.602$.
 
-## Why sometimes move downhill?
+## Why accept moves to a lower density?
 
-A symmetric random walk proposes $\theta'=\theta+sZ_0$ with $Z_0\sim N(0,1)$.
+Propose $\theta'=\theta+sZ_0$ with $Z_0\sim N(0,1)$ and proposal SD $s$.
 
-Equal steps in opposite directions have equal proposal density.
+- Equal proposal density for steps of $+0.25$ and $-0.25$
+- About 1.6 times as many draws near B as near A for equally narrow intervals
 
-About 1.602 times as many posterior draws lie near B as near A for equally small intervals.
+. . .
 
-If we accept every proposal from A to B, which fraction of proposals from B to A should we accept?
+Suppose we expect 10 proposals from A to B and 16 back.
+
+**If we accept all 10 towards B, how many should we accept towards A?**
+
+. . .
+
+About 10 of 16. Using the full ratio gives $1/1.602\approx0.624$.
 
 ## One Metropolis decision
 
-Accept a proposed move with probability
+For a symmetric proposal, accept with probability
 
 $$\alpha=\min\{1,k(\theta')/k(\theta)\}.$$
 
 Draw $u\sim U(0,1)$ and move if $u<\alpha$.
+
+. . .
 
 | Current | Proposed | $\alpha$ | $u$ | Store |
 |---:|---:|---:|---:|---:|
@@ -124,35 +156,46 @@ Draw $u\sim U(0,1)$ and move if $u<\alpha$.
 
 What would we lose by dropping the second row?
 
-## Why record the current state again?
+## What does a rejection contribute?
 
-The stored sequence is $0.75,0.75,0.50$. It records two iterations at 0.75.
+| Rows retained | Values | Mean |
+|:--|:--|--:|
+| Every iteration | 0.75, 0.75, 0.50 | 0.667 |
+| Only accepted moves | 0.75, 0.50 | 0.625 |
 
-Dropping repeats gives $0.75,0.50$. It gives too much influence to states that are easy to leave.
+- Repetitions record time spent at each value
+- Dropping them overrepresents states that are easy to leave
 
-For this coin model, a proposal outside $(0,1)$ has zero posterior density.
-Reject it and store the current value again.
+. . .
+
+**What if the proposal is 1.1?**
+
+Zero posterior density outside $(0,1)$. Stay and record the current value.
 
 ## What if proposals favour one direction?
 
 Consider a separate example with two discrete states.
-Of 100 chains, 80 start in A and 20 in B.
+Target probabilities are 0.8 for A and 0.2 for B. Start 80 chains in A and 20 in B.
 
 | Direction | Proposal probability | Expected proposals |
 |:--|--:|--:|
 | A to B | 0.5 | 40 |
 | B to A | 1 | 20 |
 
+. . .
+
 If we accept all 20 moves back to A, how many of the 40 moves to B should we accept?
 
 ## Why the posterior ratio alone fails
+
+The target ratio for A to B is $0.2/0.8=0.25$.
 
 | Rule | Expected A to B | Expected B to A | Expected count in A |
 |:--|--:|--:|--:|
 | Target ratio alone | $40(0.25)=10$ | 20 | 90 |
 | Corrected ratio | $40(0.50)=20$ | 20 | 80 |
 
-The intended distribution has 80% in A.
+To keep 80 in A, accept $20/40=0.5$ of proposals towards B.
 
 Balancing the two flows preserves that distribution.
 
@@ -160,16 +203,16 @@ Balancing the two flows preserves that distribution.
 
 Let $\pi$ denote the posterior density and $q(\theta'\mid\theta)$ the proposal density.
 
-Before the acceptance decision, the forward and reverse flows are
+Multiply the starting density by the proposal density.
 
 $$F=\pi(\theta)q(\theta'\mid\theta),\quad
 R=\pi(\theta')q(\theta\mid\theta').$$
 
-Detailed balance requires
+For the accepted moves to balance, we require
 
 $$F\alpha(\theta,\theta')=R\alpha(\theta',\theta).$$
 
-The largest flow we can allow in both directions is $\min(F,R)$.
+Both acceptance probabilities are at most one. The largest common value is $\min(F,R)$.
 
 ## The Metropolis–Hastings rule
 
@@ -183,37 +226,21 @@ Substitute $\pi=k/Z$. The constant cancels.
 $$\boxed{\alpha(\theta,\theta')=\min\left(1,
 \frac{k(\theta')q(\theta\mid\theta')}{k(\theta)q(\theta'\mid\theta)}\right)}$$
 
-Every region receives as much probability as it loses at stationarity.
-The chain must also be able to reach the relevant regions.
+For A to B, $R/F=[0.2(1)]/[0.8(0.5)]=0.5$.
 
-## Three useful proposals
+## Which proposals can we use?
 
-**Random walk.** Symmetry cancels the proposal densities. Compare the two posterior heights.
+- **Random walk** with symmetric increments — compare posterior heights
+- **Independent proposal** — compare the importance weights $k/q$ from Lecture 3
+- **Exact full conditional** — accept every draw as in Lecture 4
 
-**Independent proposal.** The ratio simplifies to
-$[k(\theta')/q(\theta')]/[k(\theta)/q(\theta)]$.
-Recognise the importance weights from Lecture 3?
+. . .
 
-**Exact full conditional.** For a single block the target and proposal ratios cancel. Every draw is accepted, as in Gibbs sampling.
+**What if only one conditional is difficult?**
 
-## From a ratio to a program
+Use MH for that block and keep the other Gibbs updates.
 
-Write $\ell=\log k$. For a symmetric random walk,
-
-$$u<\min(1,k(\theta')/k(\theta))
-\iff \log u<\min(0,\ell(\theta')-\ell(\theta)).$$
-
-```python
-proposal = beta + width * rng.standard_normal(len(beta))
-candidate = log_posterior(proposal, X, y, tau)
-if np.log(rng.random()) < min(0.0, candidate - current):
-    beta, current = proposal, candidate
-draws[i] = beta
-```
-
-Why is the last line outside the conditional block?
-
-## How far should we propose to move?
+## Small steps, proposal SD 0.02
 
 ```{python}
 #| label: mh-proposal-width
@@ -241,7 +268,9 @@ fig.tight_layout()
 plt.show()
 ```
 
-## How far does a proposal with SD 0.3 move?
+Dashed line at the posterior mean. How quickly does the path cross it?
+
+## Larger steps, proposal SD 0.3
 
 ```{python}
 #| label: mh-proposal-width-2
@@ -269,7 +298,9 @@ fig.tight_layout()
 plt.show()
 ```
 
-## How far does a proposal with SD 1.5 move?
+Same coin, same posterior. What changed in the path?
+
+## Very large steps, proposal SD 1.5
 
 ```{python}
 #| label: mh-proposal-width-3
@@ -298,27 +329,31 @@ plt.show()
 ```
 
 
-Each path targets Beta(9,5). The dashed line marks its mean.
+What produces the horizontal stretches?
 
-## Which chain estimates the mean precisely?
+## Does high acceptance imply precise estimates?
 
-- Tiny proposals usually succeed. Neighbouring values remain similar
-- Very wide proposals often fail. Repeated states also produce dependence
+- Tiny steps often succeed but leave neighbours very similar
+- Large steps often fail and repeat the same value
 
-Recall the effective sample size from Lecture 4.
+Recall the effective sample size for a quantity $g$.
 
-$$\mathrm{MCSE}(\bar g)\approx\frac{s_g}{\sqrt{\mathrm{ESS}_g}}.$$
+$$\mathrm{MCSE}(\bar g)\approx\frac{\text{posterior SD of }g}{\sqrt{\mathrm{ESS}_g}}.$$
 
-Which would you compare if one proposal were ten times more expensive?
+**Compare the error of the same estimate at the same computing cost.**
 
-## From wages to labour force participation
+## Back to labour force participation
 
-Let $y_i=1$ for participation and zero otherwise.
+Let $y_i=1$ for participation and zero otherwise. Let $p_i$ be the probability given characteristics $x_i$ and coefficients $\beta$.
 
-If the probability is 0.75, the odds are $0.75/0.25=3$.
-If the probability is 0.5, the odds are one and the log odds are zero.
+| $p_i$ | Odds $p_i/(1-p_i)$ | Log odds |
+|--:|--:|--:|
+| 0.50 | 1 | 0 |
+| 0.75 | 3 | $\log 3$ |
 
-Log odds can take any real value. We can therefore model them with a linear predictor.
+. . .
+
+Log odds can take any real value. Model them as a linear function of the regressors, including an intercept.
 
 $$\log\frac{p_i}{1-p_i}=x_i^\top\beta=\eta_i.$$
 
@@ -345,7 +380,6 @@ fig.tight_layout()
 plt.show()
 ```
 
-
 ## One observation at a time
 
 | Outcome | Probability | Log probability |
@@ -362,53 +396,48 @@ Conditional independence lets us add these contributions over people.
 
 ## Why the Normal update disappears
 
-Assume $\beta\sim N(0,\tau^2I)$. Add its log density to the log likelihood.
+Give each coefficient an independent Normal prior with mean zero and SD $\tau$. Add the log prior to the log likelihood, dropping constants.
 
 $$\ell(\beta)=\sum_i[y_ix_i^\top\beta-\log(1+e^{x_i^\top\beta})]
 -\frac{\beta^\top\beta}{2\tau^2}.$$
 
-The logarithm prevents us from completing the square in a coefficient.
+The log of $1+e^{x_i^\top\beta}$ is not quadratic in the intercept, even with all slopes fixed.
 
 We can still evaluate $\ell(\beta')-\ell(\beta)$.
 That suffices for random-walk MH.
 
 ## Where does the gradient come from?
 
-Differentiate one observation with respect to its log odds.
+Can we use the slope to guide a proposal? Start with one observation.
 
 $$\frac{\partial}{\partial\eta_i}
-[y_i\eta_i-\log(1+e^{\eta_i})]=y_i-p_i.$$
+[y_i\eta_i-\log(1+e^{\eta_i})]=y_i-\frac{e^{\eta_i}}{1+e^{\eta_i}}=y_i-p_i.$$
 
 Multiply by $\partial\eta_i/\partial\beta=x_i$, sum over people and differentiate the prior.
 
 $$\nabla\ell(\beta)=X^\top(y-p)-\beta/\tau^2.$$
 
-How much does a participant with predicted probability 0.2 contribute to the residual?
-
-## Can a proposal use the slope?
-
-A random walk proposes without looking at the gradient.
-
-The gradient tells us which direction increases log density locally.
-Following it uphill at every step would concentrate us at a mode.
-
-Hamiltonian Monte Carlo adds random momentum so that a trajectory can cross regions of high density and continue towards lower posterior density as kinetic energy falls.
+How much does a participant with predicted probability 0.2 contribute to the intercept derivative?
 
 ## Why introduce momentum?
 
-Draw $r\sim N(0,I)$ independently of the coefficients.
-The joint kernel is
+Moving uphill alone would seek the mode. To explore both directions, draw fresh momentum $r\sim N(0,I)$ independently of $\beta$.
 
-$$e^{\ell(\beta)}e^{-r^\top r/2}=\exp[-H(\beta,r)].$$
+$$\underbrace{e^{\ell(\beta)}}_{\text{posterior kernel}}
+\underbrace{e^{-r^\top r/2}}_{\text{momentum kernel}}=e^{-H(\beta,r)}.$$
 
-Thus $H=-\ell(\beta)+r^\top r/2$.
+- Integrating out $r$ leaves the original coefficient posterior
+- Define the energy $H=-\ell(\beta)+r^\top r/2$
 
-Integrating over $r$ leaves the original coefficient posterior.
-Momentum helps us generate a proposal and can then be discarded.
+. . .
+
+**Can we move far while keeping the same joint density?**
+
+Let momentum move the coefficients and the gradient change momentum.
 
 ## One leapfrog step
 
-For identity mass and step size $\epsilon$,
+With identity mass, $d\beta/dt=r$ and $dr/dt=\nabla\ell(\beta)$. Approximate each change by rate times step length.
 
 $$\begin{aligned}
 r_{1/2}&=r+(\epsilon/2)\nabla\ell(\beta),\\
@@ -416,8 +445,7 @@ r_{1/2}&=r+(\epsilon/2)\nabla\ell(\beta),\\
 r'&=r_{1/2}+(\epsilon/2)\nabla\ell(\beta').
 \end{aligned}$$
 
-The first half step changes momentum. The full step changes position.
-The final half step uses the gradient at the new position.
+Two half steps in momentum around one full step of length $\epsilon$ in the coefficients. Repeat $L$ times for one proposal.
 
 ## A step we can calculate by hand
 
@@ -431,7 +459,7 @@ Start at $\beta=1$, $r=0$, with step size 0.2.
 | Position step | $1+0.2(-0.1)=0.98$ |
 | Half momentum step | $-0.1-0.1(0.98)=-0.198$ |
 
-The energy changes from 0.5 to 0.499802. Why is there a small difference?
+$H_{\rm old}=1^2/2=0.5$ and $H_{\rm new}=(0.98^2+0.198^2)/2=0.499802$.
 
 ## How accurately does leapfrog follow the path?
 
@@ -462,7 +490,7 @@ plt.show()
 ```
 
 
-Each coloured path shows intermediate points in **one proposal**.
+Start at $(1.5,0.5)$. Each coloured path represents **one proposal**.
 
 ## Why does HMC need an acceptance step?
 
@@ -476,43 +504,31 @@ If energy rises by $\log 2$, what is the acceptance probability?
 
 ## How long should the trajectory be?
 
-Fixed-length HMC uses $L$ steps of size $\epsilon$.
+For the Normal target, start at $(\beta,r)=(1,0)$.
 
-A short path may finish close to its start. A long path may double back and spend computation revisiting nearby positions.
+| Time | Position $\beta=\cos t$ | Momentum $r=-\sin t$ |
+|--:|--:|--:|
+| $0$ | 1 | 0 |
+| $\pi$ | −1 | 0 |
+| $2\pi$ | 1 | 0 |
 
-The **No-U-Turn Sampler (NUTS)** grows a trajectory in both time directions and checks whether it has begun to turn back.
+A full circle brings us back to the starting point.
 
-## What does NUTS automate?
+. . .
 
-During warm-up the sampler adapts step size and usually the mass matrix.
+**No-U-Turn Sampler (NUTS)**
 
-During sampling it determines trajectory length for each iteration.
-A tree-based selection rule chooses a valid point along the trajectory.
-
-Imagine moving almost a full circle. You have done substantial work
-but finished near the start. NUTS checks for this reversal and selects
-a valid point along the path.
+Grow the path in both directions, check for a turn and sample a point from the path using a rule that preserves the posterior.
 
 ## What should we check in a NUTS fit?
 
-- Do independent chains agree? Inspect traces and $\widehat R$ near one
-- Are the effective sample sizes large enough for the quantities we report?
-- Did numerical trajectories diverge? Investigate scaling and parameterisation if they did
+During warm-up, tune step size and usually the momentum covariance. After warm-up, path length still varies by iteration.
 
-A sampler can fit a misspecified model precisely. What economic question will we ask of these draws?
+- **Chain agreement** — compare traces and look for $\widehat R$ near one
+- **Precision** — inspect effective sample sizes and Monte Carlo errors
+- **Divergences** — numerical trajectories may be unreliable
 
-## Participation in 1975
-
-In the Mroz sample, 428 of 753 married women participated in the labour force.
-
-| Characteristic | A | B |
-|:--|--:|--:|
-| Education in years | 12 | 12 |
-| Experience in years | 10 | 10 |
-| Children under six | 0 | 1 |
-| Other family income in thousands of dollars | 20 | 20 |
-
-How much do the modelled participation probabilities differ?
+**Which of these checks can tell us whether the economic model is appropriate?**
 
 ## One logistic model for three samplers
 
@@ -524,7 +540,7 @@ Use independent $N(0,1.5^2)$ priors for the intercept and slopes.
 - HMC takes three leapfrog steps of length 0.045
 - PyMC runs NUTS in the exercise notebook
 
-Each method uses two chains with 500 warm-up and 5,000 retained iterations per chain.
+Two chains per method, each with 500 warm-up and 5,000 retained draws.
 
 ## Do the chains explore the same region?
 
@@ -708,19 +724,24 @@ plt.show()
 
 Each curve averages the two chains for one sampler.
 
-## What is the cost of precision?
+## From a coefficient to a probability
 
-For the standardised children coefficient, the two runs give
+The sample SD of the number of children under six is 0.524. One more child changes the standardised regressor by $1/0.524\approx1.91$.
 
-| Method | Mean | Posterior SD | MCSE of mean |
-|:--|--:|--:|--:|
-| Random-walk MH | −0.452 | 0.090 | 0.0033 |
-| Fixed-length HMC | −0.450 | 0.091 | 0.0012 |
+First retained HMC draw, first chain
 
-Batch means use 100 consecutive draws per batch.
+- Log odds for A from the fitted regression, $x_A^\top\beta=0.422$
+- Children coefficient $-0.5046$
+- Log odds for B, $0.422+1.91(-0.5046)\approx-0.542$
 
-HMC estimates this mean more precisely per iteration.
-Compare ESS per second on your computer before judging speed.
+. . .
+
+| Profile | Participation probability |
+|:--|--:|
+| A | $1/(1+e^{-0.422})=0.604$ |
+| B | $1/(1+e^{0.542})=0.368$ |
+
+**This draw implies a gap of $100(0.368-0.604)=-23.6$ points.**
 
 ## From log odds to participation probabilities
 
@@ -735,7 +756,7 @@ $$\Delta^{(m)}=100(p_B^{(m)}-p_A^{(m)}).$$
 
 Why pair the two predictions before taking percentiles?
 
-## How large is the difference?
+## Participation probabilities across HMC draws
 
 ```{python}
 #| label: participation-prediction
@@ -749,6 +770,9 @@ def probabilities(chains: np.ndarray, X_new: np.ndarray) -> np.ndarray:
 for method, chains in [("MH", mh), ("HMC", hmc)]:
     probs = probabilities(chains, X_new)
     gap = 100 * (probs[:, 1] - probs[:, 0])
+    batch_gap = gap.reshape(len(chains), -1, 100).mean(axis=2)
+    gap_mcse = batch_gap.std(ddof=1) / np.sqrt(batch_gap.size)
+    print("Gap SD and MCSE in points:", np.round([gap.std(ddof=1), gap_mcse], 3))
     print(method, "Profile probabilities:", probs.mean(axis=0).round(3))
     print("Mean difference in points:", gap.mean().round(1))
     print("95% interval:", np.percentile(gap, [2.5, 97.5]).round(1))
@@ -770,6 +794,8 @@ fig.tight_layout()
 plt.show()
 ```
 
+How would you obtain an interval for the difference?
+
 ## How large is the paired difference?
 
 ```{python}
@@ -786,38 +812,54 @@ plt.show()
 ```
 
 
-The fitted probabilities average 61% and 40%. The difference is about −21 percentage points, with a central 95% interval from −29 to −13.
+Mean gap about −21 percentage points. Central 95% interval from −29 to −13.
 
-## What can we conclude?
+## Would a longer simulation change our conclusion?
 
-The profiles differ in the number of young children.
-Family preferences and access to childcare may relate to both family size and participation.
+| Method | Mean gap | Posterior SD | MCSE of mean |
+|:--|--:|--:|--:|
+| MH | −21.17 | 4.08 | 0.151 |
+| HMC | −21.08 | 4.12 | 0.056 |
 
-Would a longer chain resolve this identification problem?
+All entries in percentage points. Batch means use 100 draws each.
 
-What would make you doubt the simulation itself?
+. . .
 
-## Exercise session
+- Difference between estimates about 0.09 points
+- Simulation error of that difference about $\sqrt{0.151^2+0.056^2}=0.16$ points
 
-[Compare three samplers for one logistic posterior](../exercise-sessions/05-metropolis-hastings-nuts.qmd)
-
-Derive the target, work through a rejection by hand and program the random walk.
-Compare your results with fixed-length HMC and PyMC's NUTS.
-
-[Student notebook](../downloads/week-05-student.ipynb) · [Solution notebook](../downloads/week-05-solution.ipynb) · [Mroz data](../data/mroz.csv)
-
-**Reading** · Chib and Greenberg (1995) · Hoffman and Gelman (2014)
+**Would more draws establish a causal effect of having a child?**
 
 ## What can we now compute?
 
-| Available information | Method |
-|:--|:--|
-| A tractable joint posterior | Direct simulation |
-| Tractable full conditionals | Gibbs sampling |
-| A posterior kernel and a suitable proposal | Metropolis–Hastings |
-| A smooth continuous target and its gradient | HMC or NUTS |
+::: {.learning-summary}
+**The sampler changes how precisely we estimate a posterior quantity with a given computing budget.**
 
-All produce draws for estimating posterior expectations and predictions.
+- Full conditional draws available — Gibbs
+- Posterior kernel and a suitable proposal — MH
+- Smooth continuous posterior and gradients — HMC or NUTS
+:::
+
+[Exercise — Compare samplers](../exercise-sessions/05-metropolis-hastings-nuts.qmd) · [Student notebook](../downloads/week-05-student.ipynb) · [Mroz data](../data/mroz.csv)
+
+**Reading** · Chib and Greenberg (1995) · Hoffman and Gelman (2014)
+
+## Appendix — Storing the chain
+
+Write $\ell=\log k$. For a symmetric random walk,
+
+$$u<\min(1,k(\theta')/k(\theta))
+\iff \log u<\min(0,\ell(\theta')-\ell(\theta)).$$
+
+```python
+proposal = beta + width * rng.standard_normal(len(beta))
+candidate = log_posterior(proposal, X, y, tau)
+if np.log(rng.random()) < min(0.0, candidate - current):
+    beta, current = proposal, candidate
+draws[i] = beta
+```
+
+Why is the last line outside the conditional block?
 
 ## Optional — From three waiting times to a posterior
 

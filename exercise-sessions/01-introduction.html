@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.5.57">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Lecture 1: Grid approximation of the posterior – Applied Bayesian Econometrics</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-fixed">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Applied Bayesian Econometrics</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../course-information.html"> 
+<span class="menu-text">Course information</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../lecture-notes/index.html"> 
+<span class="menu-text">Lectures</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../exercise-sessions/index.html"> 
+<span class="menu-text">Exercises</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <div id="quarto-announcement" data-announcement-id="7cecf7ee21e5b56565e09747510cfa50" class="alert alert-primary hidden"><i class="bi bi-info-circle quarto-announcement-icon"></i><div class="quarto-announcement-content">
+<p><strong>Work in progress.</strong> This site is being built up over the term. Lecture notes, slides, exercises, and the schedule will keep changing in the coming weeks, so check back for updates.</p>
+</div><i class="bi bi-x-lg quarto-announcement-action"></i></div>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#can-the-strategy-beat-its-benchmark" id="toc-can-the-strategy-beat-its-benchmark" class="nav-link active" data-scroll-target="#can-the-strategy-beat-its-benchmark">Can the strategy beat its benchmark?</a></li>
+  <li><a href="#exercise-1.-derive-the-posterior" id="toc-exercise-1.-derive-the-posterior" class="nav-link" data-scroll-target="#exercise-1.-derive-the-posterior">Exercise 1. Derive the posterior</a></li>
+  <li><a href="#exercise-2.-calculate-the-forecast-by-hand" id="toc-exercise-2.-calculate-the-forecast-by-hand" class="nav-link" data-scroll-target="#exercise-2.-calculate-the-forecast-by-hand">Exercise 2. Calculate the forecast by hand</a></li>
+  <li><a href="#exercise-3.-approximate-the-posterior-in-python" id="toc-exercise-3.-approximate-the-posterior-in-python" class="nav-link" data-scroll-target="#exercise-3.-approximate-the-posterior-in-python">Exercise 3. Approximate the posterior in Python</a>
+  <ul class="collapse">
+  <li><a href="#supplied-setup-and-plots" id="toc-supplied-setup-and-plots" class="nav-link" data-scroll-target="#supplied-setup-and-plots">Supplied setup and plots</a></li>
+  <li><a href="#python-1.-where-do-the-prior-and-likelihood-peak" id="toc-python-1.-where-do-the-prior-and-likelihood-peak" class="nav-link" data-scroll-target="#python-1.-where-do-the-prior-and-likelihood-peak">Python 1. Where do the prior and likelihood peak?</a></li>
+  <li><a href="#python-2.-how-do-we-turn-the-curves-into-probabilities" id="toc-python-2.-how-do-we-turn-the-curves-into-probabilities" class="nav-link" data-scroll-target="#python-2.-how-do-we-turn-the-curves-into-probabilities">Python 2. How do we turn the curves into probabilities?</a></li>
+  <li><a href="#python-3.-what-have-we-learned-about-the-strategy" id="toc-python-3.-what-have-we-learned-about-the-strategy" class="nav-link" data-scroll-target="#python-3.-what-have-we-learned-about-the-strategy">Python 3. What have we learned about the strategy?</a></li>
+  </ul></li>
+  <li><a href="#discussion-and-questions" id="toc-discussion-and-questions" class="nav-link" data-scroll-target="#discussion-and-questions">Discussion and questions</a></li>
+  <li><a href="#additional-practice" id="toc-additional-practice" class="nav-link" data-scroll-target="#additional-practice">Additional practice</a>
+  <ul class="collapse">
+  <li><a href="#a.-a-95-credible-interval-from-the-grid" id="toc-a.-a-95-credible-interval-from-the-grid" class="nav-link" data-scroll-target="#a.-a-95-credible-interval-from-the-grid">A. A 95% credible interval from the grid</a></li>
+  <li><a href="#b.-prior-sensitivity" id="toc-b.-prior-sensitivity" class="nav-link" data-scroll-target="#b.-prior-sensitivity">B. Prior sensitivity</a></li>
+  <li><a href="#c.-more-observations" id="toc-c.-more-observations" class="nav-link" data-scroll-target="#c.-more-observations">C. More observations</a></li>
+  <li><a href="#d.-more-grid-cells" id="toc-d.-more-grid-cells" class="nav-link" data-scroll-target="#d.-more-grid-cells">D. More grid cells</a></li>
+  <li><a href="#e.-a-different-likelihood-for-loan-defaults" id="toc-e.-a-different-likelihood-for-loan-defaults" class="nav-link" data-scroll-target="#e.-a-different-likelihood-for-loan-defaults">E. A different likelihood for loan defaults</a></li>
+  <li><a href="#f.-naive-bayes-and-spam-classification" id="toc-f.-naive-bayes-and-spam-classification" class="nav-link" data-scroll-target="#f.-naive-bayes-and-spam-classification">F. Naive Bayes and spam classification</a></li>
+  <li><a href="#g.-return-to-the-hand-calculation" id="toc-g.-return-to-the-hand-calculation" class="nav-link" data-scroll-target="#g.-return-to-the-hand-calculation">G. Return to the hand calculation</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Lecture 1: Grid approximation of the posterior</h1>
+<p class="subtitle lead">Python exercise session</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><a href="../lecture-notes/01-introduction.html">Chapter text</a> · <a href="../course-information.html#weekly-plan">Fixed course schedule</a></p>
+<p><a href="../downloads/week-01-student.ipynb" download="week-01-student.ipynb">Download student notebook</a> · Solution notebook (available after the session)</p>
+<p>Open the student notebook in Jupyter (see the <a href="../exercise-sessions/index.html#software-setup">software setup</a>). Run the supplied setup cell before Python 1. The solution notebook generates the figures when you run its cells.</p>
+<section id="can-the-strategy-beat-its-benchmark" class="level2">
+<h2 class="anchored" data-anchor-id="can-the-strategy-beat-its-benchmark">Can the strategy beat its benchmark?</h2>
+<p>In this illustrative example, an investment strategy beat its benchmark in <strong>nine of twelve months</strong>. A manager predicts a 75% chance of beating it next month. Would you make the same forecast?</p>
+<p>Let <span class="math inline">\(Y_t=1\)</span> if the strategy beats the benchmark in month <span class="math inline">\(t\)</span> and <span class="math inline">\(Y_t=0\)</span> otherwise. In the lecture, 1 meant the market underperformed. Here 1 means the strategy <strong>outperformed</strong>. We assume the months are independent given a common probability <span class="math inline">\(\theta\)</span> of outperformance, which also applies to future months. Let <span class="math inline">\(S\)</span> count the wins. We observe <span class="math inline">\(s=9\)</span> in <span class="math inline">\(n=12\)</span> months.</p>
+<p>Keep two questions separate throughout the session.</p>
+<ul>
+<li><strong>Inference.</strong> How probable is it that <span class="math inline">\(\theta&gt;0.5\)</span>?</li>
+<li><strong>Prediction.</strong> How probable is it that <span class="math inline">\(Y_{13}=1\)</span>?</li>
+</ul>
+<p>At the end, give the manager a numerical answer to each.</p>
+</section>
+<section id="exercise-1.-derive-the-posterior" class="level2">
+<h2 class="anchored" data-anchor-id="exercise-1.-derive-the-posterior">Exercise 1. Derive the posterior</h2>
+<p>How should nine wins in twelve months change our assessment of <span class="math inline">\(\theta\)</span>?</p>
+<p><strong>Prior.</strong> The lecture used Beta<span class="math inline">\((2,2)\)</span>, with shape <span class="math inline">\(\theta(1-\theta)\)</span>. Here we use Beta<span class="math inline">\((5,5)\)</span>, with shape <span class="math inline">\(\theta^4(1-\theta)^4\)</span>. Its mean is also one half, and it puts more probability near one half. We choose <span class="math inline">\(a+b=10\)</span> for illustration and compare other choices later.</p>
+<p><strong>Sample.</strong> <span class="math inline">\(n=12\)</span> months, <span class="math inline">\(s=9\)</span> wins, <span class="math inline">\(n-s=3\)</span> months without a win.</p>
+<p><strong>Your task.</strong> Work on paper with general <span class="math inline">\(a,b,n,s\)</span>. Keep the example above beside you. In Exercise 2 you will use the numbers to make a forecast.</p>
+<ol type="1">
+<li>Write the prior density. What must you divide the starting shape by so its area is one?</li>
+<li>Write the probability of one sequence with <span class="math inline">\(s\)</span> wins. How many sequences give this count?</li>
+<li>Multiply the likelihood by the prior. Collect the powers of <span class="math inline">\(\theta\)</span> and <span class="math inline">\(1-\theta\)</span>. Which Beta density has these powers?</li>
+<li>Find the posterior mean. How much does each additional month increase the sum of the two shape parameters?</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Show the derivation
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><strong>1. Turn the prior shape into a density.</strong> We need the total area under <span class="math inline">\(\theta^{a-1}(1-\theta)^{b-1}\)</span> from zero to one. We call this area <span class="math inline">\(B(a,b)\)</span>, the <strong>Beta function</strong>. Here <span class="math inline">\(u\)</span> is only the variable of integration.</p>
+<p><span class="math display">\[B(a,b)=\int_0^1 u^{a-1}(1-u)^{b-1}\,du.\]</span></p>
+<p>A density must have area one, so we divide the curve by <span class="math inline">\(B(a,b)\)</span>. This gives the prior density</p>
+<p><span class="math display">\[p(\theta)=\frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)},\qquad 0&lt;\theta&lt;1.\]</span></p>
+<p>For our choice <span class="math inline">\(a=b=5\)</span>, this reads <span class="math inline">\(p(\theta)=\theta^4(1-\theta)^4/B(5,5)\)</span>. We can leave <span class="math inline">\(B(5,5)\)</span> unevaluated.</p>
+<p><strong>2. Calculate the probability of the observed count.</strong> Given <span class="math inline">\(\theta\)</span>, each win contributes a factor <span class="math inline">\(\theta\)</span>. Each other month contributes <span class="math inline">\(1-\theta\)</span>. Conditional independence lets us multiply these probabilities. One particular sequence therefore has probability</p>
+<p><span class="math display">\[\underbrace{\theta^s}_{s\text{ wins}}\,
+\underbrace{(1-\theta)^{n-s}}_{n-s\text{ other months}}.\]</span></p>
+<p>The count tells us how many wins occurred, but leaves their order open. There are <span class="math inline">\(\binom ns\)</span> ways to choose the winning months. For nine wins in twelve months, we can equivalently choose the three months without a win. There are <span class="math inline">\(12\cdot11\cdot10/(3\cdot2\cdot1)=220\)</span> ways to do that.</p>
+<p>All these sequences have the same probability. Adding their probabilities and holding <span class="math inline">\(s\)</span> fixed gives the <strong>likelihood</strong> as a function of <span class="math inline">\(\theta\)</span>.</p>
+<p><span class="math display">\[L(\theta)=P(S=s\mid\theta)=\binom ns\theta^s(1-\theta)^{n-s}.\]</span></p>
+<p><strong>3. Combine the two sources of information.</strong> Bayes’ theorem gives the density of <span class="math inline">\(\theta\)</span> after we observe <span class="math inline">\(S=s\)</span>.</p>
+<p><span class="math display">\[p(\theta\mid S=s)
+=\frac{L(\theta)p(\theta)}{\int_0^1 L(u)p(u)\,du}.\]</span></p>
+<p>Start with the numerator. Each column below collects factors with the same base. When we multiply powers of the same base, we add their exponents.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Source</th>
+<th style="text-align: left;">Power of <span class="math inline">\(\theta\)</span></th>
+<th style="text-align: left;">Power of <span class="math inline">\(1-\theta\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Prior</td>
+<td style="text-align: left;"><span class="math inline">\(a-1\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(b-1\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Likelihood</td>
+<td style="text-align: left;"><span class="math inline">\(s\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(n-s\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Product</td>
+<td style="text-align: left;"><span class="math inline">\((a-1)+s=(a+s)-1\)</span></td>
+<td style="text-align: left;"><span class="math inline">\((b-1)+(n-s)=(b+n-s)-1\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>Keeping the factors that do not depend on <span class="math inline">\(\theta\)</span> in front gives</p>
+<p><span class="math display">\[
+\begin{aligned}
+L(\theta)p(\theta)
+&amp;=\binom ns\theta^s(1-\theta)^{n-s}
+  \frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)}\\
+&amp;=\frac{\binom ns}{B(a,b)}
+  \theta^{(a+s)-1}(1-\theta)^{(b+n-s)-1}.
+\end{aligned}
+\]</span></p>
+<p>The denominator adds up this same product over all possible values. The factor <span class="math inline">\(\binom ns/B(a,b)\)</span> is the same at every value, so it comes outside the integral.</p>
+<p><span class="math display">\[
+\int_0^1 L(u)p(u)\,du
+=\frac{\binom ns}{B(a,b)}
+\int_0^1 u^{(a+s)-1}(1-u)^{(b+n-s)-1}\,du.
+\]</span></p>
+<p>Divide the two expressions. The common factor cancels. Compare the remaining integral with the definition of <span class="math inline">\(B(a,b)\)</span> in step 1.</p>
+<p><span class="math display">\[
+p(\theta\mid S=s)=
+\frac{\theta^{(a+s)-1}(1-\theta)^{(b+n-s)-1}}
+{B(a+s,b+n-s)}.
+\]</span></p>
+<p>The first shape parameter has changed from <span class="math inline">\(a\)</span> to <span class="math inline">\(a+s\)</span>. The second has changed from <span class="math inline">\(b\)</span> to <span class="math inline">\(b+n-s\)</span>. Each win adds one to the first parameter. Each month without a win adds one to the second.</p>
+<p><span class="math display">\[\theta\mid S=s\sim\operatorname{Beta}(a+s,b+n-s).\]</span></p>
+<p><strong>4. Find the posterior mean.</strong> Recall that the mean of a Beta distribution is its first shape parameter divided by the sum of both. What goes in the denominator after the update?</p>
+<ul>
+<li>The prior contributes <span class="math inline">\(a+b\)</span>.</li>
+<li>The sample adds <span class="math inline">\(s\)</span> wins to the first parameter and <span class="math inline">\(n-s\)</span> other months to the second. Together they add <span class="math inline">\(s+(n-s)=n\)</span>.</li>
+</ul>
+<p>Every month therefore adds one to the denominator. Only a win adds one to the numerator. The posterior mean is</p>
+<p><span class="math display">\[E[\theta\mid S=s]=\frac{a+s}{(a+b)+n}.\]</span></p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercise-2.-calculate-the-forecast-by-hand" class="level2">
+<h2 class="anchored" data-anchor-id="exercise-2.-calculate-the-forecast-by-hand">Exercise 2. Calculate the forecast by hand</h2>
+<p>Use the manager’s twelve months and the Beta(5,5) prior.</p>
+<ol type="1">
+<li>Calculate the prior mean and the observed frequency. Predict where the posterior mean will lie before calculating it</li>
+<li>Find the posterior distribution and its mean. How much weight does the mean give to the observed win rate of 75%?</li>
+<li>Calculate the probability of beating the benchmark next month. Explain any difference from the manager’s forecast.</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Show the calculation
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><strong>1. Compare the prior and the sample.</strong> The prior mean is <span class="math inline">\(5/(5+5)=0.5\)</span>. The strategy won in <span class="math inline">\(9/12=0.75\)</span> of the months. The data suggest a higher win probability than we expected before seeing the returns. How far does our estimate move from 50% towards 75%?</p>
+<p><strong>2. Update the distribution.</strong> There were <span class="math inline">\(12-9=3\)</span> months without a win. Multiply the prior shape by the likelihood shape and add the powers. A Beta<span class="math inline">\((a,b)\)</span> density has the powers <span class="math inline">\(a-1\)</span> and <span class="math inline">\(b-1\)</span>, so each parameter is one more than its power.</p>
+<p><span class="math display">\[
+\begin{aligned}
+\theta^4\theta^9&amp;=\theta^{13}=\theta^{14-1},\\
+(1-\theta)^4(1-\theta)^3&amp;=(1-\theta)^7=(1-\theta)^{8-1}.
+\end{aligned}
+\]</span></p>
+<p>The posterior is Beta<span class="math inline">\((14,8)\)</span>. Its mean is <span class="math inline">\(14/(14+8)=14/22\approx0.6364\)</span>.</p>
+<p><strong>Where are the 50% and 75% in this answer?</strong> Split 14 and 22 into the part from the prior and the part from the sample.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Source</th>
+<th style="text-align: right;">Contribution to the numerator</th>
+<th style="text-align: right;">Contribution to the denominator</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Beta<span class="math inline">\((5,5)\)</span> prior</td>
+<td style="text-align: right;"><span class="math inline">\(5\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(5+5=10\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Twelve months of returns</td>
+<td style="text-align: right;"><span class="math inline">\(9\)</span> wins</td>
+<td style="text-align: right;"><span class="math inline">\(9+3=12\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Total</td>
+<td style="text-align: right;"><span class="math inline">\(14\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(22\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The prior mean was <span class="math inline">\(5/10=0.50\)</span>, so we can write <span class="math inline">\(5=10\times0.50\)</span>. The observed win rate was <span class="math inline">\(9/12=0.75\)</span>, so <span class="math inline">\(9=12\times0.75\)</span>. Replace the 5 and the 9 in the numerator.</p>
+<p><span class="math display">\[
+\begin{aligned}
+\frac{14}{22}
+&amp;=\frac{5+9}{22}\\
+&amp;=\frac{10\times0.50+12\times0.75}{22}\\
+&amp;=\frac{10}{22}\times0.50+\frac{12}{22}\times0.75.
+\end{aligned}
+\]</span></p>
+<p>The observed win rate receives <span class="math inline">\(12/22\approx54.5\%\)</span> of the weight. The prior mean receives the remaining <span class="math inline">\(10/22\approx45.5\%\)</span>. That is why 63.6% lies slightly closer to 75% than to 50%. For the posterior mean, our prior counts like 10 observations. That is close to the 12 months we observed, so both get similar weight.</p>
+<p><strong>What changes with a different prior or sample size?</strong> The same steps work in general. Write <span class="math inline">\(a\)</span> as <span class="math inline">\(a+b\)</span> times the prior mean, and <span class="math inline">\(s\)</span> as <span class="math inline">\(n\)</span> times the sample proportion.</p>
+<p><span class="math display">\[a=(a+b)\times\frac{a}{a+b},\qquad s=n\times\frac{s}{n}.\]</span></p>
+<p>Substitute these expressions for <span class="math inline">\(a\)</span> and <span class="math inline">\(s\)</span> in the numerator from Exercise 1.</p>
+<p><span class="math display">\[
+\begin{aligned}
+E[\theta\mid S=s]
+&amp;=\frac{(a+b)\times\frac{a}{a+b}+n\times\frac{s}{n}}{a+b+n}\\
+&amp;=\frac{a+b}{a+b+n}\times\frac{a}{a+b}
++\frac{n}{a+b+n}\times\frac{s}{n}.
+\end{aligned}
+\]</span></p>
+<p>If the observed win rate stays at 75% and we collect more months, <span class="math inline">\(n\)</span> grows while <span class="math inline">\(a+b\)</span> stays fixed. The posterior mean moves closer to 75%.</p>
+<p><strong>3. Forecast next month.</strong> If we knew <span class="math inline">\(\theta\)</span>, the probability of a win next month would be <span class="math inline">\(\theta\)</span>. We do not know it, so we average <span class="math inline">\(\theta\)</span> over the posterior.</p>
+<p><span class="math display">\[
+\begin{aligned}
+P(Y_{13}=1\mid S=9)
+&amp;=\int_0^1 P(Y_{13}=1\mid\theta,S=9)p(\theta\mid S=9)\,d\theta\\
+&amp;=\int_0^1\theta p(\theta\mid S=9)\,d\theta
+=E[\theta\mid S=9].
+\end{aligned}
+\]</span></p>
+<p>This average is the posterior mean. For the Beta<span class="math inline">\((14,8)\)</span> posterior it is</p>
+<p><span class="math display">\[\frac{14}{14+8}=\frac{14}{22}\approx0.6364.\]</span></p>
+<p>The manager forecasts 75% using the sample proportion. Our forecast is <strong>63.6%</strong> because the prior mean of 50% receives weight <span class="math inline">\(10/22\)</span>. The two forecasts differ by <span class="math inline">\(75\%-63.6\%\approx11.4\)</span> percentage points.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercise-3.-approximate-the-posterior-in-python" class="level2">
+<h2 class="anchored" data-anchor-id="exercise-3.-approximate-the-posterior-in-python">Exercise 3. Approximate the posterior in Python</h2>
+<p>Exercise 2 used the formula for a Beta posterior. Now apply Bayes’ theorem numerically. Divide <span class="math inline">\([0,1]\)</span> into <strong>cells</strong> of equal width and represent each cell by its midpoint. For each cell, multiply its prior probability by the likelihood and divide by the sum of these products. The exact posterior serves as a check.</p>
+<section id="supplied-setup-and-plots" class="level3">
+<h3 class="anchored" data-anchor-id="supplied-setup-and-plots">Supplied setup and plots</h3>
+<p>Run the supplied cell once. The sample size <code>n</code> and count <code>s</code> are 12 and 9. The prior parameters <code>a</code> and <code>b</code> are both 5. The variable <code>size</code> sets the number of grid cells to 100.</p>
+<p>Use <code>plot_inputs</code> to inspect the prior and likelihood separately. Use <code>plot_update</code> once you have calculated the posterior cell probabilities.</p>
+<div id="d904662a" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy <span class="im">import</span> stats</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>n, s <span class="op">=</span> <span class="dv">12</span>, <span class="dv">9</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>a, b <span class="op">=</span> <span class="dv">5</span>, <span class="dv">5</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>size <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>plt.rcParams.update({<span class="st">"figure.figsize"</span>: (<span class="dv">9</span>, <span class="fl">4.5</span>), <span class="st">"font.size"</span>: <span class="dv">12</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"axes.spines.top"</span>: <span class="va">False</span>, <span class="st">"axes.spines.right"</span>: <span class="va">False</span>})</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>blue, brown, grey <span class="op">=</span> <span class="st">"#527a99"</span>, <span class="st">"#aa8066"</span>, <span class="st">"#777777"</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> plot_inputs(theta, prior, likelihood):</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> values, label, color <span class="kw">in</span> [(prior, <span class="st">"Prior density"</span>, grey),</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>                                 (likelihood, <span class="st">"Probability of nine successes"</span>, brown)]:</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>        fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">9</span>, <span class="dv">4</span>))</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>        ax.plot(theta, values, color<span class="op">=</span>color)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>        ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Monthly outperformance probability"</span>, ylabel<span class="op">=</span>label)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>        ax.grid(axis<span class="op">=</span><span class="st">"y"</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>        fig.tight_layout()</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>        plt.show()</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> plot_update(theta, prior, likelihood, mass):</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    width <span class="op">=</span> theta[<span class="dv">1</span>] <span class="op">-</span> theta[<span class="dv">0</span>]</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    ax.plot(theta, prior, color<span class="op">=</span>grey, ls<span class="op">=</span><span class="st">":"</span>, label<span class="op">=</span><span class="st">"Prior"</span>)</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    ax.plot(theta, likelihood <span class="op">/</span> (likelihood.<span class="bu">sum</span>() <span class="op">*</span> width),</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>            color<span class="op">=</span>brown, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"Scaled likelihood"</span>)</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    ax.plot(theta, mass <span class="op">/</span> width, color<span class="op">=</span>blue, lw<span class="op">=</span><span class="fl">2.5</span>, label<span class="op">=</span><span class="st">"Posterior"</span>)</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"Monthly outperformance probability"</span>, ylabel<span class="op">=</span><span class="st">"Density"</span>)</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    ax.grid(axis<span class="op">=</span><span class="st">"y"</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    ax.legend(loc<span class="op">=</span><span class="st">"upper center"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="op">-</span><span class="fl">0.16</span>), ncol<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>    plt.tight_layout()</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>    plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="python-1.-where-do-the-prior-and-likelihood-peak" class="level3">
+<h3 class="anchored" data-anchor-id="python-1.-where-do-the-prior-and-likelihood-peak">Python 1. Where do the prior and likelihood peak?</h3>
+<p>For <span class="math inline">\(J\)</span> cells the width is <span class="math inline">\(\Delta=1/J\)</span>, and cell <span class="math inline">\(j\)</span> runs from <span class="math inline">\(j\Delta\)</span> to <span class="math inline">\((j+1)\Delta\)</span> for <span class="math inline">\(j=0,\ldots,J-1\)</span>. Python counts from zero, so cell 61 of the lecture notes has index 60.</p>
+<ol type="1">
+<li>Split the interval from zero to one into 100 equal cells. Store the cell width as <code>width</code> and the midpoints as <code>theta</code>. The first cell runs from 0 to 0.01, so its midpoint is 0.005</li>
+<li>Evaluate the Beta prior density using <code>stats.beta.pdf</code> and the probability of exactly nine successes using <code>stats.binom.pmf</code>. Name the arrays <code>prior</code> and <code>likelihood</code></li>
+<li>Run <code>plot_inputs(theta, prior, likelihood)</code>. Explain the two peaks</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Show Python 1
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The cell with index <span class="math inline">\(j\)</span> starts at <span class="math inline">\(j/100\)</span> and ends at <span class="math inline">\((j+1)/100\)</span>. Averaging these endpoints gives <span class="math inline">\((j+0.5)/100\)</span>. The array <code>np.arange(size)</code> contains the indices 0 through 99. The first and last midpoints are therefore 0.005 and 0.995.</p>
+<p>Use <code>stats.beta.pdf</code> for the density of the continuous parameter and <code>stats.binom.pmf</code> for the probability of the discrete count. The argument <code>s</code> is fixed at nine. Only the proposed probability changes. With much larger samples these products become too small for the computer, and one works with logarithms. Here we can multiply directly.</p>
+<div id="8e3f5675" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>width <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> size</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>theta <span class="op">=</span> (np.arange(size) <span class="op">+</span> <span class="fl">0.5</span>) <span class="op">*</span> width</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>prior <span class="op">=</span> stats.beta.pdf(theta, a, b)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>likelihood <span class="op">=</span> stats.binom.pmf(s, n, theta)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>plot_inputs(theta, prior, likelihood)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="01-introduction_files/figure-html/cell-3-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="01-introduction_files/figure-html/cell-3-output-2.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Check one entry in each array. Python counts from zero, so <code>theta[60]</code> is <span class="math inline">\((60+0.5)/100=0.605\)</span>. Substitution gives</p>
+<p><span class="math display">\[
+\begin{aligned}
+p(0.605)&amp;=\frac{0.605^4(1-0.605)^4}{B(5,5)}\approx2.05471,\\
+P(S=9\mid\theta=0.605)
+&amp;=\binom{12}{9}0.605^9(1-0.605)^3\approx0.147235.
+\end{aligned}
+\]</span></p>
+<p>Check these numbers with <code>prior[60]</code> and <code>likelihood[60]</code>. The first value is a density. The second is the probability of a count. This explains why the first can exceed one.</p>
+<p>The prior is proportional to <span class="math inline">\([\theta(1-\theta)]^4\)</span>. Its maximum is at 0.5 because it is symmetric around one half. The likelihood is maximised at <span class="math inline">\(9/12=0.75\)</span>. Neither 0.5 nor 0.75 is a grid midpoint, so the plotted peaks sit in the neighbouring cells.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="python-2.-how-do-we-turn-the-curves-into-probabilities" class="level3">
+<h3 class="anchored" data-anchor-id="python-2.-how-do-we-turn-the-curves-into-probabilities">Python 2. How do we turn the curves into probabilities?</h3>
+<p>Use cell <span class="math inline">\(j\)</span> with midpoint <span class="math inline">\(\theta_j\)</span> and width <span class="math inline">\(\Delta\)</span>. Let <span class="math inline">\(q_j\)</span> be the prior probability of cell <span class="math inline">\(j\)</span> times the likelihood. Let <span class="math inline">\(w_j\)</span> be the posterior probability of the cell.</p>
+<p><span class="math display">\[
+q_j=p(\theta_j)\Delta P(S=9\mid\theta_j),\qquad
+w_j=\frac{q_j}{\sum_k q_k}.
+\]</span></p>
+<ol type="1">
+<li>Approximate the prior probability of each cell using its height times its width. Multiply by the likelihood to obtain <code>joint</code>, the array of <span class="math inline">\(q_j\)</span>.</li>
+<li>Divide by the total to obtain posterior cell probabilities <code>mass</code>. Check their sum</li>
+<li>Run <code>plot_update(theta, prior, likelihood, mass)</code>. Which values gained probability relative to the prior?</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Show Python 2
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Consider the cell from 0.60 to 0.61. Its midpoint is 0.605 and its width is 0.01. Use the values from Python 1 to calculate</p>
+<p><span class="math display">\[
+\begin{aligned}
+P(0.60&lt;\theta&lt;0.61)&amp;\approx2.05471(0.01)=0.0205471,\\
+P(0.60&lt;\theta&lt;0.61,S=9)&amp;\approx0.0205471(0.147235)=0.00302526.
+\end{aligned}
+\]</span></p>
+<p>The first line approximates the prior probability of this interval. The second multiplies it by the likelihood at the midpoint. Then divide by the sum of these products over <strong>all</strong> cells. The code performs these operations for all 100 cells at once.</p>
+<div id="e9a35c94" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>joint <span class="op">=</span> prior <span class="op">*</span> width <span class="op">*</span> likelihood</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>mass <span class="op">=</span> joint <span class="op">/</span> joint.<span class="bu">sum</span>()</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Total posterior probability: </span><span class="sc">{</span>mass<span class="sc">.</span><span class="bu">sum</span>()<span class="sc">:.6f}</span><span class="ss">"</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>plot_update(theta, prior, likelihood, mass)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Total posterior probability: 1.000000</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="01-introduction_files/figure-html/cell-4-output-2.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The 100 joint probabilities sum to approximately 0.085139. This is the probability of nine wins in twelve months before we know <span class="math inline">\(\theta\)</span>. It is the denominator <span class="math inline">\(p(y)\)</span> from the lecture. For the cell from 0.60 to 0.61, the posterior probability is</p>
+<p><span class="math display">\[
+\frac{0.00302526}{0.085139}\approx0.03553.
+\]</span></p>
+<p>Its prior probability was about 0.02055. Observing nine successes has raised the probability assigned to this interval from 2.05% to 3.55%. The posterior density exceeds the prior density from about <span class="math inline">\(\theta=0.54\)</span> to <span class="math inline">\(\theta=0.90\)</span>. Near 0.3 it lies below the prior density.</p>
+<p>The plot divides each posterior probability by the cell width <span class="math inline">\(\Delta\)</span> to estimate the density. To compare all three curves on one scale, it divides the likelihood by its approximate area <span class="math inline">\(\Delta\sum_j L(\theta_j)\)</span>. This rescaling affects only the plot.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="python-3.-what-have-we-learned-about-the-strategy" class="level3">
+<h3 class="anchored" data-anchor-id="python-3.-what-have-we-learned-about-the-strategy">Python 3. What have we learned about the strategy?</h3>
+<p>Before writing code, decide which cells enter each calculation. A cell below 0.5 can still contribute to the forecast for next month. Can it contribute to the probability that <span class="math inline">\(\theta&gt;0.5\)</span>?</p>
+<ol type="1">
+<li>Calculate the posterior mean by weighting the midpoints by <code>mass</code></li>
+<li>Add the probabilities of cells above 0.5. With 100 cells, 0.5 is exactly a cell boundary</li>
+<li>Check both answers against the exact posterior using the supplied line. Which result answers the manager’s question about next month?</li>
+</ol>
+<div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>exact <span class="op">=</span> stats.beta(a <span class="op">+</span> s, b <span class="op">+</span> n <span class="op">-</span> s)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>exact.mean(), exact.sf(<span class="fl">0.5</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Show Python 3
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Let <span class="math inline">\(w_j\)</span> be the posterior probability of cell <span class="math inline">\(j\)</span> and <span class="math inline">\(\theta_j\)</span> its midpoint. For each of the two questions, write down the sum before evaluating it in Python.</p>
+<p><span class="math display">\[
+\begin{aligned}
+P(Y_{13}=1\mid S=9)&amp;\approx\sum_j \theta_j w_j,\\
+P(\theta&gt;0.5\mid S=9)&amp;\approx\sum_{j:\,\theta_j&gt;0.5} w_j.
+\end{aligned}
+\]</span></p>
+<div id="2f10f847" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>mean <span class="op">=</span> np.<span class="bu">sum</span>(theta <span class="op">*</span> mass)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>probability <span class="op">=</span> mass[theta <span class="op">&gt;</span> <span class="fl">0.5</span>].<span class="bu">sum</span>()</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>exact <span class="op">=</span> stats.beta(a <span class="op">+</span> s, b <span class="op">+</span> n <span class="op">-</span> s)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Quantity                 Grid    Exact"</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Posterior mean         </span><span class="sc">{</span>mean<span class="sc">:7.4f}</span><span class="ss">  </span><span class="sc">{</span>exact<span class="sc">.</span>mean()<span class="sc">:7.4f}</span><span class="ss">"</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Probability above 0.5  </span><span class="sc">{</span>probability<span class="sc">:7.4f}</span><span class="ss">  </span><span class="sc">{</span>exact<span class="sc">.</span>sf(<span class="fl">0.5</span>)<span class="sc">:7.4f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Quantity                 Grid    Exact
+Posterior mean          0.6364   0.6364
+Probability above 0.5   0.9055   0.9054</code></pre>
+</div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Quantity</th>
+<th style="text-align: right;">100 cells</th>
+<th style="text-align: right;">Beta<span class="math inline">\((14,8)\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Posterior mean</td>
+<td style="text-align: right;">0.6364</td>
+<td style="text-align: right;">0.6364</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Probability that <span class="math inline">\(\theta&gt;0.5\)</span></td>
+<td style="text-align: right;">0.9055</td>
+<td style="text-align: right;">0.9054</td>
+</tr>
+</tbody>
+</table>
+<p>Both rows use <strong>the same posterior cell probabilities</strong>. They differ in what each cell contributes. For example, the cell centred at 0.605 has posterior probability about 0.03553.</p>
+<ul>
+<li>For the forecast, this cell contributes <span class="math inline">\(0.605(0.03553)\approx0.0215\)</span></li>
+<li>For the hypothesis <span class="math inline">\(\theta&gt;0.5\)</span>, the entire cell is above the threshold, so it contributes <span class="math inline">\(0.03553\)</span></li>
+</ul>
+<p>The first calculation sums over all cells. The second sums only over cells above 0.5. We obtain <strong>63.6%</strong> for next month and <strong>90.5%</strong> for the hypothesis that the monthly probability exceeds one half.</p>
+<p><code>sf(0.5)</code> returns the probability above 0.5.</p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="discussion-and-questions" class="level2">
+<h2 class="anchored" data-anchor-id="discussion-and-questions">Discussion and questions</h2>
+<p>A colleague says, “I’m 90% sure the strategy beats its benchmark more often than it loses, so I’d invest.” Which part can our calculation support? What information would you still need? Would a finer grid help?</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Discuss the investment decision
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Under our model, the posterior probability that <span class="math inline">\(\theta&gt;0.5\)</span> is about 90.5%. Does this imply a positive expected return relative to the benchmark? Consider two strategies with the same nine positive and three negative benchmark-relative returns.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Monthly return relative to the benchmark</th>
+<th style="text-align: right;">Average monthly difference</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Nine gains of 1 point, three losses of 1 point</td>
+<td style="text-align: right;"><span class="math inline">\((9\cdot1-3\cdot1)/12=0.5\)</span> points</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Nine gains of 1 point, three losses of 5 points</td>
+<td style="text-align: right;"><span class="math inline">\((9\cdot1-3\cdot5)/12=-0.5\)</span> points</td>
+</tr>
+</tbody>
+</table>
+<p>The binary observations, likelihood and posterior are identical in both cases. The average return differences have opposite signs. A finer grid improves the numerical approximation to the same posterior. To evaluate investment performance we need the magnitudes of returns and information about risk and costs. Lecture 2 models returns directly.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="additional-practice" class="level2">
+<h2 class="anchored" data-anchor-id="additional-practice">Additional practice</h2>
+<p>The following exercises are for independent study. Each has a separate solution.</p>
+<section id="a.-a-95-credible-interval-from-the-grid" class="level3">
+<h3 class="anchored" data-anchor-id="a.-a-95-credible-interval-from-the-grid">A. A 95% credible interval from the grid</h3>
+<p>Use the original 100 cells from Python 2. A central 95% credible interval leaves 2.5% of the probability in each tail.</p>
+<ol type="1">
+<li>Accumulate posterior probabilities from left to right with <code>np.cumsum(mass)</code></li>
+<li>Use <code>np.searchsorted</code> to find the first cells reaching 0.025 and 0.975</li>
+<li>Use their midpoints as approximate endpoints. Compare with the Beta<span class="math inline">\((14,8)\)</span> quantiles</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Show the interval calculation
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>At cell <span class="math inline">\(j\)</span> the cumulative probability is <span class="math inline">\(F_j=\sum_{k=0}^j w_k\)</span>, where Python numbers the first cell zero. For each probability level <span class="math inline">\(\alpha\)</span>, select the first midpoint for which <span class="math inline">\(F_j\ge\alpha\)</span>. Use <code>ppf(alpha)</code> for the exact quantile.</p>
+<div id="1f3c6126" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>cumulative <span class="op">=</span> np.cumsum(mass)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>levels <span class="op">=</span> [<span class="fl">0.025</span>, <span class="fl">0.975</span>]</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>interval <span class="op">=</span> theta[np.searchsorted(cumulative, levels)]</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>exact <span class="op">=</span> stats.beta(<span class="dv">14</span>, <span class="dv">8</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> alpha, endpoint <span class="kw">in</span> <span class="bu">zip</span>(levels, interval):</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Quantile </span><span class="sc">{</span>alpha<span class="sc">:.3f}</span><span class="ss">: grid </span><span class="sc">{</span>endpoint<span class="sc">:.4f}</span><span class="ss">, exact </span><span class="sc">{</span>exact<span class="sc">.</span>ppf(alpha)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Interpolated:"</span>, np.interp(levels, cumulative, theta <span class="op">+</span> width <span class="op">/</span> <span class="dv">2</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Quantile 0.025: grid 0.4350, exact 0.4303
+Quantile 0.975: grid 0.8150, exact 0.8189
+Interpolated: [0.43036631 0.81894451]</code></pre>
+</div>
+</div>
+<p>Reporting cell midpoints gives <span class="math inline">\([0.435,0.815]\)</span>. Each cumulative probability corresponds to a cell’s right edge. Interpolating between these edges gives <span class="math inline">\([0.4304,0.8189]\)</span>, matching the exact interval <span class="math inline">\([0.4303,0.8189]\)</span> to three decimal places.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="b.-prior-sensitivity" class="level3">
+<h3 class="anchored" data-anchor-id="b.-prior-sensitivity">B. Prior sensitivity</h3>
+<p>Keep nine successes in twelve trials. Predict how the posterior mean changes under Beta(1,1), Beta(5,5) and Beta(50,50) priors. Calculate each mean and the posterior probability above 0.5.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Show the sensitivity calculation
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>For a Beta<span class="math inline">\((a,a)\)</span> prior the posterior is Beta<span class="math inline">\((a+9,a+3)\)</span>. For each <span class="math inline">\(a\)</span> compute <span class="math inline">\((a+9)/(2a+12)\)</span> and the area of this density above 0.5. The variable <code>strength</code> in the loop is the common shape parameter <span class="math inline">\(a\)</span>.</p>
+<div id="4cd19f7a" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> strength <span class="kw">in</span> [<span class="dv">1</span>, <span class="dv">5</span>, <span class="dv">50</span>]:</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    post <span class="op">=</span> stats.beta(strength <span class="op">+</span> <span class="dv">9</span>, strength <span class="op">+</span> <span class="dv">3</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Beta(</span><span class="sc">{</span>strength<span class="sc">}</span><span class="ss">,</span><span class="sc">{</span>strength<span class="sc">}</span><span class="ss">): </span><span class="sc">{</span>post<span class="sc">.</span>mean()<span class="sc">:.3f}</span><span class="ss">, </span><span class="sc">{</span>post<span class="sc">.</span>sf(<span class="fl">0.5</span>)<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Beta(1,1): 0.714, 0.954
+Beta(5,5): 0.636, 0.905
+Beta(50,50): 0.527, 0.715</code></pre>
+</div>
+</div>
+<p>For Beta<span class="math inline">\((1,1)\)</span>, Beta<span class="math inline">\((5,5)\)</span> and Beta<span class="math inline">\((50,50)\)</span> the probabilities of <span class="math inline">\(\theta&gt;0.5\)</span> are <strong>0.954, 0.905 and 0.715</strong>. The posterior means are <span class="math inline">\(10/14\)</span>, <span class="math inline">\(14/22\)</span> and <span class="math inline">\(59/112\)</span>. All three prior means are 0.5. Under Beta<span class="math inline">\((50,50)\)</span> the prior mean receives weight <span class="math inline">\(100/112\approx0.893\)</span>. The observed proportion receives weight <span class="math inline">\(12/112\)</span>. This posterior mean stays closest to 0.5.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="c.-more-observations" class="level3">
+<h3 class="anchored" data-anchor-id="c.-more-observations">C. More observations</h3>
+<p>Repeat the comparison with 90 successes in 120 months. The frequency is unchanged. How do the means and intervals change?</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Show the sample size comparison
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>For each Beta<span class="math inline">\((a,a)\)</span> prior compare Beta<span class="math inline">\((a+9,a+3)\)</span> with Beta<span class="math inline">\((a+90,a+30)\)</span>. The second sample contains <span class="math inline">\(120-90=30\)</span> months without outperformance. For each distribution use the posterior mean and the central interval between its 2.5% and 97.5% quantiles.</p>
+<div id="10cbac97" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> trials, wins <span class="kw">in</span> [(<span class="dv">12</span>, <span class="dv">9</span>), (<span class="dv">120</span>, <span class="dv">90</span>)]:</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> strength <span class="kw">in</span> [<span class="dv">1</span>, <span class="dv">5</span>, <span class="dv">50</span>]:</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>        post <span class="op">=</span> stats.beta(strength <span class="op">+</span> wins, strength <span class="op">+</span> trials <span class="op">-</span> wins)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>        low, high <span class="op">=</span> post.interval(<span class="fl">0.95</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"n=</span><span class="sc">{</span>trials<span class="sc">}</span><span class="ss">, prior Beta(</span><span class="sc">{</span>strength<span class="sc">}</span><span class="ss">,</span><span class="sc">{</span>strength<span class="sc">}</span><span class="ss">): "</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>              <span class="ss">f"mean </span><span class="sc">{</span>post<span class="sc">.</span>mean()<span class="sc">:.3f}</span><span class="ss">, interval [</span><span class="sc">{</span>low<span class="sc">:.3f}</span><span class="ss">, </span><span class="sc">{</span>high<span class="sc">:.3f}</span><span class="ss">]"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>n=12, prior Beta(1,1): mean 0.714, interval [0.462, 0.909]
+n=12, prior Beta(5,5): mean 0.636, interval [0.430, 0.819]
+n=12, prior Beta(50,50): mean 0.527, interval [0.434, 0.618]
+n=120, prior Beta(1,1): mean 0.746, interval [0.665, 0.819]
+n=120, prior Beta(5,5): mean 0.731, interval [0.652, 0.803]
+n=120, prior Beta(50,50): mean 0.636, interval [0.572, 0.699]</code></pre>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Prior</th>
+<th style="text-align: right;">95% credible interval, 12 months</th>
+<th style="text-align: right;">95% credible interval, 120 months</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Beta(1,1)</td>
+<td style="text-align: right;">[0.462, 0.909]</td>
+<td style="text-align: right;">[0.665, 0.819]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Beta(5,5)</td>
+<td style="text-align: right;">[0.430, 0.819]</td>
+<td style="text-align: right;">[0.652, 0.803]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Beta(50,50)</td>
+<td style="text-align: right;">[0.434, 0.618]</td>
+<td style="text-align: right;">[0.572, 0.699]</td>
+</tr>
+</tbody>
+</table>
+<p>All three intervals narrow. To isolate the effect of sample size on the mean, hold the prior fixed at Beta(5,5). Its weight falls from <span class="math inline">\(10/22\)</span> to <span class="math inline">\(10/130\)</span>. The posterior mean rises from <span class="math inline">\(14/22\)</span> to <span class="math inline">\(95/130\)</span>, closer to the observed frequency of 0.75.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="d.-more-grid-cells" class="level3">
+<h3 class="anchored" data-anchor-id="d.-more-grid-cells">D. More grid cells</h3>
+<p>Keep the original data and Beta(5,5) prior. Compare 25, 100 and 1,000 cells. How do you handle the cell centred exactly at 0.5 on the first grid?</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Show the approximation errors
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>With 25 cells the width is <span class="math inline">\(1/25=0.04\)</span>. The middle cell extends from <span class="math inline">\(0.5-0.02=0.48\)</span> to <span class="math inline">\(0.5+0.02=0.52\)</span>. Under the midpoint approximation the density is constant within that cell, so half its probability belongs above 0.5. On the other two grids the threshold falls on a cell boundary.</p>
+<p>For each grid calculate the absolute error of the posterior mean <span class="math inline">\(|\sum_j\theta_j w_j-14/22|\)</span> and the absolute difference between the grid probability above 0.5 and the corresponding Beta<span class="math inline">\((14,8)\)</span> upper tail.</p>
+<div id="90821342" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>benchmark <span class="op">=</span> stats.beta(<span class="dv">14</span>, <span class="dv">8</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> cells <span class="kw">in</span> [<span class="dv">25</span>, <span class="dv">100</span>, <span class="dv">1000</span>]:</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    grid <span class="op">=</span> (np.arange(cells) <span class="op">+</span> <span class="fl">0.5</span>) <span class="op">/</span> cells</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    raw <span class="op">=</span> stats.beta.pdf(grid, <span class="dv">5</span>, <span class="dv">5</span>) <span class="op">*</span> stats.binom.pmf(<span class="dv">9</span>, <span class="dv">12</span>, grid)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    probabilities <span class="op">=</span> raw <span class="op">/</span> raw.<span class="bu">sum</span>()</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    above <span class="op">=</span> probabilities[grid <span class="op">&gt;</span> <span class="fl">0.5</span>].<span class="bu">sum</span>() <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> probabilities[grid <span class="op">==</span> <span class="fl">0.5</span>].<span class="bu">sum</span>()</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>cells<span class="sc">}</span><span class="ss"> cells: mean error </span><span class="sc">{</span><span class="bu">abs</span>(grid <span class="op">@</span> probabilities <span class="op">-</span> benchmark.mean())<span class="sc">:.2e}</span><span class="ss">, "</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"probability error </span><span class="sc">{</span><span class="bu">abs</span>(above <span class="op">-</span> benchmark.sf(<span class="fl">0.5</span>))<span class="sc">:.2e}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>25 cells: mean error 1.10e-08, probability error 2.49e-03
+100 cells: mean error 2.40e-13, probability error 7.76e-05
+1000 cells: mean error 0.00e+00, probability error 7.76e-07</code></pre>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Cells</th>
+<th style="text-align: right;">Absolute error in mean</th>
+<th style="text-align: right;">Absolute error in probability above 0.5</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">25</td>
+<td style="text-align: right;"><span class="math inline">\(1.10\times10^{-8}\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(2.49\times10^{-3}\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">100</td>
+<td style="text-align: right;"><span class="math inline">\(2.40\times10^{-13}\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(7.76\times10^{-5}\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">1,000</td>
+<td style="text-align: right;"><span class="math inline">\(0\)</span> at machine precision</td>
+<td style="text-align: right;"><span class="math inline">\(7.76\times10^{-7}\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>With 25 cells the mean is already accurate, but the probability above 0.5 differs by about 0.25 percentage points. The posterior remains Beta(14,8).</p>
+</div>
+</div>
+</div>
+</section>
+<section id="e.-a-different-likelihood-for-loan-defaults" class="level3">
+<h3 class="anchored" data-anchor-id="e.-a-different-likelihood-for-loan-defaults">E. A different likelihood for loan defaults</h3>
+<p>A lender observes seven defaults over 800 firm-years of exposure. In this model <span class="math inline">\(\theta&gt;0\)</span> denotes a rate per firm-year. Let <span class="math inline">\(S\)</span> follow a Poisson distribution with mean <span class="math inline">\(n\theta\)</span>, where <span class="math inline">\(n\)</span> denotes exposure. For this exercise use a Gamma prior with shape <span class="math inline">\(a=2\)</span> and rate <span class="math inline">\(b=500\)</span>. The Gamma density is proportional to <span class="math inline">\(\theta^{a-1}e^{-b\theta}\)</span> and its mean is <span class="math inline">\(a/b\)</span>. The prior mean is therefore <span class="math inline">\(2/500=0.004\)</span>, or four defaults per 1,000 firm-years.</p>
+<ol type="1">
+<li>Multiply the likelihood shape <span class="math inline">\(\theta^s e^{-n\theta}\)</span> for <span class="math inline">\(s\)</span> defaults by the prior shape <span class="math inline">\(\theta^{a-1}e^{-b\theta}\)</span>. Identify the posterior</li>
+<li>Write its mean as a weighted average of <span class="math inline">\(a/b\)</span> and <span class="math inline">\(s/n\)</span></li>
+<li>Calculate a 95% credible interval and compare with a grid approximation</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Show the Poisson–Gamma solution
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-11" class="callout-11-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>For a Poisson count with mean <span class="math inline">\(n\theta\)</span>, the probability of observing <span class="math inline">\(s\)</span> defaults is <span class="math inline">\(e^{-n\theta}(n\theta)^s/s!\)</span>. The factor <span class="math inline">\(n^s/s!\)</span> does not depend on <span class="math inline">\(\theta\)</span>. Multiplying the remaining factors by the Gamma prior gives</p>
+<p><span class="math display">\[
+\begin{aligned}
+p(\theta\mid S=s)
+&amp;\propto\theta^s e^{-n\theta}\theta^{a-1}e^{-b\theta}\\
+&amp;=\theta^{a+s-1}e^{-(b+n)\theta}.
+\end{aligned}
+\]</span></p>
+<p>Matching the exponent of <span class="math inline">\(\theta\)</span> gives shape <span class="math inline">\(a+s=2+7=9\)</span>. The coefficient of <span class="math inline">\(-\theta\)</span> gives rate <span class="math inline">\(b+n=500+800=1300\)</span>. Using the Gamma mean and separating prior and sample contributions,</p>
+<p><span class="math display">\[
+\begin{aligned}
+E[\theta\mid S=7]
+&amp;=\frac{a+s}{b+n}
+=\frac{b}{b+n}\frac ab+\frac{n}{b+n}\frac sn\\
+&amp;=\frac{500}{1300}\frac{2}{500}+\frac{800}{1300}\frac{7}{800}
+=\frac9{1300}\approx0.00692.
+\end{aligned}
+\]</span></p>
+<p>This corresponds to about 6.92 defaults per 1,000 firm-years. For the central 95% credible interval, evaluate the Gamma<span class="math inline">\((9,1300)\)</span> quantiles at 0.025 and 0.975. Multiplying both by 1,000 converts the interval <span class="math inline">\([0.00317,0.01213]\)</span> into approximately 3.17 to 12.13 defaults per 1,000 firm-years.</p>
+<p>Use 4,000 cells on <span class="math inline">\([0,0.04]\)</span>, each of width <span class="math inline">\(0.04/4000=0.00001\)</span>. At midpoint <span class="math inline">\(\theta_j\)</span> evaluate the Gamma prior density and the Poisson probability of seven events at mean <span class="math inline">\(800\theta_j\)</span>. As in Python 2 the common width cancels when we normalise. The code uses <code>scale=1/1300</code> because SciPy parameterises the Gamma distribution by scale rather than rate. The final line evaluates <span class="math inline">\(P(\theta&gt;0.04\mid S=7)\)</span> to check the probability omitted by the finite grid.</p>
+<div id="afffed42" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>rate_post <span class="op">=</span> stats.gamma(<span class="dv">9</span>, scale<span class="op">=</span><span class="dv">1</span> <span class="op">/</span> <span class="dv">1300</span>)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>rates <span class="op">=</span> (np.arange(<span class="dv">4000</span>) <span class="op">+</span> <span class="fl">0.5</span>) <span class="op">*</span> <span class="fl">0.04</span> <span class="op">/</span> <span class="dv">4000</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>raw <span class="op">=</span> stats.gamma.pdf(rates, <span class="dv">2</span>, scale<span class="op">=</span><span class="dv">1</span> <span class="op">/</span> <span class="dv">500</span>) <span class="op">*</span> stats.poisson.pmf(<span class="dv">7</span>, <span class="dv">800</span> <span class="op">*</span> rates)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>rate_mass <span class="op">=</span> raw <span class="op">/</span> raw.<span class="bu">sum</span>()</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Exact:"</span>, rate_post.mean(), rate_post.interval(<span class="fl">0.95</span>))</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Grid:"</span>, rates <span class="op">@</span> rate_mass, rates[np.searchsorted(rate_mass.cumsum(), [<span class="fl">0.025</span>, <span class="fl">0.975</span>])])</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Probability beyond grid:"</span>, rate_post.sf(<span class="fl">0.04</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Exact: 0.006923076923076923 (np.float64(0.003165671613367949), np.float64(0.012125530169379471))
+Grid: 0.00692307692307554 [0.003165 0.012125]
+Probability beyond grid: 4.0741905055170675e-14</code></pre>
+</div>
+</div>
+<p>The grid gives a posterior mean of 0.006923 and a central 95% interval of <span class="math inline">\([0.003165,0.012125]\)</span>. Only <span class="math inline">\(4.07\times10^{-14}\)</span> of the posterior probability lies above 0.04. Extending the grid would have negligible effect on the estimated default rate.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="f.-naive-bayes-and-spam-classification" class="level3">
+<h3 class="anchored" data-anchor-id="f.-naive-bayes-and-spam-classification">F. Naive Bayes and spam classification</h3>
+<p>Six emails have been labelled by hand. A new email arrives, and we want the probability that it is spam. This exercise adapts <em>Case Study I: Naïve Bayesian spam filtering</em> by Audronė Virbickaitė and Martina Zaharieva.</p>
+<table class="table-striped caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Label</th>
+<th style="text-align: left;">Email</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">spam</td>
+<td style="text-align: left;">“send us your password”</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ham</td>
+<td style="text-align: left;">“send us your review”</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ham</td>
+<td style="text-align: left;">“password review”</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">spam</td>
+<td style="text-align: left;">“review us”</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">spam</td>
+<td style="text-align: left;">“send your password”</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">spam</td>
+<td style="text-align: left;">“send us your account”</td>
+</tr>
+</tbody>
+</table>
+<p>Each message is represented by six indicators, one for each word in the order review, send, us, your, password, account. Each indicator is one if the word occurs and zero otherwise. The two classes are spam and legitimate mail (“ham”). Naive Bayes assumes that the indicators are independent conditional on the class and its word probabilities. This assumption lets us multiply the six probabilities for a given class.</p>
+<ol type="1">
+<li>Estimate <span class="math inline">\(P(\text{spam})\)</span> and <span class="math inline">\(P(\text{review}\mid\text{spam})\)</span>, <span class="math inline">\(P(\text{review}\mid\text{ham})\)</span> by relative frequencies. Use Bayes’ theorem to compute <span class="math inline">\(P(\text{spam}\mid\text{review})\)</span></li>
+<li>Compute <span class="math inline">\(P(\text{spam}\mid\text{review your account})\)</span> with the same frequency estimates. Treat a word that does not appear as a failure, with probability <span class="math inline">\(1-P(\text{word}\mid\text{class})\)</span>. What goes wrong, and why?</li>
+<li>Put a uniform <span class="math inline">\(\operatorname{Beta}(1,1)\)</span> prior on <span class="math inline">\(P(\text{spam})\)</span> and on every word probability. Derive the posterior of <span class="math inline">\(P(\text{spam})\)</span> and use posterior means as estimates. Repeat tasks 1 and 2</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-12-contents" aria-controls="callout-12" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Show the answers
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-12" class="callout-12-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Let <span class="math inline">\(\theta_{\rm spam}\)</span> denote the unknown fraction of spam in the population of emails. We estimate the class and word probabilities from the six labelled emails. In the first question we condition only on the presence of “review”. In the second we condition on all six indicators.</p>
+<ol type="1">
+<li>Four of six emails are spam, so <span class="math inline">\(P(\text{spam})=4/6\)</span>. “review” appears in one of four spam emails and in both ham emails:</li>
+</ol>
+<p><span class="math display">\[
+P(\text{spam}\mid\text{review})
+=\frac{\frac14\cdot\frac46}{\frac14\cdot\frac46+\frac22\cdot\frac26}=\frac13
+\]</span></p>
+<ol start="2" type="1">
+<li><p>For the full message, use the presence of “review”, “your” and “account” and the absence of the other three words. For spam the product is <span class="math inline">\((1/4)(1/4)(1/4)(3/4)(2/4)(1/4)&gt;0\)</span>, in the word order given above. Neither ham email contains “account”. The estimated probability of this word given ham is <span class="math inline">\(0/2=0\)</span>, so the entire ham likelihood is zero. Dividing the positive spam contribution by the sum of both contributions therefore gives 1. This conclusion depends on treating a zero frequency in just two ham emails as a zero probability.</p></li>
+<li><p>Give the spam probability <span class="math inline">\(\theta_{\rm spam}\)</span> a Beta<span class="math inline">\((1,1)\)</span> prior. The four spam and two legitimate messages contribute <span class="math inline">\(\theta_{\rm spam}^4(1-\theta_{\rm spam})^2\)</span>. Multiplying by the constant prior leaves exponents <span class="math inline">\(4=5-1\)</span> and <span class="math inline">\(2=3-1\)</span>. Thus <span class="math inline">\(\theta_{\rm spam}\mid\text{data}\sim\operatorname{Beta}(5,3)\)</span>. The predictive probability of spam is <span class="math inline">\(5/(5+3)=5/8\)</span>.</p></li>
+</ol>
+<p>For a given class, let <span class="math inline">\(n_{\rm class}\)</span> count its messages and <span class="math inline">\(s_{\rm word}\)</span> count those containing the word. With independent Beta<span class="math inline">\((1,1)\)</span> priors the posterior is <span class="math inline">\(\operatorname{Beta}(1+s_{\rm word},1+n_{\rm class}-s_{\rm word})\)</span>. Its mean is <span class="math inline">\((1+s_{\rm word})/(2+n_{\rm class})\)</span>. For “review” the estimated probabilities are <span class="math inline">\((1+1)/(2+4)=2/6\)</span> in spam and <span class="math inline">\((1+2)/(2+2)=3/4\)</span> in legitimate messages. Bayes’ theorem gives</p>
+<p><span class="math display">\[
+P(\text{spam}\mid\text{review},\text{data})
+=\frac{(2/6)(5/8)}{(2/6)(5/8)+(3/4)(3/8)}
+\approx0.426.
+\]</span></p>
+<p>For the full message include the probabilities of the absent words. For example, three of four spam emails contain “send”. With the uniform prior the estimated probability of “send” is <span class="math inline">\((1+3)/(2+4)=4/6\)</span>. The new message omits it, so its contribution is <span class="math inline">\(1-4/6=2/6\)</span>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Word</th>
+<th style="text-align: left;">Observed in the new email?</th>
+<th style="text-align: right;">Factor given spam</th>
+<th style="text-align: right;">Factor given ham</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">review</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: right;"><span class="math inline">\(2/6\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(3/4\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">send</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: right;"><span class="math inline">\(2/6\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(2/4\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">us</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: right;"><span class="math inline">\(2/6\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(2/4\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">your</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: right;"><span class="math inline">\(4/6\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(2/4\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">password</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: right;"><span class="math inline">\(3/6\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(2/4\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">account</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: right;"><span class="math inline">\(2/6\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(1/4\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>Multiply down each column. Conditional independence gives likelihoods <span class="math inline">\(L_s=192/6^6\approx0.004115\)</span> for spam and <span class="math inline">\(L_h=48/4^6\approx0.011719\)</span> for ham. Weight each by the estimated probability of its class and divide by their sum.</p>
+<p><span class="math display">\[
+P(\text{spam}\mid\text{message})
+=\frac{L_s(5/8)}{L_s(5/8)+L_h(3/8)}\approx0.369.
+\]</span></p>
+<p>With a classification threshold of 0.5 we classify the email as ham. The uniform prior adds one to the count of occurrences and one to the count of absences. This is called Laplace smoothing.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="g.-return-to-the-hand-calculation" class="level3">
+<h3 class="anchored" data-anchor-id="g.-return-to-the-hand-calculation">G. Return to the hand calculation</h3>
+<p>For Exercise 2 calculate the posterior variance and the expected number of outperforming months next year. A Beta<span class="math inline">\((a_n,b_n)\)</span> posterior with mean <span class="math inline">\(\mu_n\)</span> has variance <span class="math inline">\(\mu_n(1-\mu_n)/(a_n+b_n+1)\)</span>. Here <span class="math inline">\(a_n=14\)</span> and <span class="math inline">\(b_n=8\)</span>.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-13-contents" aria-controls="callout-13" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Show the two calculations
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-13" class="callout-13-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>For the variance, <span class="math inline">\(\mu_n=14/22\)</span>, <span class="math inline">\(1-\mu_n=8/22\)</span> and <span class="math inline">\(14+8+1=23\)</span>.</p>
+<p><span class="math display">\[
+\operatorname{Var}(\theta\mid S=9)
+=\frac{(14/22)(8/22)}{23}\approx0.01006.
+\]</span></p>
+<p>The posterior standard deviation is <span class="math inline">\(\sqrt{0.01006}\approx0.1003\)</span>, about ten percentage points.</p>
+<p><strong>Forecast the next twelve months.</strong> Let <span class="math inline">\(K=Y_{13}+\cdots+Y_{24}\)</span>. Each indicator has conditional expectation <span class="math inline">\(14/22\)</span> given the sample. By linearity of expectation,</p>
+<p><span class="math display">\[
+E[K\mid S=9]=\sum_{t=13}^{24}P(Y_t=1\mid S=9)
+=12\frac{14}{22}\approx7.64.
+\]</span></p>
+<p>An observed count must be an integer. The expected count is an average over all possible future counts, so it can be fractional.</p>
+</div>
+</div>
+</div>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    // For code content inside modals, clipBoardJS needs to be initialized with a container option
+    // TODO: Check when it could be a function (https://github.com/zenorocha/clipboard.js/issues/860)
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/bayesian-econometrics\.github\.io\/applied-bayesian-econometrics-homepage\/");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Applied Bayesian Econometrics · University of Freiburg</p>
+</div>   
+    <div class="nav-footer-center">
+<p>Dr.&nbsp;Christoph Frey</p>
+</div>
+    <div class="nav-footer-right">
+<p>Statistik und Ökonometrie</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

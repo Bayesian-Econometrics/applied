@@ -466,6 +466,126 @@ exposure and one about a single month. State the assumed market return.
 Then explain which uncertainty would remain even if you knew the regression
 coefficients and error variance exactly.
 
+## Exercise 4. Show that the marginal posterior of the coefficients is Student-$t$
+
+The lecture stated that under the noninformative prior
+$p(\beta,\sigma^2)\propto1/\sigma^2$ the marginal posterior of $\beta$ is
+a multivariate Student-$t$ distribution with $\nu=n-k$ degrees of freedom.
+Prove it. The joint posterior kernel is
+
+$$p(\beta,\sigma^2\mid y)\propto(\sigma^2)^{-(n+2)/2}
+\exp\left[-\frac{A(\beta)}{2\sigma^2}\right],\qquad
+A(\beta)=\nu s^2+(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta).$$
+
+You may use two facts.
+
+- The Inverse-Gamma density $IG(a,d)$ integrates to one, so that $\int_0^\infty x^{-(a+1)}\exp(-d/x)\,dx=\Gamma(a)\,d^{-a}$.
+- A $k$-dimensional Student-$t$ distribution $t_\nu(m,S)$ has a density proportional to $\left[\nu+(\beta-m)^\top S^{-1}(\beta-m)\right]^{-(\nu+k)/2}$.
+
+1. Read the kernel as a function of $\sigma^2$. Which values of $a$ and $d$ match the Inverse-Gamma kernel?
+2. Integrate the kernel over $\sigma^2$. What remains as a function of $\beta$?
+3. Compare the result with the Student-$t$ kernel. Read off the degrees of freedom, the location and the scale matrix.
+4. Under the conjugate prior the joint posterior kernel is $(\sigma^2)^{-(a_1+k/2+1)}\exp\left[-\left\{2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)\right\}/(2\sigma^2)\right]$. Repeat the steps. Which Student-$t$ distribution do you obtain?
+
+::: {.callout-note collapse="true"}
+## Show the proof
+
+**1. Match the Inverse-Gamma kernel.** Write $x=\sigma^2$. The kernel is
+$x^{-(n/2+1)}\exp\left[-(A(\beta)/2)/x\right]$. Thus $a=n/2$ and
+$d=A(\beta)/2$.
+
+**2. Integrate out the variance.**
+
+$$
+p(\beta\mid y)\propto\int_0^\infty(\sigma^2)^{-(n/2+1)}
+\exp\left[-\frac{A(\beta)/2}{\sigma^2}\right]d\sigma^2
+=\Gamma\left(\frac n2\right)\left(\frac{A(\beta)}{2}\right)^{-n/2}
+\propto A(\beta)^{-n/2}.
+$$
+
+**3. Compare with the Student-$t$ kernel.** Use $n=\nu+k$ and divide the
+bracket by $s^2$. This changes only the constant.
+
+$$
+\begin{aligned}
+p(\beta\mid y)&\propto\left[\nu s^2+(\beta-\hat\beta)^\top X^\top X
+(\beta-\hat\beta)\right]^{-(\nu+k)/2}\\
+&\propto\left[\nu+(\beta-\hat\beta)^\top\left(s^2(X^\top X)^{-1}\right)^{-1}
+(\beta-\hat\beta)\right]^{-(\nu+k)/2}.
+\end{aligned}
+$$
+
+This is the kernel of $t_\nu\left(\hat\beta,s^2(X^\top X)^{-1}\right)$.
+The degrees of freedom are $\nu$, the location is $\hat\beta$ and the
+scale matrix is $s^2(X^\top X)^{-1}$.
+
+**4. Conjugate prior.** Now $a=a_1+k/2$ and
+$d=\left\{2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)\right\}/2$.
+Integrating over $\sigma^2$ gives
+
+$$
+p(\beta\mid y)\propto\left[2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)
+\right]^{-(2a_1+k)/2}.
+$$
+
+Divide the bracket by $d_1/a_1$ to obtain
+$2a_1+(\beta-b_1)^\top\left[(d_1/a_1)B_1\right]^{-1}(\beta-b_1)$. This is
+the kernel of $t_{2a_1}\left(b_1,(d_1/a_1)B_1\right)$.
+:::
+
+## Exercise 5. Show that the predictive distribution is Student-$t$
+
+The lecture stated that a new observation
+$y_*=x_*^\top\beta+\varepsilon_*$ has the predictive distribution
+
+$$y_*\mid y\sim t_{2a_1}\left(x_*^\top b_1,
+\frac{d_1}{a_1}\left(1+x_*^\top B_1x_*\right)\right).$$
+
+Prove it. Use the posterior $\beta\mid\sigma^2,y\sim N_k(b_1,\sigma^2B_1)$
+and $\sigma^2\mid y\sim IG(a_1,d_1)$. The new error
+$\varepsilon_*\sim N(0,\sigma^2)$ is independent of $\beta$ given
+$\sigma^2$. You may use the two facts from Exercise 4.
+
+1. Fix $\sigma^2$. What is the distribution of $y_*$ given $\sigma^2$ and $y$?
+2. Multiply this density by the posterior density of $\sigma^2$. Read the product as a function of $\sigma^2$. Which values of $a$ and $d$ match the Inverse-Gamma kernel?
+3. Integrate over $\sigma^2$ and compare the result with the Student-$t$ kernel for $k=1$. Read off the degrees of freedom, the location and the scale.
+
+::: {.callout-note collapse="true"}
+## Show the proof
+
+**1. Fix the variance.** Given $\sigma^2$, $y_*$ is the sum of two
+independent Normal variables. The term $x_*^\top\beta$ has mean
+$x_*^\top b_1$ and variance $\sigma^2x_*^\top B_1x_*$. The error has mean
+zero and variance $\sigma^2$. Write $m=x_*^\top b_1$ and
+$c=1+x_*^\top B_1x_*$. Then
+
+$$y_*\mid\sigma^2,y\sim N(m,\sigma^2c).$$
+
+**2. Match the Inverse-Gamma kernel.**
+
+$$
+p(y_*\mid\sigma^2,y)\,p(\sigma^2\mid y)\propto
+(\sigma^2)^{-1/2}\exp\left[-\frac{(y_*-m)^2}{2c\,\sigma^2}\right]
+\times(\sigma^2)^{-(a_1+1)}\exp\left[-\frac{d_1}{\sigma^2}\right].
+$$
+
+As a function of $\sigma^2$ this is an Inverse-Gamma kernel with
+$a=a_1+1/2$ and $d=d_1+(y_*-m)^2/(2c)$.
+
+**3. Integrate and compare.** The Inverse-Gamma integral gives
+$\Gamma(a)\,d^{-a}$.
+
+$$
+p(y_*\mid y)\propto\left[d_1+\frac{(y_*-m)^2}{2c}\right]^{-(a_1+1/2)}
+\propto\left[2a_1+\frac{(y_*-m)^2}{(d_1/a_1)\,c}\right]^{-(2a_1+1)/2}.
+$$
+
+The second step divides the bracket by $d_1/(2a_1)$, which changes only
+the constant. This is the kernel of a Student-$t$ distribution with
+$2a_1$ degrees of freedom, location $m=x_*^\top b_1$ and squared scale
+$(d_1/a_1)\left(1+x_*^\top B_1x_*\right)$.
+:::
+
 ## Homework
 
 ### Student-$t$ scale and standard deviation

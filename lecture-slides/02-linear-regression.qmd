@@ -11,6 +11,9 @@ execute:
 format:
   revealjs:
     slide-level: 2
+    smaller: false
+    width: 1200
+    css: ../theme/lecture-room.css
     transition: none
     toc: false
 ---
@@ -25,395 +28,12 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from scipy import stats
 
-plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 13,
+plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 16,
                      "axes.spines.top": False, "axes.spines.right": False,
                      "axes.grid": False})
 BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
 
-def md_table(df, digits=4):
-    """Return a pandas DataFrame as a Markdown table for slides."""
-    fmt = lambda v: f"{v:,.{digits}f}" if isinstance(v, (float, np.floating)) else str(v)
-    lines = ["| " + " | ".join([""] + [str(c) for c in df.columns]) + " |",
-             "|:--|" + "--:|" * len(df.columns)]
-    lines += ["| " + " | ".join([str(i)] + [fmt(v) for v in row]) + " |"
-              for i, row in zip(df.index, df.to_numpy())]
-    return "\n".join(lines)
-```
-
-## What you should take away
-
-::: {.callout-tip icon=false}
-
-**The joint posterior of the regression coefficients and error variance lets us estimate market exposure and predict a new return.**
-
-- The posterior combines prior information with observed returns.
-- Averaging over the unknown error variance gives a Student-$t$ posterior for market beta.
-- The probability that bank beta exceeds one is 98.2%. At a market excess return of −5%, the probability of underperformance is 64.2%.
-:::
-
-## What if the market falls 5%?
-
-All returns are monthly returns in excess of the risk-free rate.
-
-Suppose banks move 1.2 percentage points on average for each one-point
-market move, with a zero intercept.
-
-- Market **−5%** → expected bank return **−6%**.
-- Banks actually earn **−8%** → unexplained return **−2 percentage points**.
-
-**Which quantity do we still need to forecast once we know the market return?**
-
-## What do we need to estimate?
-
-Let $y_i$ denote the bank excess return and $r_{m,i}$ the market excess
-return in month $i$. The intercept is $\alpha$, the market slope is
-$\beta_{\rm mkt}$ and $\varepsilon_i$ is the error.
-
-$$y_i=\alpha+\beta_{\rm mkt}r_{m,i}+\varepsilon_i.$$
-
-1. How probable is a market beta above one?
-2. If the market excess return is −5%, how precisely can we estimate the expected bank excess return?
-3. Under the same conditions, what might banks earn in one month?
-
-## Estimating a mean when the variance is known
-
-First omit the market regressor. Four monthly excess returns in percentage
-points give $\bar y=(1+2+2+3)/4=2$. Assume independent Normal returns
-with mean $\mu$ and known variance $\sigma^2=4$. Use a Normal prior
-with mean $m_0=0$ and variance $v_0=4$.
-
-The deviations from 2 sum to zero. Expanding
-$y_i-\mu=(y_i-\bar y)+(\bar y-\mu)$ gives
-
-$$\sum_i(y_i-\mu)^2=\sum_i(y_i-\bar y)^2+n(\mu-\bar y)^2.$$
-
-Only the second term varies with $\mu$. Thus
-
-$$L(\mu)\propto\exp\left[-\frac{(\mu-\bar y)^2}{2(\sigma^2/n)}\right],
-\quad \sigma^2/n=4/4=1.$$
-
-## Why do precisions add?
-
-Let $m_1$ and $v_1$ denote the posterior mean and variance.
-The negative log posterior, multiplied by two and up to a constant, is
-
-$$\begin{aligned}
-\frac{(\mu-m_0)^2}{v_0}+\frac{n(\mu-\bar y)^2}{\sigma^2}
-&=\mu^2\left(\frac1{v_0}+\frac n{\sigma^2}\right)\\
-&\quad-2\mu\left(\frac{m_0}{v_0}+\frac{n\bar y}{\sigma^2}\right)
-+\text{constant}.
-\end{aligned}$$
-
-Match the coefficients to $(\mu-m_1)^2/v_1$.
-The coefficient of $\mu^2$ is the posterior precision $1/v_1$.
-
-## Precision tells us how to combine information
-
-$$\frac1{v_1}=\frac1{v_0}+\frac n{\sigma^2},\qquad
-m_1=v_1\left(\frac{m_0}{v_0}+\frac{n\bar y}{\sigma^2}\right).$$
-
-| Source | Precision |
-|:--|--:|
-| Prior | $1/4$ |
-| Sample | $4/4=1$ |
-| Posterior | $1.25$ |
-
-$$v_1=1/1.25=0.8,\qquad m_1=\frac{0.25(0)+1(2)}{1.25}=1.6.$$
-
-The weights are $0.25/1.25=0.2$ and $1/1.25=0.8$.
-
-## Prior, likelihood and posterior for a mean
-
-```{python}
-#| out-height: "430px"
-mean_grid = np.linspace(-5, 7, 600)
-fig, ax = plt.subplots()
-ax.plot(mean_grid, stats.norm.pdf(mean_grid, 0, 2), color=GREY,
-        linestyle=":", lw=2, label="Prior")
-ax.plot(mean_grid, stats.norm.pdf(mean_grid, 2, 1), color=BROWN,
-        linestyle="--", lw=2, label="Scaled likelihood")
-ax.plot(mean_grid, stats.norm.pdf(mean_grid, 1.6, np.sqrt(0.8)), color=BLUE,
-        lw=2.5, label="Posterior")
-ax.set(xlabel="Unknown mean", ylabel="Density / scaled likelihood")
-ax.grid(axis="y", alpha=0.3)
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=3, frameon=False)
-plt.tight_layout()
-plt.show()
-```
-
-**If observations were noisier, which way would the posterior mean move?**
-
-## From one return to the regression likelihood {.smaller}
-
-$$y_i=\alpha+\beta_{\rm mkt}r_{m,i}+\varepsilon_i,\qquad
-\varepsilon_i\mid X,\sigma^2\overset{\rm ind}{\sim}N(0,\sigma^2).$$
-
-Stack the $n$ observations. Here $X$ has $k=2$ columns.
-
-$$X=\begin{pmatrix}1&r_{m,1}\\\vdots&\vdots\\1&r_{m,n}\end{pmatrix},
-\quad\beta=\begin{pmatrix}\alpha\\\beta_{\rm mkt}\end{pmatrix},
-\quad y=X\beta+\varepsilon.$$
-
-Given $X$, we assume independent Normal errors with mean zero and common
-variance $\sigma^2$. Independence lets us multiply the Normal densities.
-
-$$p(y\mid\beta,\sigma^2,X)=(2\pi\sigma^2)^{-n/2}
-\exp\left[-\frac{(y-X\beta)^\top(y-X\beta)}{2\sigma^2}\right].$$
-
-At any fixed $\sigma^2$, maximising the likelihood minimises the residual
-sum of squares. This gives OLS. When estimating $\sigma^2$, retain the
-factor $(\sigma^2)^{-n/2}$.
-
-## Why choose a Normal–Inverse-Gamma prior?
-
-At fixed variance the log likelihood is quadratic in the coefficients.
-Choose a Normal prior with mean vector $b_0$ and conditional covariance
-$\sigma^2 B_0$.
-
-$$\beta\mid\sigma^2\sim N_k(b_0,\sigma^2B_0).$$
-
-At fixed coefficients the likelihood is proportional to
-$(\sigma^2)^{-n/2}\exp[-RSS/(2\sigma^2)]$, where $RSS$ is the residual
-sum of squares. An Inverse-Gamma prior has the same functional form.
-
-$$p(\sigma^2)\propto(\sigma^2)^{-(a_0+1)}e^{-d_0/\sigma^2}.$$
-
-Here $a_0$ is the shape and $d_0$ the scale. For $a_0>1$,
-$E[\sigma^2]=d_0/(a_0-1)$.
-
-## Why scale the prior covariance by $\sigma^2$?
-
-Suppose the prior mean of market beta is one and $B_{0,22}=100$.
-
-$$\operatorname{SD}(\beta_{\rm mkt}\mid\sigma^2)=
-\sqrt{\sigma^2 B_{0,22}}=10\sigma.$$
-
-| Error standard deviation | Conditional prior SD of beta |
-|--:|--:|
-| 0.02 | $10\times0.02=0.2$ |
-| 0.04 | $10\times0.04=0.4$ |
-
-The prior mean stays at one. We allow more uncertainty about the
-slope when returns vary more around the regression line.
-
-## Which terms depend on the coefficients? {.smaller}
-
-Bayes' theorem gives
-
-$$p(\beta,\sigma^2\mid y,X)\propto
-p(y\mid X,\beta,\sigma^2)p(\beta\mid\sigma^2)p(\sigma^2).$$
-
-| Factor | Power of $\sigma^2$ |
-|:--|--:|
-| $n$ observations | $-n/2$ |
-| $k$ coefficients | $-k/2$ |
-| Variance prior | $-(a_0+1)$ |
-
-With $P_0=B_0^{-1}$ the terms involving $\beta$ are
-
-$$R(\beta)=(y-X\beta)^\top(y-X\beta)+(\beta-b_0)^\top P_0(\beta-b_0).$$
-
-Add the powers of $\sigma^2$ and combine the exponents.
-
-$$p(\beta,\sigma^2\mid y,X)\propto
-(\sigma^2)^{-[a_0+(n+k)/2+1]}
-\exp\left[-\frac{2d_0+R(\beta)}{2\sigma^2}\right].$$
-
-## How do we identify the posterior mean?
-
-Expand the residual sum of squares and the prior quadratic form.
-
-$$
-\begin{aligned}
-R(\beta)&=\beta^\top(P_0+X^\top X)\beta\\
-&\quad-2\beta^\top(P_0b_0+X^\top y)+y^\top y+b_0^\top P_0b_0.
-\end{aligned}
-$$
-
-Compare this expression with the quadratic
-form for a Normal density with mean $b_1$ and precision $P_1/\sigma^2$.
-
-$$
-(\beta-b_1)^\top P_1(\beta-b_1)
-=\beta^\top P_1\beta-2\beta^\top P_1 b_1+b_1^\top P_1b_1.
-$$
-
-The quadratic terms give $P_1=P_0+X^\top X$.
-The linear terms give $P_1b_1=P_0b_0+X^\top y$.
-
-## Completing the square
-
-Solve the linear system to obtain the conditional posterior mean.
-
-$$B_1=P_1^{-1},\qquad b_1=B_1(P_0b_0+X^\top y).$$
-
-The constant from the Normal quadratic form is $b_1^\top P_1b_1$.
-Subtract that term from the original constants to preserve equality.
-
-$$
-\begin{aligned}
-R(\beta)&=(\beta-b_1)^\top P_1(\beta-b_1)+Q,\\
-Q&=y^\top y+b_0^\top P_0b_0-b_1^\top P_1b_1=R(b_1).
-\end{aligned}
-$$
-
-$Q$ is constant in $\beta$, but $Q/(2\sigma^2)$ changes with the variance.
-
-## Why does the variance update contain $n/2$?
-
-Separate the power of $\sigma^2$ in the joint posterior.
-
-$$
-(\sigma^2)^{-[a_0+(n+k)/2+1]}
-=(\sigma^2)^{-k/2}(\sigma^2)^{-(a_0+n/2+1)}.
-$$
-
-The first factor belongs to the conditional Normal density of $\beta$.
-Integrating that density over all coefficient values gives one. This leaves
-
-$$p(\sigma^2\mid y,X)\propto
-(\sigma^2)^{-(a_0+n/2+1)}e^{-(d_0+Q/2)/\sigma^2}.$$
-
-Compare with $(\sigma^2)^{-(a+1)}e^{-d/\sigma^2}$.
-The new shape is $a_0+n/2$ and the new scale is $d_0+Q/2$.
-
-## The conjugate update
-
-::: {.callout-note icon=false}
-$$\begin{aligned}
-B_1&=(B_0^{-1}+X^\top X)^{-1}, & b_1&=B_1(B_0^{-1}b_0+X^\top y),\\
-a_1&=a_0+n/2, & d_1&=d_0+Q/2.
-\end{aligned}$$
-
-$$\beta\mid\sigma^2,y,X\sim N_k(b_1,\sigma^2B_1),\qquad
-\sigma^2\mid y,X\sim IG(a_1,d_1).$$
-:::
-
-**Try the limiting case.** Suppose $X$ has full column rank.
-Let the prior precision $P_0$ tend to zero. What do $b_1$ and $B_1$ approach?
-
-## How does the prior change the OLS estimate?
-
-For full column rank, the OLS normal equations give
-$X^\top y=X^\top X\hat\beta$. Substitute into the posterior mean.
-
-$$
-\begin{aligned}
-b_1&=B_1P_0 b_0+B_1X^\top X\hat\beta,\\
-B_1P_0+B_1X^\top X&=B_1(P_0+X^\top X)=I_k.
-\end{aligned}
-$$
-
-The two matrix weights sum to the identity. When both are diagonal,
-each coefficient's posterior mean is a weighted average of its prior
-mean and its OLS estimate.
-
-## A matrix update by hand
-
-Use three observations, an intercept and one regressor. Set
-$b_0=(0,1)^\top$, $B_0=I_2$, $a_0=3$ and $d_0=2$.
-
-$$X=\begin{pmatrix}1&-1\\1&0\\1&1\end{pmatrix},\quad
-y=\begin{pmatrix}-1\\2\\3\end{pmatrix},\quad
-X^\top X=\begin{pmatrix}3&0\\0&2\end{pmatrix},\quad
-X^\top y=\begin{pmatrix}4\\4\end{pmatrix}.$$
-
-| Coefficient | OLS estimate | Posterior mean |
-|:--|--:|--:|
-| Intercept | $4/3$ | $(4+0)/(3+1)=1$ |
-| Slope | $4/2=2$ | $(4+1)/(2+1)=5/3$ |
-
-The prior mean of the slope is one. Why does it receive weight $1/3$?
-
-## Why is the marginal slope posterior Student-$t$?
-
-At fixed variance the posterior of coefficient $j$ is
-$N(b_{1,j},\sigma^2 B_{1,jj})$. Average this density over the
-$IG(a_1,d_1)$ posterior for $\sigma^2$.
-
-Combining the two exponents and integrating over the variance gives
-
-$$p(\beta_j\mid y,X)\propto
-\left[1+\frac{(\beta_j-b_{1,j})^2}{2d_1B_{1,jj}}\right]^{-(2a_1+1)/2}.$$
-
-The Student-$t$ density has exponent $-(\nu+1)/2$ and denominator
-$\nu s^2$ inside the brackets. Comparing terms gives
-
-$$\nu=2a_1,\qquad s^2=\frac{2d_1B_{1,jj}}{2a_1}
-=\frac{d_1}{a_1}B_{1,jj}.$$
-
-## How likely is a slope above one? {.smaller}
-
-The hand example gives $Q=11/9+13/9=8/3$ from the squared residuals
-and the prior departure. Thus $a_1=3+3/2=9/2$ and $d_1=2+(8/3)/2=10/3$.
-
-With $B_{1,22}=1/3$, compare the two measures of spread.
-
-$$s=\sqrt{\frac{d_1}{a_1}B_{1,22}}\approx0.497,\qquad
-\text{Posterior SD}=\sqrt{\frac{d_1}{a_1-1}B_{1,22}}\approx0.563.$$
-
-Use the **scale** $s$ to standardise the threshold. Let $F_9$ be the
-standard Student-$t$ distribution function with nine degrees of freedom.
-
-$$P(\beta_{\rm mkt}>1\mid y,X)
-=1-F_9\left(\frac{1-5/3}{s}\right)\approx1-F_9(-1.34)\approx0.894.$$
-
-## Why is a new month harder to predict?
-
-For a market excess return of −5%, let $x_*=(1,-0.05)^\top$.
-The conditional mean is $m_*=x_*^\top\beta$. A realised return is
-$y_*=m_*+\varepsilon_*$.
-
-At a given $\sigma^2$, the posterior covariance of $\beta$ is $\sigma^2B_1$.
-Define $q_*=x_*^\top B_1x_*$. Conditional on the sample and $\sigma^2$,
-
-$$
-\begin{aligned}
-\operatorname{Var}(m_*)&=x_*^\top(\sigma^2 B_1)x_*=\sigma^2 q_*,\\
-\operatorname{Var}(y_*)&=\sigma^2q_*+0+\sigma^2=\sigma^2(1+q_*).
-\end{aligned}
-$$
-
-The covariance term is zero because the new error is independent
-of the coefficients at a given variance.
-
-## Which interval answers the manager's question?
-
-Integrate over the $IG(a_1,d_1)$ posterior. Both Student-$t$ distributions
-have location $x_*^\top b_1$ and $2a_1$ degrees of freedom.
-
-| Quantity | Scale |
-|:--|--:|
-| Expected bank excess return $m_*$ | $\sqrt{(d_1/a_1)q_*}$ |
-| One month's bank excess return $y_*$ | $\sqrt{(d_1/a_1)(1+q_*)}$ |
-
-For a central 95% interval, multiply the scale by the 97.5% quantile
-of the standard Student-$t$ distribution and add and subtract that
-amount from $x_*^\top b_1$.
-
-**Which uncertainty remains if we know both coefficients exactly?**
-
-## Application: the market beta of US banks
-
-Use 60 monthly observations from the Kenneth French Data Library,
-January 2015–December 2019. Subtract the risk-free return from the
-bank portfolio return. The market series is already an excess return.
-
-In decimal units, choose prior means of 0 for the intercept and 1 for
-the market beta. Set $a_0=3$ and $d_0=0.0032$.
-
-$$E[\sigma^2]=0.0032/(3-1)=0.0016.$$
-
-For marginal prior standard deviations of 0.01 and 0.5, solve
-$\operatorname{Var}(\beta)=0.0016 B_0$.
-
-$$B_0=\operatorname{diag}(0.01^2,0.5^2)/0.0016
-=\operatorname{diag}(0.0625,156.25).$$
-
-## Posterior for alpha and beta
-
-```{python}
-#| output: asis
+# Data
 DATA = next(p for p in (Path("data"), Path("../data")) if p.exists())
 factors = pd.read_parquet(DATA / "ff_factors_monthly.parquet")
 industries = pd.read_parquet(DATA / "ff_industry49_monthly.parquet")
@@ -423,49 +43,575 @@ panel = panel.loc["2015-01-01":"2019-12-31"].dropna()
 y = (panel["banks"] - panel["rf"]).to_numpy()
 X = np.column_stack([np.ones(len(panel)), panel["mkt_rf"].to_numpy()])
 n, k = X.shape
+
+# Informative prior
 b0 = np.array([0.0, 1.0])
 a0, d0 = 3.0, 0.0032
-B0 = np.diag(np.array([0.01, 0.5])**2 / (d0 / (a0 - 1)))
-P0 = np.linalg.inv(B0)
-P1 = P0 + X.T @ X
-B1 = np.linalg.solve(P1, np.eye(k))
-b1 = np.linalg.solve(P1, P0 @ b0 + X.T @ y)
-residual = y - X @ b1
-Q = residual @ residual + (b1 - b0) @ P0 @ (b1 - b0)
-a1, d1 = a0 + n / 2, d0 + Q / 2
-scale = np.sqrt(d1 / a1 * np.diag(B1))
-critical = stats.t.ppf(0.975, 2 * a1)
-summary = pd.DataFrame({
-    "Posterior mean": b1,
-    "Posterior SD": np.sqrt(d1 / (a1 - 1) * np.diag(B1)),
-    "2.5%": b1 - critical * scale,
-    "97.5%": b1 + critical * scale,
-}, index=["Monthly alpha", "Market beta"])
-beta_post = stats.t(2 * a1, loc=b1[1], scale=scale[1])
-print(md_table(summary))
-print(f"\n\n$P(\\beta_{{\\mathrm{{mkt}}}}>1\\mid y,X)={beta_post.sf(1):.4f}$")
+prior_sd = np.array([0.01, 0.5])
+B0 = np.diag(prior_sd**2 * (a0 - 1) / d0)
+
+# OLS quantities
+XtX = X.T @ X
+beta_ols = np.linalg.solve(XtX, X.T @ y)
+nu = n - k
+s2 = np.sum((y - X @ beta_ols) ** 2) / nu
+
+# Posterior under the noninformative prior
+scale_non = np.sqrt(s2 * np.diag(np.linalg.inv(XtX)))
+sd_non = scale_non * np.sqrt(nu / (nu - 2))
+
+# Posterior under the informative prior
+B1 = np.linalg.inv(np.linalg.inv(B0) + XtX)
+b1 = B1 @ (np.linalg.inv(B0) @ b0 + X.T @ y)
+a1 = a0 + n / 2
+d1 = d0 + (y @ y + b0 @ np.linalg.inv(B0) @ b0 - b1 @ np.linalg.inv(B1) @ b1) / 2
+scale_inf = np.sqrt(d1 / a1 * np.diag(B1))
+sd_inf = np.sqrt(d1 / (a1 - 1) * np.diag(B1))
+post_inf = [stats.t(2 * a1, loc=b1[j], scale=scale_inf[j]) for j in range(k)]
+post_non = [stats.t(nu, loc=beta_ols[j], scale=scale_non[j]) for j in range(k)]
+names = [r"$\beta_1$", r"$\beta_2$"]
 ```
 
-The posterior mean beta is **1.22**. The posterior assigns **98.2%**
-probability to a slope above one. What does that tell us about a single month?
+## Today
 
-## Mean versus a new observation
+We apply the Bayesian approach of Lecture 1 to the linear regression model.
+
+- We keep the classical assumptions
+- We compare the Bayesian with the classical results
+
+. . .
+
+1. The regression model
+2. Regression with a noninformative prior
+3. Regression with a conjugate prior
+4. What does a prior do?
+5. Prediction and an empirical illustration
+
+## The regression model
+
+We have $k$ explanatory variables and $n$ observations.
+
+$$y_i=\beta_1+\beta_2x_{i2}+\cdots+\beta_kx_{ik}+\varepsilon_i$$
+
+. . .
+
+In matrix notation, with $y$ of dimension $n\times1$, $X$ of dimension
+$n\times k$ and $\beta$ of dimension $k\times1$,
+
+$$y=X\beta+\varepsilon.$$
+
+. . .
+
+Classical assumptions: the errors are independent and Normal with mean
+zero and the same variance $\sigma^2$.
+
+$$\varepsilon\mid\sigma^2\sim N(0_n,\sigma^2I_n)$$
+
+$X$ is treated as fixed and has full column rank, and $n>k$.
+
+## Least squares
+
+The likelihood function is
+
+$$p(y\mid\beta,\sigma^2)=(2\pi\sigma^2)^{-n/2}
+\exp\left[-\frac{1}{2\sigma^2}(y-X\beta)^\top(y-X\beta)\right].$$
+
+. . .
+
+The maximum likelihood estimate of $\beta$ is the OLS estimate.
+
+$$\hat\beta=(X^\top X)^{-1}X^\top y$$
+
+. . .
+
+The usual unbiased estimator of $\sigma^2$ is
+
+$$s^2=\frac{(y-X\hat\beta)^\top(y-X\hat\beta)}{\nu},\qquad\nu=n-k.$$
+
+## The likelihood in terms of the OLS quantities
+
+$$
+\begin{aligned}
+(y-X\beta)^\top(y-X\beta)
+&=y^\top y-2\beta^\top X^\top y+\beta^\top X^\top X\beta\\
+&=y^\top y-\hat\beta^\top X^\top X\hat\beta
++(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)\\
+&=\nu s^2+(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)
+\end{aligned}
+$$
+
+. . .
+
+The likelihood can therefore be written as
+
+$$p(y\mid\beta,\sigma^2)=(2\pi\sigma^2)^{-n/2}
+\exp\left[-\frac{\nu s^2+(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)}{2\sigma^2}\right].$$
+
+## The noninformative prior
+
+$$p(\beta,\sigma^2)\propto\frac{1}{\sigma^2}$$
+
+The prior is flat in $\beta$. For $\sigma^2$ it uses $1/\sigma^2$ instead of a constant, for two reasons
+
+- With this prior the Bayesian results reproduce the OLS results
+- It is what remains of the conjugate prior when its prior information vanishes
+
+. . .
+
+The prior is **improper**. It does not integrate to one
+
+- The posterior is still proper
+- A uniform prior on a very wide bounded interval is proper and gives the same posterior
+
+## The posterior under the noninformative prior
+
+By Bayes' theorem the posterior is proportional to the prior times the likelihood.
+
+$$p(\beta,\sigma^2\mid y)\propto
+\underbrace{\frac{1}{\sigma^2}}_{\text{prior}}\times
+\underbrace{(\sigma^2)^{-n/2}
+\exp\left[-\frac{\nu s^2+(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)}{2\sigma^2}\right]}_{\text{likelihood}}$$
+
+. . .
+
+Collect the powers of $\sigma^2$.
+
+$$p(\beta,\sigma^2\mid y)\propto(\sigma^2)^{-(n+2)/2}
+\exp\left[-\frac{\nu s^2+(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)}{2\sigma^2}\right]$$
+
+## The Inverse-Gamma distribution
+
+To recognise this density we need the Inverse-Gamma distribution.
+
+$x>0$ has an Inverse-Gamma density $IG(a,d)$ with shape $a>0$ and scale $d>0$ if
+
+$$p(x)=\frac{d^{a}}{\Gamma(a)}x^{-(a+1)}\exp\left(-\frac{d}{x}\right).$$
+
+. . .
+
+- Its mean is $d/(a-1)$ if $a>1$
+- If $x\sim IG(a,d)$, then $1/x$ has a Gamma distribution with shape $a$ and rate $d$
+- Koop (2003) states his results for the precision $h=1/\sigma^2$
+
+## Split the posterior kernel into two factors
+
+Write the power of $\sigma^2$ as $-(n+2)/2=-k/2-(\nu/2+1)$ with $\nu=n-k$.
+
+$$
+\begin{aligned}
+p(\beta,\sigma^2\mid y)\propto{}&
+\underbrace{(\sigma^2)^{-k/2}\exp\left[-\frac{(\beta-\hat\beta)^\top
+X^\top X(\beta-\hat\beta)}{2\sigma^2}\right]}_{\text{Normal in }\beta}\\
+&\times\underbrace{(\sigma^2)^{-(\nu/2+1)}
+\exp\left[-\frac{\nu s^2/2}{\sigma^2}\right]}_{\text{Inverse-Gamma in }\sigma^2}
+\end{aligned}
+$$
+
+. . .
+
+$$\beta\mid\sigma^2,y\sim N_k\left(\hat\beta,\sigma^2(X^\top X)^{-1}\right),
+\qquad
+\sigma^2\mid y\sim IG\left(\frac{\nu}{2},\frac{\nu s^2}{2}\right)$$
+
+## The marginal posterior of the coefficients
+
+The posterior of $\beta$ given $\sigma^2$ depends on the unknown $\sigma^2$.
+For a standard deviation or an interval for $\beta$ we need the marginal
+posterior, in which $\sigma^2$ is integrated out.
+
+. . .
+
+$$\beta\mid y\sim t_\nu\left(\hat\beta,s^2(X^\top X)^{-1}\right)$$
+
+Integrating a Normal over an Inverse-Gamma distributed variance gives a
+Student-$t$. The proof is in the exercise session.
+
+. . .
+
+$$E(\beta\mid y)=\hat\beta,\qquad
+\operatorname{Var}(\beta\mid y)=\frac{\nu s^2}{\nu-2}(X^\top X)^{-1}$$
+
+## Bayesian and classical results
+
+With the noninformative prior we get the OLS results.
+
+- The posterior mean of $\beta$ is the OLS estimate
+- The Bayesian results are very similar to the classical ones
+- They suffer from the same problems: $X$ must have full rank, and the posterior is improper if $n<k+1$
+
+. . .
+
+What changes when we add prior information?
+
+## The natural conjugate prior
+
+A natural conjugate prior has the same functional form as the likelihood.
+The posterior then retains the functional form of the prior.
+
+- Analytical posterior results, no numerical integration
+- Drawback: it restricts the class of prior densities
+- A useful tool for more complex models
+
+. . .
+
+$$\beta\mid\sigma^2\sim N_k(b_0,\sigma^2B_0),\qquad\sigma^2\sim IG(a_0,d_0)$$
+
+$b_0$, $B_0$, $a_0$ and $d_0$ are prior hyperparameters chosen by the researcher.
+
+## The prior kernel
+
+The joint prior is the product of the two densities.
+
+$$
+\begin{aligned}
+p(\beta,\sigma^2)\propto{}&\underbrace{(\sigma^2)^{-k/2}\exp\left[-\frac{(\beta-b_0)^\top
+B_0^{-1}(\beta-b_0)}{2\sigma^2}\right]}_{\text{Normal in }\beta}
+\times\underbrace{(\sigma^2)^{-(a_0+1)}
+\exp\left[-\frac{d_0}{\sigma^2}\right]}_{\text{Inverse-Gamma in }\sigma^2}\\
+\propto{}&(\sigma^2)^{-(a_0+k/2+1)}
+\exp\left[-\frac{2d_0+(\beta-b_0)^\top B_0^{-1}(\beta-b_0)}{2\sigma^2}\right]
+\end{aligned}
+$$
+
+. . .
+
+The prior moments are
+
+$$E(\beta)=b_0,\qquad
+\operatorname{Var}(\beta)=\frac{d_0}{a_0-1}B_0,\qquad
+E(\sigma^2)=\frac{d_0}{a_0-1}.$$
+
+## The posterior
+
+The posterior has the same form as the prior.
+
+$$\beta\mid\sigma^2,y\sim N_k(b_1,\sigma^2B_1),\qquad
+\sigma^2\mid y\sim IG(a_1,d_1)$$
+
+. . .
+
+$$
+\begin{aligned}
+B_1&=\left(B_0^{-1}+X^\top X\right)^{-1}\\
+b_1&=B_1\left(B_0^{-1}b_0+X^\top X\hat\beta\right)\\
+a_1&=a_0+\frac n2\\
+d_1&=d_0+\frac12\left\{\nu s^2+(\hat\beta-b_0)^\top
+\left[B_0+(X^\top X)^{-1}\right]^{-1}(\hat\beta-b_0)\right\}
+\end{aligned}
+$$
+
+## Proof, step 1: multiply prior and likelihood
+
+$$
+\begin{aligned}
+p(\beta,\sigma^2\mid y)\propto{}&
+\underbrace{(\sigma^2)^{-(a_0+k/2+1)}\exp\left[-\frac{2d_0
++(\beta-b_0)^\top B_0^{-1}(\beta-b_0)}{2\sigma^2}\right]}_{\text{prior}}\\
+&\times\underbrace{(\sigma^2)^{-n/2}\exp\left[-\frac{\nu s^2
++(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)}{2\sigma^2}\right]}_{\text{likelihood}}
+\end{aligned}
+$$
+
+. . .
+
+Collect the powers of $\sigma^2$ and add the two exponents. The power is
+$-(a_0+n/2+k/2+1)$. The numerator of the exponent is
+
+$$2d_0+(\beta-b_0)^\top B_0^{-1}(\beta-b_0)+\nu s^2
++(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta).$$
+
+## Proof, steps 2 and 3: complete the square
+
+Expand the two quadratic forms and collect the terms in $\beta$.
+
+$$\beta^\top\left(B_0^{-1}+X^\top X\right)\beta
+-2\beta^\top\left(B_0^{-1}b_0+X^\top X\hat\beta\right)
++b_0^\top B_0^{-1}b_0+\hat\beta^\top X^\top X\hat\beta$$
+
+. . .
+
+Define $B_1^{-1}=B_0^{-1}+X^\top X$ and $B_1^{-1}b_1=B_0^{-1}b_0+X^\top X\hat\beta$.
+The first two terms are then
+
+$$\beta^\top B_1^{-1}\beta-2\beta^\top B_1^{-1}b_1
+=(\beta-b_1)^\top B_1^{-1}(\beta-b_1)-b_1^\top B_1^{-1}b_1.$$
+
+## Proof, steps 4 and 5: recognise the posterior
+
+The terms without $\beta$ form $2d_1$.
+
+$$2d_1=2d_0+\nu s^2+b_0^\top B_0^{-1}b_0+\hat\beta^\top X^\top X\hat\beta
+-b_1^\top B_1^{-1}b_1$$
+
+. . .
+
+With $a_1=a_0+n/2$ the posterior kernel is
+
+$$p(\beta,\sigma^2\mid y)\propto(\sigma^2)^{-(a_1+k/2+1)}
+\exp\left[-\frac{2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)}{2\sigma^2}\right].$$
+
+This is the prior kernel with $b_1$, $B_1$, $a_1$, $d_1$ in place of
+$b_0$, $B_0$, $a_0$, $d_0$. Step 6 in the notes shows that this $d_1$ equals the one on the previous slide.
+
+## The marginal posterior under the conjugate prior
+
+Integrating out $\sigma^2$ gives a multivariate Student-$t$ distribution
+with $2a_1$ degrees of freedom.
+
+$$\beta\mid y\sim t_{2a_1}\left(b_1,\frac{d_1}{a_1}B_1\right)$$
+
+. . .
+
+Useful results for estimation are
+
+$$E(\beta\mid y)=b_1,\qquad
+\operatorname{Var}(\beta\mid y)=\frac{d_1}{a_1-1}B_1,\qquad
+E(\sigma^2\mid y)=\frac{d_1}{a_1-1}.$$
+
+## What does a prior do?
+
+Under the noninformative prior
+
+$$E(\beta\mid y)=\left(X^\top X\right)^{-1}X^\top y,\qquad
+\operatorname{Var}(\beta\mid\sigma^2,y)=\sigma^2\left(X^\top X\right)^{-1}.$$
+
+. . .
+
+Under the conjugate prior
+
+$$
+\begin{aligned}
+E(\beta\mid y)&=\left(B_0^{-1}+X^\top X\right)^{-1}
+\left(B_0^{-1}b_0+X^\top y\right),\\
+\operatorname{Var}(\beta\mid\sigma^2,y)&=\sigma^2\left(B_0^{-1}+X^\top X\right)^{-1}.
+\end{aligned}
+$$
+
+. . .
+
+The prior adds $B_0^{-1}$ to $X^\top X$ and $B_0^{-1}b_0$ to $X^\top y$.
+With $B_0^{-1}=0$ the two cases coincide.
+
+## A weighted average of prior and data
+
+The posterior mean is a weighted average of the prior mean and the OLS estimate.
+
+$$b_1=\underbrace{B_1B_0^{-1}}_{\text{weight of the prior}}\,b_0
++\underbrace{B_1X^\top X}_{\text{weight of the data}}\,\hat\beta,
+\qquad B_1B_0^{-1}+B_1X^\top X=I_k$$
+
+. . .
+
+- The more informative the prior (small $B_0$), the larger the weight of $b_0$
+- The more informative the data (large $X^\top X$), the larger the weight of $\hat\beta$
+
+## Example: one coefficient
+
+How does the prior variance move the posterior mean between the OLS
+estimate and the prior mean?
+
+- $\sigma^2=1$ is known and $\beta$ is a scalar
+- $X=(1,\ldots,1)^\top$, such that $X^\top X=n$
+- $B_0=\tau$ and $b_0=0$
+
+. . .
+
+$$b_1=\frac{n}{1/\tau+n}\,\hat\beta$$
+
+- If $\tau\to\infty$, then $b_1\to\hat\beta$
+- If $\tau\to0$, then $b_1\to0$, the prior mean
+
+## Prior shrinkage
 
 ```{python}
-#| out-height: "430px"
+#| label: prior-shrinkage
+#| out-height: "400px"
+tau = np.linspace(0, 1, 500)
+fig, ax = plt.subplots(figsize=(9, 4.5))
+ax.plot(tau, 100 * tau / (1 + 100 * tau), color=BLUE, lw=2)
+ax.set(xlabel=r"Prior variance $\tau$", ylabel="Posterior mean",
+       xlim=(0, 1), ylim=(0, 1.05))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+Posterior mean for $n=100$ and $\hat\beta=1$. The posterior mean is pulled
+towards zero. This is called **shrinkage**.
+
+## Prior shrinkage in practice
+
+- Shrinkage is commonly used to avoid over-fitting when a model has many parameters
+- The strength of the shrinkage is controlled through the prior variance
+- If $\tau$ is small, there is strong prior information that $\beta$ is near zero
+- If $\tau$ is big, the prior becomes more noninformative
+- What small and large mean depends on the application and on the units of the data
+
+## The prior as dummy observations
+
+In Lecture 1 the Beta(2,2) prior counted like four earlier tosses. The
+conjugate prior of the regression model acts like additional observations.
+
+. . .
+
+- We typically have at most a few hundred observations
+- That is enough for a single parameter, but not for a model with thousands of parameters
+- Such a model needs additional information (Lecture 6)
+
+. . .
+
+One source is a theoretical model. We simulate observations from it and
+combine them with the observed data. Such a model is called a **prior model**.
+
+## Pooling real and dummy observations
+
+Dummy observations $y_0$, $X_0$ with $X_0^\top X_0=B_0^{-1}$ and
+$(X_0^\top X_0)^{-1}X_0^\top y_0=b_0$. One choice is
+$X_0=(B_0^{-1/2})^\top$ and $y_0=X_0b_0$.
+
+. . .
+
+Stack $\tilde y=(y^\top,y_0^\top)^\top$ and $\tilde X=(X^\top,X_0^\top)^\top$ and apply OLS.
+
+$$
+\begin{aligned}
+(\tilde X^\top\tilde X)^{-1}\tilde X^\top\tilde y
+&=\left(X^\top X+X_0^\top X_0\right)^{-1}\left(X^\top y+X_0^\top y_0\right)\\
+&=\left(X^\top X+B_0^{-1}\right)^{-1}\left(X^\top X\hat\beta+B_0^{-1}b_0\right)
+=b_1
+\end{aligned}
+$$
+
+. . .
+
+The posterior mean is the OLS formula applied to the extended regression.
+Its residual sum of squares is $2(d_1-d_0)$.
+
+## Special cases
+
+**Ridge regression.** Setting $b_0=0$ and $B_0=\frac1\lambda I_k$ gives
+
+$$b_1=\left(X^\top X+\lambda I_k\right)^{-1}X^\top y.$$
+
+. . .
+
+**The g-prior** of Zellner (1986) replaces $B_0$ by one scalar $g>0$.
+
+$$\beta\mid\sigma^2\sim N_k\left(0,g\,\sigma^2(X^\top X)^{-1}\right)
+\quad\Rightarrow\quad b_1=\frac{g}{1+g}\hat\beta$$
+
+- If $g\to\infty$, $b_1\to\hat\beta$, and if $g\to0$, $b_1\to0$
+- The g-prior still requires $X^\top X$ to be invertible
+
+## The noninformative prior as a limit
+
+A noninformative version of the conjugate prior makes $B_0$ big. A common
+way is $B_0^{-1}=\frac1\tau I_k$ with $\frac1\tau\to0$.
+
+. . .
+
+$p(\beta,\sigma^2)\propto1/\sigma^2$ is the limit of the conjugate prior kernel when
+
+$$B_0^{-1}\to0,\qquad d_0\to0,\qquad a_0\to-\frac k2.$$
+
+- The posterior is then the same as under the noninformative prior
+- With $a_0=-k/2$ the degrees of freedom are $2a_1=n-k$
+- With $a_0=0$, which is sometimes used, they are $n$
+
+## Choosing the prior hyperparameters
+
+For each coefficient with prior information, assign a prior mean and a
+prior standard deviation. Given $a_0>1$ and $d_0$, deduce
+
+$$b_0=E(\beta),\qquad B_0=\frac{a_0-1}{d_0}\operatorname{Var}(\beta).$$
+
+. . .
+
+Prior beliefs may come from theory or from earlier results on similar data
+
+- If theory says $\beta_L\le\beta\le\beta_U$, the prior mean can be the midpoint
+- A prior standard deviation of $(\beta_U-\beta_L)/6$ then implies $P(\beta_L\le\beta\le\beta_U)\approx1$
+
+## An annoying aspect of the conjugate prior
+
+$$\operatorname{Var}(\beta\mid\sigma^2)=\sigma^2B_0$$
+
+- We cannot fix $\operatorname{Var}(\beta)$ without also choosing $a_0$ and $d_0$
+- We must elicit a prior for $\sigma^2$ as well, which is not easy
+- Setting $d_0=0$ implies $B_0^{-1}=0$, so we would be noninformative on $\beta$ too
+
+. . .
+
+To be practical, set $2d_0$ equal to the OLS sum of squared residuals,
+choose $a_0$, for example $2a_0=3$, and deduce $B_0$.
+
+To avoid such tricks we need a non-conjugate prior (Lecture 4).
+
+## Prediction
+
+We want to predict a new observation with regressors $x_*$.
+
+$$y_*=x_*^\top\beta+\varepsilon_*$$
+
+. . .
+
+$$p(y_*\mid y)=\int\!\!\int p(y_*\mid y,\beta,\sigma^2)\,
+p(\beta,\sigma^2\mid y)\,d\beta\,d\sigma^2$$
+
+. . .
+
+$$y_*\mid y\sim t_{2a_1}\left(x_*^\top b_1,
+\frac{d_1}{a_1}\left(1+x_*^\top B_1x_*\right)\right)$$
+
+The proof is in the exercise session. Inference and prediction are
+analytical. There is no need for posterior simulation in this model.
+
+## Empirical illustration
+
+- **Dataset:** 60 monthly returns, January 2015 to December 2019, Kenneth French Data Library
+- **Dependent variable:** excess return of the US banking industry portfolio
+- **Regressor:** excess return of the US stock market
+
+$$y_i=\beta_1+\beta_2x_{i2}+\varepsilon_i$$
+
+$\beta_1$ is the monthly alpha and $\beta_2$ the market beta. Returns are decimals.
+
+Results are shown for an informative and for the noninformative prior.
+
+## The informative prior
+
+If the market excess return is one percentage point higher, we expect the
+bank excess return to be one percentage point higher. If it is zero, we
+expect a bank excess return of zero.
+
+$$b_0=(0,1)^\top$$
+
+. . .
+
+- Prior standard deviations: $0.01$ for $\beta_1$ and $0.5$ for $\beta_2$
+- Error variance: $a_0=3$ and $d_0=0.0032$, so that $E(\sigma^2)=0.0016$
+- This is an error standard deviation of 4% per month
+- $B_0=\frac{a_0-1}{d_0}\operatorname{Var}(\beta)$
+
+## Data and fitted regression line
+
+```{python}
+#| label: capm-relationship
+#| out-height: "400px"
+critical = stats.t.ppf(0.975, 2 * a1)
 market_grid = np.linspace(panel["mkt_rf"].min(), panel["mkt_rf"].max(), 150)
 X_new = np.column_stack([np.ones(len(market_grid)), market_grid])
 fitted_mean = X_new @ b1
-mean_unc = np.sum((X_new @ B1) * X_new, axis=1)
-mean_scale = np.sqrt(d1 / a1 * mean_unc)
-pred_scale = np.sqrt(d1 / a1 * (1 + mean_unc))
+mean_uncertainty = np.sum((X_new @ B1) * X_new, axis=1)
+mean_scale = np.sqrt(d1 / a1 * mean_uncertainty)
+predictive_scale = np.sqrt(d1 / a1 * (1 + mean_uncertainty))
 fig, ax = plt.subplots()
-ax.fill_between(100 * market_grid, 100 * (fitted_mean - critical * pred_scale),
-                100 * (fitted_mean + critical * pred_scale), color=BLUE,
+ax.fill_between(100 * market_grid, 100 * (fitted_mean - critical * predictive_scale),
+                100 * (fitted_mean + critical * predictive_scale), color=BLUE,
                 alpha=0.10, label="95% predictive interval")
 ax.fill_between(100 * market_grid, 100 * (fitted_mean - critical * mean_scale),
                 100 * (fitted_mean + critical * mean_scale), color=BLUE,
-                alpha=0.30, label="95% interval for the mean")
+                alpha=0.30, label="95% interval for mean")
 ax.scatter(100 * panel["mkt_rf"], 100 * y, color=GREY, s=28, alpha=0.65)
 ax.plot(100 * market_grid, 100 * fitted_mean, color=BLUE, lw=2)
 ax.set(xlabel="Market excess return (%)", ylabel="Bank excess return (%)")
@@ -475,45 +621,68 @@ plt.tight_layout()
 plt.show()
 ```
 
-## Back to the −5% scenario
+Regression line at the posterior mean under the informative prior. The
+inner band shows uncertainty about the mean. The outer band covers one new observation.
 
-At a market excess return of **−5%**, the fitted bank excess return is **−6.10%**.
-
-| Question | Central 95% interval |
-|:--|--:|
-| Where is the conditional mean? | [−7.45%, −4.76%] |
-| What might banks earn in one month? | [−12.13%, −0.08%] |
-
-A return of −10% lies inside only the second interval. **Why?**
-
-For underperformance we need the predictive probability $P(y_*<-0.05\mid y,X,x_*)$.
+## Prior and posterior means
 
 ```{python}
+#| label: capm-table-means
 #| output: asis
-x_star = np.array([1.0, -0.05])
-centre = x_star @ b1
-mean_multiplier = x_star @ B1 @ x_star
-new_return = stats.t(2 * a1, loc=centre, scale=np.sqrt(d1 / a1 * (1 + mean_multiplier)))
-print(f"**Underperformance in one month: {new_return.cdf(-0.05):.1%}.** "
-      f"Probability of a beta above one: **{beta_post.sf(1):.1%}**.")
+print("| | Prior, informative | Posterior, noninformative prior | Posterior, informative prior |")
+print("|:--|--:|--:|--:|")
+for j in range(k):
+    print(f"| {names[j]} | {b0[j]:.4f} ({prior_sd[j]:.4f}) "
+          f"| {beta_ols[j]:.4f} ({sd_non[j]:.4f}) "
+          f"| {b1[j]:.4f} ({sd_inf[j]:.4f}) |")
 ```
 
-## How much did we learn about beta?
+Standard deviations in parentheses.
+
+. . .
+
+- Under the noninformative prior the posterior mean is the OLS estimate
+- The informative prior moves the posterior mean of $\beta_2$ slightly towards its prior mean of one
+
+## Posterior probabilities and intervals
 
 ```{python}
-#| out-height: "430px"
+#| label: capm-table-probabilities
+#| output: asis
+print(r"| | | $P(\beta_j>0\mid y)$ | 95% credible interval |")
+print("|:--|:--|--:|--:|")
+for label, post in [("Informative prior", post_inf), ("Noninformative prior", post_non)]:
+    for j in range(k):
+        low, high = post[j].ppf([0.025, 0.975])
+        print(f"| {label if j == 0 else ''} | {names[j]} | {post[j].sf(0):.2f} "
+              f"| [{low:.4f}, {high:.4f}] |")
+print()
+print(". . .")
+print()
+print(f"For the market beta the relevant benchmark is one. The posterior probability "
+      f"$P(\\beta_2>1\\mid y)$ is **{post_inf[1].sf(1):.3f}** under the informative prior "
+      f"and **{post_non[1].sf(1):.3f}** under the noninformative prior.")
+```
+
+## Prior and posterior for market beta
+
+```{python}
+#| label: capm-beta-learning
+#| out-height: "400px"
 beta_prior = stats.t(2 * a0, loc=b0[1], scale=np.sqrt(d0 / a0 * B0[1, 1]))
-b_ols = np.linalg.lstsq(X, y, rcond=None)[0]
-limits = np.concatenate([beta_prior.ppf([0.005, 0.995]), beta_post.ppf([0.005, 0.995])])
-beta_grid = np.linspace(limits.min(), limits.max(), 600)
+beta_post = post_inf[1]
+beta_limits = np.concatenate([beta_prior.ppf([0.005, 0.995]),
+                              beta_post.ppf([0.005, 0.995])])
+beta_grid = np.linspace(beta_limits.min(), beta_limits.max(), 600)
 fig, ax = plt.subplots()
-ax.plot(beta_grid, beta_prior.pdf(beta_grid), color=GREY, linestyle=":", lw=2,
-        label="Marginal prior")
-ax.plot(beta_grid, beta_post.pdf(beta_grid), color=BLUE, lw=2, label="Marginal posterior")
+ax.plot(beta_grid, beta_prior.pdf(beta_grid), color=GREY, linestyle=":",
+        lw=2, label="Marginal prior")
+ax.plot(beta_grid, beta_post.pdf(beta_grid), color=BLUE, lw=2,
+        label="Marginal posterior")
 ax.fill_between(beta_grid, 0, beta_post.pdf(beta_grid), where=beta_grid > 1,
                 color=BLUE, alpha=0.2)
 ax.axvline(1, color=BROWN, linestyle="--", label="Beta = 1")
-ax.axvline(b_ols[1], color=GREY, linestyle="-", label="OLS estimate (1.24)")
+ax.axvline(beta_ols[1], color=GREY, linestyle="-", label="OLS estimate")
 ax.set(xlabel="Market beta", ylabel="Density")
 ax.grid(axis="y", alpha=0.3)
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
@@ -521,97 +690,20 @@ plt.tight_layout()
 plt.show()
 ```
 
-## How much does the prior matter?
+Informative prior. The shaded area is the posterior probability of a beta above one.
 
-```{python}
-#| out-height: "345px"
-beta_prior_sds = [0.15, 0.5, 1.0]
-fig, ax = plt.subplots()
-for position, beta_sd in enumerate(beta_prior_sds):
-    trial_B0 = np.diag(np.array([0.01, beta_sd])**2 / (d0 / (a0 - 1)))
-    trial_P0 = np.linalg.inv(trial_B0)
-    trial_P1 = trial_P0 + X.T @ X
-    trial_B1 = np.linalg.solve(trial_P1, np.eye(k))
-    trial_b1 = np.linalg.solve(trial_P1, trial_P0 @ b0 + X.T @ y)
-    trial_res = y - X @ trial_b1
-    trial_d1 = d0 + (trial_res @ trial_res
-                     + (trial_b1 - b0) @ trial_P0 @ (trial_b1 - b0)) / 2
-    half = critical * np.sqrt(trial_d1 / a1 * trial_B1[1, 1])
-    ax.errorbar(trial_b1[1], position, xerr=half, fmt="o", color=BLUE, capsize=4)
-ax.axvline(1, color=BROWN, linestyle="--")
-ax.set(yticks=range(3), yticklabels=[f"Prior beta SD: {v}" for v in beta_prior_sds],
-       xlabel="Market beta", ylim=(-0.5, 2.5))
-ax.grid(axis="y", alpha=0.3)
-plt.tight_layout()
-plt.show()
-```
+## What did we learn today?
 
-Prior SDs of **0.15, 0.5 and 1** give posterior means of **1.12, 1.22 and 1.23**.
-OLS gives 1.24. At SD 0.15 the 95% interval **[0.97, 1.28]** includes one.
+::: {.learning-summary}
+1. Bayesian regression keeps the classical model and likelihood and adds a prior for $\beta$ and $\sigma^2$.
+2. Without prior information we obtain the OLS results.
+3. The natural conjugate prior gives the posterior and the predictive distribution in closed form.
+4. The posterior mean is a weighted average of the prior mean and the OLS estimate. The prior acts like additional observations.
+5. Because $\sigma^2$ is unknown, coefficients and predictions follow Student-$t$ distributions.
+:::
 
-## How does this compare with least squares?
+. . .
 
-OLS minimises $\|y-X\beta\|^2$. The posterior mean vector minimises
+Other priors need posterior simulation, which starts in Lecture 3.
 
-$$\|y-X\beta\|^2+(\beta-b_0)^\top P_0(\beta-b_0).$$
-
-- When the sample is informative relative to the prior, the two estimates can be close.
-- The area above one under the marginal posterior is the probability that market beta exceeds one.
-
-**What does a 95% credible interval tell the manager?**
-Recall what the 95% refers to in a confidence interval.
-
-## Check your understanding
-
-1. If the error standard deviation doubles, what happens to the conditional prior standard deviation of the slope?
-2. Why does the shape of the variance posterior increase by $n/2$ when the joint density includes $(n+k)/2$?
-3. A manager expects bank stocks to underperform in every downturn because $P(\beta_{\rm mkt}>1\mid y,X)=0.9825$. What does this argument omit?
-
-## Exercise session
-
-[A fund manager claims a beta above one](../exercise-sessions/02-linear-regression.qmd)
-
-Does that mean the fund loses more than the market in every downturn?
-
-1. Derive the posterior mean and update four observations by hand.
-2. Estimate the market beta from 60 simulated monthly fund returns.
-3. Compare $P(\beta_{\rm mkt}>1\mid y,X)$ with the probability that the fund underperforms when the market excess return is −5%.
-
-The exercise uses a simulated fund. The lecture used observed bank returns.
-
-[Student notebook](../downloads/week-02-student.ipynb) · [Worked solution](../downloads/week-02-solution.ipynb)
-
-## Next lecture. Monte Carlo integration
-
-We calculated $P(\beta_{\rm mkt}>1\mid y,X)=0.9825$ analytically.
-Could we recover it using simulated coefficient draws?
-
-1. Draw $\sigma^2$ from $IG(a_1,d_1)$.
-2. Given this variance, draw $\beta$ from $N_2(b_1,\sigma^2B_1)$.
-3. Repeat and calculate the proportion of market betas above one.
-
-Lecture 3 uses the same idea to estimate posterior expectations when
-the integral has no convenient analytical solution.
-
-**Reading** · Koop (2003), Chapters 2–3 · Box and Tiao (1973)
-
-## Appendix · Equal variance, different tails
-
-```{python}
-#| out-height: "430px"
-hand_a, hand_d = 4.5, 10 / 3
-hand_mean, hand_B = 5 / 3, 1 / 3
-hand_t = stats.t(2 * hand_a, loc=hand_mean, scale=np.sqrt(hand_d / hand_a * hand_B))
-hand_normal = stats.norm(hand_mean, np.sqrt(hand_d / (hand_a - 1) * hand_B))
-slope_grid = np.linspace(-1, 4.5, 600)
-fig, ax = plt.subplots()
-ax.plot(slope_grid, hand_t.pdf(slope_grid), color=BLUE, lw=2,
-        label="Variance integrated out")
-ax.plot(slope_grid, hand_normal.pdf(slope_grid), color=BROWN, linestyle="--",
-        label="Variance fixed at its mean")
-ax.set(xlabel="Slope coefficient (hand example)", ylabel="Density")
-ax.grid(axis="y", alpha=0.3)
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
-plt.tight_layout()
-plt.show()
-```
+**Reading** · Koop (2003), Chapters 2–3

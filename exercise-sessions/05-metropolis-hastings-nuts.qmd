@@ -9,6 +9,9 @@ subtitle: "Python exercise session"
 
 Save `mroz.csv` beside the notebook. Use the course Python environment with
 PyMC and ArviZ. Run the setup cell before Python 1.
+The NUTS fit can take several minutes. You can run the setup and the
+PyMC fit at the start of Python 5 before class. Keep the kernel open
+and skip the fit cell when you reach it again.
 
 ## Do different samplers give different economic answers?
 
@@ -24,39 +27,56 @@ participation? Explain what each percentage measures.
 
 ## Exercise 1. Derive the target and its gradient
 
-Let $y_i=1$ for participation and zero otherwise. For independent observations
-given the coefficients, set $\eta_i=x_i^\top\beta$,
-$p_i=e^{\eta_i}/(1+e^{\eta_i})$ and $\beta\sim N(0,\tau^2 I)$.
+Let $y_i$ equal one if woman $i$ participated and zero otherwise. The vector $x_i$ contains an intercept and four standardised characteristics. Let $\beta$ collect the five coefficients. Conditional on $X$ and $\beta$, assume independent Bernoulli outcomes with log odds $\eta_i=x_i^\top\beta$ and probability $p_i=e^{\eta_i}/(1+e^{\eta_i})$. Give each coefficient an independent Normal prior with mean zero and standard deviation $\tau>0$.
 
-1. Write the Bernoulli likelihood for one participant and one nonparticipant. Combine the two cases into a formula for observation $i$
-2. Take logs, substitute the logistic probability and add the Normal prior
-3. Differentiate first with respect to $\eta_i$ and then with respect to $\beta$. Which term prevents the Normal update from Lecture 4?
+**1a. What does MH need?** Write the probability of each possible outcome. Combine them into one likelihood contribution and take logs. Sum over the sample and include the prior. Which term prevents the Normal update from Lecture 4?
 
 ::: {.callout-note collapse="true"}
-## Show the derivation
+## Show the log posterior
 
-The two possible contributions are $p_i$ and $1-p_i$.
-The product $p_i^{y_i}(1-p_i)^{1-y_i}$ selects the right one.
-Since $1-p_i=1/(1+e^{\eta_i})$, the log contribution simplifies to
+A participant contributes $p_i$ and a nonparticipant contributes $1-p_i$. The observed outcome selects one of them because $y_i$ and $1-y_i$ are zero and one in some order.
 
-$$y_i[\eta_i-\log(1+e^{\eta_i})]-(1-y_i)\log(1+e^{\eta_i})
-=y_i\eta_i-\log(1+e^{\eta_i}).$$
+$$
+\begin{aligned}
+L_i(\beta)&=p_i^{y_i}(1-p_i)^{1-y_i}\\
+&=\frac{e^{y_i\eta_i}}{(1+e^{\eta_i})^{y_i+(1-y_i)}}\\
+&=\frac{e^{y_i\eta_i}}{1+e^{\eta_i}}.
+\end{aligned}
+$$
 
-Summing and adding the log prior gives, up to a constant,
+The log of a product is the sum of the logs. The Normal prior on coefficient $j$ contributes $-\beta_j^2/(2\tau^2)$ plus a constant. Dropping terms common to all candidates gives
 
-$$\ell(\beta)=\sum_i[y_i\eta_i-\log(1+e^{\eta_i})]-\beta^\top\beta/(2\tau^2).$$
+$$
+\ell(\beta)=\sum_i[y_i\eta_i-\log(1+e^{\eta_i})]
+-\frac{\sum_j\beta_j^2}{2\tau^2}.
+$$
 
-The log term prevents completion of the square. Its derivative
-with respect to $\eta_i$ is $p_i$. Each log likelihood contribution has
-derivative $y_i-p_i$, and $\partial\eta_i/\partial\beta=x_i$.
-Hence $\nabla\ell=X^\top(y-p)-\beta/\tau^2$.
+The log of the sum $1+e^{\eta_i}$ is not quadratic in the intercept, even holding the slopes fixed. Completing the square cannot give its Normal full conditional.
+:::
+
+**1b. What extra calculation does HMC need?** Differentiate the log likelihood for one person with respect to $\eta_i$. Then use the chain rule for coefficient $j$ and include the prior. Check the intercept derivative at $\beta=0$ using 428 participants among 753 women.
+
+::: {.callout-note collapse="true"}
+## Show the gradient
+
+For the index, differentiation gives $y_i-e^{\eta_i}/(1+e^{\eta_i})=y_i-p_i$. Since $\eta_i=\sum_j x_{ij}\beta_j$, a change in $\beta_j$ changes the index at rate $x_{ij}$. Thus
+
+$$
+\begin{aligned}
+\frac{\partial\ell}{\partial\beta_j}
+&=\sum_i x_{ij}(y_i-p_i)-\frac{2\beta_j}{2\tau^2},\\
+\nabla\ell(\beta)&=X^\top(y-p)-\beta/\tau^2.
+\end{aligned}
+$$
+
+Here $p$ stacks the fitted probabilities. At the zero vector they all equal 0.5. The intercept column contains ones. Its derivative is $428-753(0.5)=51.5$. Increasing the intercept slightly raises the log posterior because the model currently predicts too few participants.
 :::
 
 ## Exercise 2. Accept or stay by hand
 
 Use an intercept-only model for three participants and one nonparticipant.
 The prior is $N(0,1)$ for this calculation. A symmetric random walk proposes
-moves between the two illustrated points $A=0$ and $B=\log 3$.
+new intercepts. For this calculation label the intercepts $A=0$ and $B=\log 3$. These labels refer to parameter values in this exercise only. Use $\log 3\approx1.099$ and $\exp[-(\log 3)^2/2]\approx0.547$ if you have no calculator.
 
 1. Convert each log odds value into a probability. Evaluate the ratio
    $k(B)/k(A)$ with $k(b)=p(b)^3[1-p(b)]\exp(-b^2/2)$
@@ -67,11 +87,17 @@ moves between the two illustrated points $A=0$ and $B=\log 3$.
 ::: {.callout-note collapse="true"}
 ## Show the decisions
 
-The probabilities are 0.50 and 0.75. The likelihood ratio favours B.
-The Normal prior places more density at A.
+The odds at A are $e^0=1$, so $p(A)=1/(1+1)=0.5$. At B they are $e^{\log 3}=3$, so $p(B)=3/(1+3)=0.75$. The likelihood favours B. The prior favours A.
 
-$$\frac{k(B)}{k(A)}=\frac{0.75^3(0.25)}{0.5^4}\exp[-(\log 3)^2/2]
-\approx0.923.$$
+$$
+\begin{aligned}
+\frac{k(B)}{k(A)}
+&=\frac{0.75^3(0.25)}{0.5^4}\exp[-(\log 3)^2/2]\\
+&\approx1.6875(0.5469)\approx0.923.
+\end{aligned}
+$$
+
+By symmetry the proposal densities cancel. The reverse ratio is $1/0.923>1$, so the reverse move is always accepted. Move when $u$ is below the acceptance probability.
 
 | Current | Proposal | Acceptance probability | $u$ | Stored state |
 |:--|:--|--:|--:|:--|
@@ -81,7 +107,7 @@ $$\frac{k(B)}{k(A)}=\frac{0.75^3(0.25)}{0.5^4}\exp[-(\log 3)^2/2]
 
 The average of $0.50,0.75,0.50$ is about 0.583. Keeping only the two
 moves gives 0.625. The rejected proposal records time spent at A.
-Symmetry makes $q(B\mid A)=q(A\mid B)$, so their ratio is one.
+These three decisions illustrate how to store a chain. They are too few to estimate the posterior reliably.
 :::
 
 ## Exercise 3. Compare MH and HMC in Python
@@ -90,7 +116,7 @@ Symmetry makes $q(B\mid A)=q(A\mid B)$, so their ratio is one.
 
 Standardise the four predictors once and apply the same transformation to
 both profiles. `nwifeinc` is in thousands of dollars. Keep nonparticipants
-even when their wage is missing. The prior SD is now 1.5 for all coefficients.
+even when their wage is missing. The prior SD is now 1.5 for all coefficients. The columns of X are the intercept, education, experience, children under six and other family income. The two rows of X_new are profiles A and B in that order. Check that they differ only in column 3, counting from zero.
 
 ```{python}
 from pathlib import Path
@@ -147,10 +173,11 @@ The linear term and the prior penalty both vanish. The remaining term
 is $-753\log 2$. The prior contributes $-\beta/\tau^2$ to the gradient.
 :::
 
-Run these two checks. For each coordinate the second check approximates
+Check the intercept derivative and the log kernel at zero. For each coordinate the final check approximates
 the slope by evaluating the function just above and below the same point.
 
 ```{python}
+assert np.isclose(gradient(np.zeros(X.shape[1]), X, y, TAU)[0], 51.5)
 assert np.isclose(log_posterior(np.zeros(X.shape[1]), X, y, TAU), -len(y) * np.log(2))
 point = np.linspace(-0.2, 0.2, X.shape[1])
 delta = 1e-5
@@ -160,7 +187,7 @@ numerical = np.array([
     for direction in np.eye(X.shape[1])
 ])
 assert np.allclose(numerical, gradient(point, X, y, TAU), atol=1e-6)
-print("Both checks passed.")
+print("All checks passed.")
 ```
 
 ### Python 2. Program random-walk MH
@@ -218,11 +245,15 @@ print("MH acceptance:", [accepted[WARMUP:].mean() for draws, accepted in mh_runs
 print("Chain means for children under six:", mh[:, :, 3].mean(axis=1).round(3))
 ```
 
-### Python 3. Compare MH, HMC and NUTS
+### Python 3. Follow one HMC proposal and compare the chains
 
 Run the supplied cells in order. The first uses your log posterior and
 gradient. Find the line that corrects for the change in momentum. Each
 trajectory has three leapfrog steps, followed by a single decision.
+
+With initial momentum $r$ and final momentum $r'$, the log ratio is
+$\ell(\beta')-\ell(\beta)+(r^\top r-r'^\top r')/2$.
+Predict what happens if the log posterior falls by 0.4 while kinetic energy falls by 0.5. How many coefficient vectors should be stored for this trajectory?
 
 ```{python}
 def hamiltonian_mc(
@@ -265,8 +296,14 @@ print("HMC acceptance:", [accepted[WARMUP:].mean() for draws, accepted in hmc_ru
 print("Chain means for children under six:", hmc[:, :, 3].mean(axis=1).round(3))
 ```
 
+::: {.callout-note collapse="true"}
+## Check the HMC decision
+
+The log ratio is $-0.4+0.5=0.1$. The ratio exceeds one, so acceptance is certain. Store just the final coefficient vector. The intermediate steps construct a single proposal.
+:::
+
 The next cell supplies two tools. The first estimates the numerical error
-of the mean children coefficient using batches of 100 consecutive draws
+of the posterior mean of the children coefficient using batches of 100 consecutive draws
 within each chain. The second evaluates both profiles for every draw.
 Columns zero and one correspond to A and B.
 
@@ -332,9 +369,48 @@ fig.tight_layout()
 plt.show()
 ```
 
+### Python 4. Estimate the participation gap
+
+Return to the two profiles. For each row of draws calculate $\Delta=100(p_B-p_A)$ in percentage points. Keep the two probabilities from the **same** coefficient draw.
+
+1. For MH and HMC, call `simulation_summary(chains, seconds)` with the corresponding elapsed time. Compare the posterior SD, MCSE of the mean and approximate ESS per second for the children coefficient.
+2. Use `probabilities(chains, X_new)` to obtain the two columns. Calculate the mean gap and its central 95% credible interval.
+3. Estimate the MCSE of the mean gap. Reshape the gaps into two chains of 50 batches of 100 draws. Take means within batches, then divide the sample SD of the 100 means by $\sqrt{100}$. Why does the coefficient MCSE answer a different question?
+
+::: {.callout-note collapse="true"}
+## Show the comparison
+
+```{python}
+for method, chains, seconds in [("MH", mh, mh_time), ("HMC", hmc, hmc_time)]:
+    print(method, "Mean, SD, MCSE, approximate ESS, seconds, ESS/s")
+    print(simulation_summary(chains, seconds).round(4))
+    probs = probabilities(chains, X_new)
+    gap = 100 * (probs[:, 1] - probs[:, 0])
+    batch_gap = gap.reshape(len(chains), -1, 100).mean(axis=2)
+    gap_mcse = batch_gap.std(ddof=1) / np.sqrt(batch_gap.size)
+    print("Gap SD and MCSE in points:", np.round([gap.std(ddof=1), gap_mcse], 3))
+    print("Profile probabilities:", probs.mean(axis=0).round(3))
+    print("Difference in points:", gap.mean().round(1))
+    print("95% interval:", np.percentile(gap, [2.5, 97.5]).round(1))
+```
+
+The coefficient is measured in log odds per standard deviation of the regressor. The gap is measured in percentage points. Its simulation error depends on all five coefficients and their dependence.
+
+| Method | Mean gap | Posterior SD of gap | MCSE of mean gap |
+|:--|--:|--:|--:|
+| MH | −21.17 | 4.08 | 0.151 |
+| HMC | −21.08 | 4.12 | 0.056 |
+
+The estimates differ by about 0.09 points. For independent runs the standard error of their difference is about $\sqrt{0.151^2+0.056^2}=0.16$ points. The discrepancy is small relative to simulation error. Both intervals run from about −29 to −13 points. HMC estimates the mean more precisely at this draw count. Check elapsed time before deciding which is faster for a given precision.
+:::
+
+### Python 5. Check the result with NUTS
+
 Start PyMC with the same model. It chooses the trajectory length dynamically.
+The fit below needs only the Python setup cell. If you ran it before
+class, use the saved output and keep the draws in memory.
 The timer includes building and compiling the model and tuning the sampler.
-The website shows the code. Run it in Jupyter.
+The website shows the code. Run it in Jupyter. Check the number of divergences, chain agreement and effective sample sizes before interpreting the estimates.
 
 ```{python}
 #| eval: false
@@ -355,28 +431,10 @@ print(az.summary(fit, var_names=["beta"], round_to=4))
 print("Divergences:", int(fit.sample_stats["diverging"].sum().item()))
 ```
 
-1. For each sampler, call `simulation_summary(chains, seconds)` on
-   `(mh, mh_time)`, `(hmc, hmc_time)` and `(nuts, nuts_time)`. Compare
-   posterior means, numerical error and approximate ESS per second.
-   Check the NUTS diagnostics before interpreting results
-2. Use `probabilities(chains, X_new)`. Average each column and compute
-   $100(p_B-p_A)$ for each row. Report the mean and central 95% interval
-3. Which differences across methods would you attribute to simulation
-   error? What would you check if the methods disagreed substantially?
+Repeat the calculation for NUTS. Which results should be similar across methods? Which can differ even if the implementations are correct?
 
 ::: {.callout-note collapse="true"}
-## Show the comparison
-
-```{python}
-for method, chains, seconds in [("MH", mh, mh_time), ("HMC", hmc, hmc_time)]:
-    print(method, "Mean, SD, MCSE, approximate ESS, seconds, ESS/s")
-    print(simulation_summary(chains, seconds).round(4))
-    probs = probabilities(chains, X_new)
-    gap = 100 * (probs[:, 1] - probs[:, 0])
-    print("Profile probabilities:", probs.mean(axis=0).round(3))
-    print("Difference in points:", gap.mean().round(1))
-    print("95% interval:", np.percentile(gap, [2.5, 97.5]).round(1))
-```
+## Show the NUTS comparison
 
 Run the following comparison after the PyMC fit.
 
@@ -387,6 +445,8 @@ print(simulation_summary(nuts, nuts_time).round(4))
 nuts_probs = probabilities(nuts, X_new)
 print("Profile probabilities:", nuts_probs.mean(axis=0).round(3))
 nuts_gap = 100 * (nuts_probs[:, 1] - nuts_probs[:, 0])
+nuts_batches = nuts_gap.reshape(len(nuts), -1, 100).mean(axis=2)
+print("Gap MCSE in points:", nuts_batches.std(ddof=1) / np.sqrt(nuts_batches.size))
 print("Difference in points:", nuts_gap.mean().round(1))
 print("95% interval:", np.percentile(nuts_gap, [2.5, 97.5]).round(1))
 ```
@@ -445,7 +505,7 @@ $a$, rate $b$ and independent exponential priors of rate one.
 ::: {.callout-note collapse="true"}
 ## Show the two updates
 
-The acceptance probability is $6/(8e)\approx0.276$. Keep $a=2$ and draw
+At $b=1$ the shape kernel is $6^{a-1}e^{-a}/\Gamma(a)^3$. Dividing its value at 3 by its value at 2 gives $(36e^{-3}/8)/(6e^{-2})=6/(8e)\approx0.276$. Since $0.5>0.276$, keep $a=2$. The rate kernel is $b^{3(2)}e^{-(1+6)b}=b^{7-1}e^{-7b}$. Draw
 the rate from $\operatorname{Gamma}(7,7)$. In the simulation, `lgamma`
 evaluates the log Gamma function and NumPy expects the reciprocal rate.
 

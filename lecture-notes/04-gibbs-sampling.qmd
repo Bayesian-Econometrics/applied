@@ -674,43 +674,7 @@ Let $g_s$ be the quantity recorded in sweep $s$, for example the education
 coefficient. The **lag-$\ell$ autocorrelation** $\rho_g(\ell)$ is the
 correlation between $g_s$ and $g_{s+\ell}$ in a stationary chain.
 
-Write $V_g=\operatorname{Var}_p(g)$ for the variance under the target posterior. For independent draws the variance of the simulated mean would be $V_g/M$. To see what changes, consider the covariance terms.
-
-::: {.callout-note collapse="true"}
-## From the variance of a sum to the variance of the chain average
-
-Consider three successive draws. The variance of their sum contains
-three variance terms and three distinct covariances. Each covariance
-appears twice when we expand the square.
-
-$$
-\begin{aligned}
-\operatorname{Var}(g_1+g_2+g_3)
-&=3V_g+2\operatorname{Cov}(g_1,g_2)\\
-&\quad+2\operatorname{Cov}(g_2,g_3)+2\operatorname{Cov}(g_1,g_3)\\
-&=3V_g+4V_g\rho_g(1)+2V_g\rho_g(2),
-\end{aligned}
-$$
-
-where $V_g=\operatorname{Var}_p(g)$ is the variance of a single draw.
-The first two pairs are one sweep apart. Only the last pair is two
-sweeps apart. For the average of three draws we divide this variance
-by $3^2$.
-
-For $M$ draws, the pairs at lag $\ell$ run from $(1,1+\ell)$ to
-$(M-\ell,M)$. There are $M-\ell$ such pairs, each with covariance
-$V_g\rho_g(\ell)$. Consequently,
-
-$$
-\begin{aligned}
-\operatorname{Var}(\bar g)
-&=\frac{MV_g+2V_g\sum_{\ell=1}^{M-1}(M-\ell)\rho_g(\ell)}{M^2}\\
-&=\frac{V_g}{M}
-\left[1+2\sum_{\ell=1}^{M-1}(1-\ell/M)\rho_g(\ell)\right].
-\end{aligned}
-$$
-
-:::
+Write $V_g=\operatorname{Var}_p(g)$ for the variance under the target posterior. For independent draws the variance of the simulated mean would be $V_g/M$. Dependence between draws adds covariance terms.
 
 For $M$ stationary draws the variance of their mean is
 
