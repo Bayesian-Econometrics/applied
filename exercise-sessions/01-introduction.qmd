@@ -503,10 +503,6 @@ investment performance we need the magnitudes of returns and information
 about risk and costs. Lecture 2 models returns directly.
 :::
 
-The count and prior in Exercises 1–3 follow the coin example in
-*Class 1* by Audronė Virbickaitė and Martina Zaharieva. Here the binary
-outcome records whether a strategy outperforms its benchmark.
-
 ## Additional practice
 
 The following exercises are for independent study. Each has a separate solution.
