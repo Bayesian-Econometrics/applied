@@ -1,5 +1,5 @@
 ---
-title: "Lecture 2: Matrix update"
+title: "Lecture 2: Conjugate Bayesian regression"
 subtitle: "Python exercise session"
 ---
 
@@ -10,463 +10,25 @@ subtitle: "Python exercise session"
 Open the student notebook in Jupyter. For each task, try the calculation
 before opening the solution. Run the setup cell before Python 1.
 
-## Does the fund amplify market movements?
-
-A fund manager reports a market beta above one. A client concludes that the
-fund will lose more than the market in every downturn. Can the manager's
-estimate support that conclusion?
-
-Let $y_i$ be the fund's monthly excess return and $r_{m,i}$ the market excess
-return. Write $y_i=\alpha+\beta_{\rm mkt}r_{m,i}+\varepsilon_i$ with independent
-$N(0,\sigma^2)$ errors. The two columns of $X$ are ones and market returns,
-and $\beta=(\alpha,\beta_{\rm mkt})^\top$. Write $y=(y_1,\ldots,y_n)^\top$
-for the vector of observed fund excess returns and $x_i^\top=(1,r_{m,i})$
-for row $i$ of $X$. Then $x_i^\top\beta$ is the conditional mean of $y_i$.
-
-**Opening discussion.** Suppose $\alpha=0$ and $\beta_{\rm mkt}=1.2$.
-If $r_{m,i}=-5\%$, what is the expected fund excess return? Give an example
-of an error that would let the fund outperform the market that month.
-
-Keep the solution closed during independent work. The sample and the
-return units change between the hand calculation and Python 1.
-
-## Exercise 1. Derive the posterior mean of the regression coefficients
-
-OLS minimises the residual sum of squares.
-How does the prior change the normal equations for the coefficients?
-
-Let $b_0$ be the prior mean vector and $\sigma^2 B_0$ the prior
-covariance of $\beta$ conditional on $\sigma^2$.
-Use $\beta\mid\sigma^2\sim N_2(b_0,\sigma^2B_0)$ and
-$\sigma^2\sim IG(a_0,d_0)$ with shape $a_0$ and scale $d_0$.
-Write $P_0=B_0^{-1}$.
-
-Holding $\sigma^2$ fixed, the likelihood and coefficient prior both
-have exponents with denominator $2\sigma^2$. Their product has exponent
-$-R(\beta)/(2\sigma^2)$, where
-
-$$R(\beta)=(y-X\beta)^\top(y-X\beta)+(\beta-b_0)^\top P_0(\beta-b_0).$$
-
-Start from the expanded expression below.
-The solution shows the full expansion for revision.
-
-$$R(\beta)=\beta^\top(X^\top X+P_0)\beta
--2\beta^\top(X^\top y+P_0b_0)+y^\top y+b_0^\top P_0b_0.$$
-
-1. Expand $(\beta-b_1)^\top P_1(\beta-b_1)+Q$. Which terms are quadratic and which are linear in $\beta$?
-2. Match these terms to $R(\beta)$. Find $P_1$ and solve for $b_1$.
-3. Set $\beta=b_1$ in both expressions. How can you calculate $Q$?
-
-::: {.callout-note collapse="true"}
-## Show the derivation
-
-**1. Expand the residual sum of squares.**
-
-The vector $y$ contains the $n$ observed excess returns. For any proposed
-coefficient vector $\beta$, the $i$th element of $X\beta$ is the fitted
-return $\alpha+\beta_{\rm mkt}r_{m,i}$. The deviation $y_i-x_i^\top\beta$
-equals the error $\varepsilon_i$ if $\beta$ is the true coefficient vector.
-Squaring the deviation gives
-
-$$
-(y_i-x_i^\top\beta)^2
-=y_i^2-2y_i(x_i^\top\beta)+(x_i^\top\beta)^2.
-$$
-
-Summing over months gives the residual sum of squares. The same calculation
-in matrix notation is
-
-$$
-\begin{aligned}
-(y-X\beta)^\top(y-X\beta)
-&=(y^\top-\beta^\top X^\top)(y-X\beta)\\
-&=y^\top y-y^\top X\beta-\beta^\top X^\top y
-  +\beta^\top X^\top X\beta.
-\end{aligned}
-$$
-
-Why do the two middle terms have different orders? In $y^\top X\beta$
-we multiply each observed return by its fitted value and sum over months.
-In $\beta^\top X^\top y=(X\beta)^\top y$ we multiply the same pairs in
-reverse order. Both products equal $\sum_i y_i(x_i^\top\beta)$.
-Together the two terms therefore contribute $-2\beta^\top X^\top y$.
-
-**2. Include the prior information.**
-
-The prior depends on the distance between $\beta$ and the prior mean $b_0$.
-Expanding its quadratic form gives
-
-$$
-\begin{aligned}
-(\beta-b_0)^\top P_0(\beta-b_0)
-&=\beta^\top P_0\beta-\beta^\top P_0b_0\\
-&\quad-b_0^\top P_0\beta+b_0^\top P_0b_0.
-\end{aligned}
-$$
-
-The product $b_0^\top P_0\beta$ is a single number, so transposing it
-leaves its value unchanged. Since $P_0$ is symmetric,
-$(b_0^\top P_0\beta)^\top=\beta^\top P_0^\top b_0=\beta^\top P_0b_0$.
-Adding the prior and the residual sum of squares now gives
-
-$$
-\begin{aligned}
-R(\beta)
-&=\beta^\top(X^\top X+P_0)\beta\\
-&\quad-2\beta^\top(X^\top y+P_0b_0)\\
-&\quad+y^\top y+b_0^\top P_0b_0.
-\end{aligned}
-$$
-
-**3. Determine the posterior mean of the coefficients.**
-
-A Normal density with mean $b_1$ and covariance $\sigma^2 B_1$ depends on
-$\beta$ through $(\beta-b_1)^\top B_1^{-1}(\beta-b_1)$. We want to
-express $R(\beta)$ in this form so we can identify the conditional
-posterior of $\beta$. Write $P_1=B_1^{-1}$ and let $Q$ denote terms
-that do not depend on $\beta$. Expanding the proposed expression gives
-
-$$
-\begin{aligned}
-(\beta-b_1)^\top P_1(\beta-b_1)+Q
-&=\beta^\top P_1\beta\\
-&\quad-2\beta^\top P_1b_1\\
-&\quad+b_1^\top P_1b_1+Q.
-\end{aligned}
-$$
-
-The two expressions must agree for **every** $\beta$. Comparing their
-first lines gives $P_1=X^\top X+P_0$. Comparing their second lines gives
-
-$$
-P_1 b_1=X^\top y+P_0 b_0.
-$$
-
-These are the Bayesian counterparts of the OLS normal equations
-$X^\top X\hat\beta=X^\top y$. The prior adds $P_0$ to the coefficient
-matrix and $P_0b_0$ to the right-hand side. Premultiplying by
-$B_1=P_1^{-1}$ gives the posterior mean
-
-$$
-b_1=B_1(X^\top y+P_0b_0).
-$$
-
-**4. Determine the constant needed for the variance update.**
-
-At $\beta=b_1$ the vector $\beta-b_1$ is zero. The expression in
-Step 3 then equals $Q$. Substituting $b_1$ into the original expression
-for $R$ gives
-
-$$
-Q=R(b_1)=(y-Xb_1)^\top(y-Xb_1)+(b_1-b_0)^\top P_0(b_1-b_0).
-$$
-
-Alternatively, equating the last lines of Steps 2 and 3 gives
-$b_1^\top P_1 b_1+Q=y^\top y+b_0^\top P_0 b_0$. Subtracting
-$b_1^\top P_1b_1$ from both sides yields
-
-$$
-Q=y^\top y+b_0^\top P_0 b_0-b_1^\top P_1 b_1.
-$$
-
-Although $Q$ is constant in $\beta$, it enters the exponent as
-$-Q/(2\sigma^2)$. We must retain it when deriving the posterior of $\sigma^2$.
-:::
-
-## Exercise 2. Update four observations by hand
-
-Use **percentage points** for this small example.
-
-| Month | Market $r_{m,i}$ | Fund $y_i$ |
-|---:|---:|---:|
-| 1 | −1 | −2 |
-| 2 | −1 | −1 |
-| 3 | 1 | 1 |
-| 4 | 1 | 2 |
-
-Take $b_0=(0,1)^\top$, $B_0=I_2$, $a_0=3$ and $d_0=2$.
-
-1. Compute $X^\top X$ and $X^\top y$. Why is the off-diagonal entry zero?
-2. Find the OLS slope and the posterior mean slope. Explain the difference.
-3. Calculate $Q$, $a_1=a_0+n/2$ and $d_1=d_0+Q/2$.
-
-::: {.callout-note collapse="true"}
-## Show the calculation
-
-**1. Calculate the sample cross products.** With an intercept and
-market returns $(-1,-1,1,1)$, the columns of $X$ have inner product
-$-1-1+1+1=0$. Each column has a sum of squares of four.
-
-$$
-X^\top X=\begin{pmatrix}4&0\\0&4\end{pmatrix},\qquad
-X^\top y=\begin{pmatrix}-2-1+1+2\\2+1+1+2\end{pmatrix}
-=\begin{pmatrix}0\\6\end{pmatrix}.
-$$
-
-**2. Compare OLS and the posterior mean.** The OLS normal equations give
-$4\hat\alpha=0$ and $4\hat\beta_{\rm mkt}=6$, hence an intercept of zero
-and a slope of 1.5. Since $P_0=I_2$, adding the prior gives
-
-$$
-\begin{aligned}
-P_1&=I_2+4I_2=5I_2,\qquad B_1=I_2/5,\\
-P_0 b_0+X^\top y&=(0,1)^\top+(0,6)^\top=(0,7)^\top,\\
-b_1&=(0,7/5)^\top=(0,1.4)^\top.
-\end{aligned}
-$$
-
-Here the cross product of the regressors is zero and the prior is
-diagonal. The posterior mean slope is therefore the scalar weighted
-average $(1/5)(1)+(4/5)(1.5)=1.4$.
-
-**3. Update the error variance.** The fitted values are
-$(-1.4,-1.4,1.4,1.4)^\top$. Subtract them from the observed returns
-to obtain residuals $(-0.6,0.4,-0.4,0.6)^\top$. The prior deviation is
-$b_1-b_0=(0,0.4)^\top$. Hence
-
-$$
-\begin{aligned}
-Q&=(0.36+0.16+0.16+0.36)+(0^2+0.4^2)=1.04+0.16=1.20,\\
-a_1&=3+4/2=5,\qquad d_1=2+1.20/2=2.60.
-\end{aligned}
-$$
-
-As a check, $y^\top y=4+1+1+4=10$, $b_0^\top P_0b_0=1$ and
-$b_1^\top P_1 b_1=5(1.4)^2=9.80$. The second formula gives
-$Q=10+1-9.80=1.20$.
-:::
-
-## Exercise 3. Estimate market beta in Python
-
-### Python setup
-
-Use a separate sample of 60 simulated months. The hand calculation used
-percentage points. The simulation uses **decimal returns**, so a market
-excess return of −5% is entered as $-0.05$. Dividing both returns by
-100 leaves the slope unchanged. An intercept in percentage points must
-also be divided by 100 and a variance by $100^2$.
-
-The following values specify the simulation. We draw independent market
-returns and independent errors, with the two sets of draws independent
-of each other.
-
-$$
-\begin{aligned}
-r_{m,i}&\sim N(0.006,0.045^2),\qquad
-\varepsilon_i\sim N(0,0.04^2),\\
-y_i&=0.002+1.2r_{m,i}+\varepsilon_i.
-\end{aligned}
-$$
-
-The market has monthly mean 0.6% and standard deviation 4.5 percentage
-points. At a zero market excess return the expected fund excess return
-is 0.2%. NumPy's `normal` takes a standard deviation as its second
-argument. The slope 1.2 is known to us because we generated the data.
-We will check whether the posterior interval contains it.
-
-For estimation, take $b_0=(0,1)^\top$, $a_0=3$ and $d_0=0.0032$.
-The prior mean of the error variance is $0.0032/(3-1)=0.0016$.
-Choose marginal prior standard deviations of 0.01 for the intercept
-and 0.5 for the slope. Since $\operatorname{Var}(\beta)=E[\sigma^2]B_0$,
-
-$$
-B_0=\operatorname{diag}\left(\frac{0.01^2}{0.0016},
-\frac{0.5^2}{0.0016}\right)=\operatorname{diag}(0.0625,156.25).
-$$
-
-Run the setup once. Keep the same observations for the three tasks.
-
-```{python}
-import matplotlib.pyplot as plt
-import numpy as np
-from scipy import stats
-
-SEED = 2026
-n = 60
-rng = np.random.default_rng(SEED)
-market = rng.normal(0.006, 0.045, n)
-y = 0.002 + 1.2 * market + rng.normal(0, 0.04, n)
-
-b0 = np.array([0.0, 1.0])
-a0, d0 = 3.0, 0.0032
-prior_variance = d0 / (a0 - 1)
-B0 = np.diag(np.array([0.01, 0.5]) ** 2 / prior_variance)
-```
-
-### Python 1. Estimate the regression
-
-Use the same equations as in Exercise 2. Market returns in the simulated
-sample are not exactly centred, so you need the full matrix calculation.
-
-1. Form $X$ from a column of ones and `market`. Predict the dimensions of $X$, $X^\top X$ and $X^\top y$.
-2. Form $P_1=P_0+X^\top X$. Solve $P_1b_1=P_0b_0+X^\top y$ and $P_1B_1=I_2$ using `np.linalg.solve`. Use `@` for matrix multiplication.
-3. Calculate $Q$ from the residuals at $b_1$ and the departure from $b_0$. Update $a_1,d_1$ and compare the estimated slope with 1.2.
-
-::: {.callout-note collapse="true"}
-## Show the matrix update
-
-```{python}
-X = np.column_stack([np.ones(n), market])
-print(X.shape, (X.T @ X).shape, (X.T @ y).shape)
-
-P0 = np.linalg.solve(B0, np.eye(2))
-P1 = P0 + X.T @ X
-B1 = np.linalg.solve(P1, np.eye(2))
-b1 = np.linalg.solve(P1, P0 @ b0 + X.T @ y)
-
-residual = y - X @ b1
-gap = b1 - b0
-Q = residual @ residual + gap @ P0 @ gap
-a1, d1 = a0 + n / 2, d0 + Q / 2
-print(f"At zero market excess return, the estimated fund excess return is {b1[0]:.4%}.")
-print(f"Market beta: {b1[1]:.3f}. Adding Q/2 = {Q / 2:.6f} to {d0:.4f} gives d1 = {d1:.6f}.")
-```
-
-The matrix $X$ has 60 rows and two columns. Thus $X^\top X$ is
-$2\times2$ and $X^\top y$ has two entries. NumPy displays the last
-shape as `(2,)` because `y` is a one-dimensional array.
-
-The shape parameter is $a_1=3+60/2=33$. Hence the marginal slope
-posterior has $2a_1=66$ degrees of freedom. The estimated slope is
-1.079. A one percentage point increase in the market excess return
-is associated with a 1.08 percentage point increase in expected fund
-excess return. Is the difference from 1.2 large relative to the
-posterior uncertainty?
-:::
-
-### Python 2. How convincing is the evidence?
-
-The second coefficient is market beta. As in the lecture, integrate
-the conditional Normal distribution over the Inverse-Gamma distribution
-for the error variance. Using prior parameters gives the prior marginal.
-Using posterior parameters gives the posterior marginal. Both are
-Student-$t$ distributions. The table gives the arguments for `stats.t`.
-Python counts from zero, so `B1[1, 1]` refers to the second diagonal entry.
-
-| Distribution | Degrees of freedom | Location | Scale |
-|:--|--:|--:|--:|
-| Prior | $2a_0=6$ | $b_{0,2}=1$ | $s_{0,2}=\sqrt{(d_0/a_0)B_{0,22}}$ |
-| Posterior | $2a_1=66$ | $b_{1,2}$ | $s_{1,2}=\sqrt{(d_1/a_1)B_{1,22}}$ |
-
-Let $F_{66}$ denote the distribution function of a standard Student-$t$
-variable with 66 degrees of freedom.
-
-1. Construct `prior` and `posterior` with `stats.t(df, loc=..., scale=...)` using the table.
-2. Compute the central 95% credible interval with `.interval(0.95)`. Does it contain both one and the generating slope of 1.2?
-3. Compute $1-F_{66}((1-b_{1,2})/s_{1,2})$ using `posterior.sf(1)`. What probability remains for a market beta at or below one?
-
-::: {.callout-note collapse="true"}
-## Show the probability calculation
-
-Use the Student-$t$ scale in the table. The interval endpoints are
-$b_{1,2}\pm s_{1,2} F_{66}^{-1}(0.975)$.
-
-```{python}
-prior = stats.t(2 * a0, loc=b0[1], scale=np.sqrt(d0 / a0 * B0[1, 1]))
-posterior = stats.t(2 * a1, loc=b1[1], scale=np.sqrt(d1 / a1 * B1[1, 1]))
-print(posterior.interval(0.95))
-print(f"Probability above one: {posterior.sf(1):.1%}")
-```
-
-The interval is **[0.852, 1.307]**. Both 1 and 1.2 lie inside.
-The posterior probability of a slope above one is **75.6%**, or about
-76%. That leaves roughly one chance in four that exposure is at or below one.
-:::
-
-Run this supplied plot after defining `prior` and `posterior`. Identify the
-area that corresponds to your probability.
-
-```{python}
-grid = np.linspace(-0.4, 2.4, 700)
-fig, ax = plt.subplots(figsize=(9, 4))
-ax.plot(grid, prior.pdf(grid), color="#aa8066", label="Prior")
-ax.plot(grid, posterior.pdf(grid), color="#527a99", label="Posterior")
-ax.fill_between(grid, posterior.pdf(grid), where=grid > 1, color="#527a99", alpha=0.2)
-ax.axvline(1, color="0.4", linestyle="--")
-ax.set(xlabel="Market beta", ylabel="Density")
-ax.grid(axis="y", alpha=0.3)
-ax.spines[["top", "right"]].set_visible(False)
-ax.annotate("Prior", (0.45, prior.pdf(0.45)), xytext=(0.05, 0.42),
-            textcoords="axes fraction", color="#aa8066",
-            arrowprops=dict(arrowstyle="-", color="#aa8066"))
-ax.annotate("Posterior", (posterior.mean(), posterior.pdf(posterior.mean())),
-            xytext=(0.78, 0.85), textcoords="axes fraction", color="#527a99",
-            arrowprops=dict(arrowstyle="-", color="#527a99"))
-fig.tight_layout()
-plt.show()
-```
-
-### Python 3. What if the market falls by 5%?
-
-The market excess return is fixed at −5%, so use the regressor vector
-$x_*=(1,-0.05)^\top$. Calculate $q_*=x_*^\top B_1x_*$.
-Both distributions have location $x_*^\top b_1$ and $2a_1=66$ degrees of freedom.
-
-| Quantity | Student-$t$ scale |
-|:--|:--|
-| Conditional mean $m_*=x_*^\top\beta$ | $\sqrt{(d_1/a_1)q_*}$ |
-| One new return $y_*$ | $\sqrt{(d_1/a_1)(1+q_*)}$ |
-
-1. Construct both Student-$t$ distributions. Compute their central 95% intervals and explain the additional one in the second scale.
-2. Write the event “the fund underperforms the market” as an inequality involving $y_*$. Which distribution should you use?
-3. Evaluate the probability with `.cdf(-0.05)` and compare it with the probability in Python 2.
-
-::: {.callout-note collapse="true"}
-## Show the two intervals
-
-At a given error variance the conditional mean has posterior variance
-$\sigma^2 q_*$. A new return adds an independent error with variance
-$\sigma^2$, so its variance is $\sigma^2q_*+\sigma^2=\sigma^2(1+q_*)$.
-
-Underperformance means $y_*<-0.05$. If $F_{66}$ is the standard
-Student-$t$ distribution function, the probability we want is
-
-$$
-P(y_*<-0.05\mid y,X,x_*)=F_{66}\left(\frac{-0.05-x_*^\top b_1}{\sqrt{(d_1/a_1)(1+q_*)}}\right).
-$$
-
-The method `new_return.cdf(-0.05)` standardises the threshold internally.
-
-```{python}
-x_star = np.array([1.0, -0.05])
-centre = x_star @ b1
-q_star = x_star @ B1 @ x_star
-mean_return = stats.t(2 * a1, loc=centre, scale=np.sqrt(d1 / a1 * q_star))
-new_return = stats.t(2 * a1, loc=centre, scale=np.sqrt(d1 / a1 * (1 + q_star)))
-for label, dist in [("Mean", mean_return), ("New month", new_return)]:
-    low, high = dist.interval(0.95)
-    print(f"{label}: {low:.2%} to {high:.2%}")
-print(f"Probability of underperformance: {new_return.cdf(-0.05):.1%}")
-```
-
-The estimated conditional mean is **−5.50%** when the market excess
-return is −5%. The two intervals use the same posterior mean and the
-same 66 degrees of freedom. Their scales differ.
-
-| Quantity | Central 95% interval | Interpretation |
-|:--|--:|:--|
-| $m_*=x_*^\top\beta$ | −7.20% to −3.80% | Uncertainty about the expected fund excess return |
-| $y_*$ | −13.71% to +2.70% | Uncertainty about the excess return in one new month |
-
-The client asks about a realised return, so use the second distribution.
-The threshold of −5% lies just above its mean of −5.50%. The area below
-that threshold is **54.8%**. In Python 2 the probability that the
-slope exceeded one was about **76%**. The first calculation concerns
-a new return and the second concerns a coefficient.
-
-For the opening example, $0+1.2(-5\%)=-6\%$. A positive error
-of two percentage points would give $-6\%+2\%=-4\%$, which exceeds the
-market return of −5%. A slope above one is compatible with this outcome.
-:::
-
-## Client discussion
-
-Write two sentences for the client. Give one probability about market
-exposure and one about a single month. State the assumed market return.
-Then explain which uncertainty would remain even if you knew the regression
-coefficients and error variance exactly.
-
-## Exercise 4. Show that the marginal posterior of the coefficients is Student-$t$
+## The model and the two posteriors
+
+We use the regression model of the lecture, $y=X\beta+\varepsilon$ with
+$\varepsilon\mid\sigma^2\sim N(0_n,\sigma^2I_n)$. In all examples
+$\beta=(\beta_1,\beta_2)^\top$, where $\beta_1$ is the intercept and
+$\beta_2$ the market beta. The regressor is the market excess return.
+
+| | Noninformative prior | Conjugate prior |
+|:--|:--|:--|
+| Prior | $p(\beta,\sigma^2)\propto1/\sigma^2$ | $\beta\mid\sigma^2\sim N_k(b_0,\sigma^2B_0)$, $\sigma^2\sim IG(a_0,d_0)$ |
+| $\beta\mid\sigma^2,y$ | $N_k(\hat\beta,\sigma^2(X^\top X)^{-1})$ | $N_k(b_1,\sigma^2B_1)$ |
+| $\sigma^2\mid y$ | $IG(\nu/2,\nu s^2/2)$ | $IG(a_1,d_1)$ |
+| $\beta\mid y$ | $t_\nu(\hat\beta,s^2(X^\top X)^{-1})$ | $t_{2a_1}(b_1,(d_1/a_1)B_1)$ |
+
+The update formulas are $B_1=(B_0^{-1}+X^\top X)^{-1}$,
+$b_1=B_1(B_0^{-1}b_0+X^\top y)$, $a_1=a_0+n/2$ and
+$d_1=d_0+\frac12\{y^\top y+b_0^\top B_0^{-1}b_0-b_1^\top B_1^{-1}b_1\}$.
+
+## Exercise 1. Show that the marginal posterior of the coefficients is Student-$t$
 
 The lecture stated that under the noninformative prior
 $p(\beta,\sigma^2)\propto1/\sigma^2$ the marginal posterior of $\beta$ is
@@ -533,7 +95,267 @@ $2a_1+(\beta-b_1)^\top\left[(d_1/a_1)B_1\right]^{-1}(\beta-b_1)$. This is
 the kernel of $t_{2a_1}\left(b_1,(d_1/a_1)B_1\right)$.
 :::
 
-## Exercise 5. Show that the predictive distribution is Student-$t$
+## Exercise 2. Update four observations by hand
+
+Use **percentage points** for this small example.
+
+| Month | Market $x_{i2}$ | Return $y_i$ |
+|---:|---:|---:|
+| 1 | −1 | −2 |
+| 2 | −1 | −1 |
+| 3 | 1 | 1 |
+| 4 | 1 | 2 |
+
+For the conjugate prior take $b_0=(0,1)^\top$, $B_0=I_2$, $a_0=3$ and $d_0=2$.
+
+1. Compute $X^\top X$ and $X^\top y$. Why is the off-diagonal entry zero?
+2. Noninformative prior. Compute $\hat\beta$, $\nu$ and $s^2$. State the marginal posterior of $\beta_2$. Does its variance exist?
+3. Conjugate prior. Compute $B_1$ and $b_1$. Write the posterior mean of $\beta_2$ as a weighted average of the prior mean and the OLS estimate.
+4. Compute $a_1$ and $d_1$. State the marginal posterior of $\beta_2$ and compare it with part 2.
+
+::: {.callout-note collapse="true"}
+## Show the calculation
+
+**1. Sample cross products.** With an intercept and market returns
+$(-1,-1,1,1)$, the columns of $X$ have inner product $-1-1+1+1=0$.
+Each column has a sum of squares of four.
+
+$$
+X^\top X=\begin{pmatrix}4&0\\0&4\end{pmatrix},\qquad
+X^\top y=\begin{pmatrix}-2-1+1+2\\2+1+1+2\end{pmatrix}
+=\begin{pmatrix}0\\6\end{pmatrix}.
+$$
+
+**2. Noninformative prior.** $\hat\beta=(X^\top X)^{-1}X^\top y=(0,1.5)^\top$.
+The fitted values are $(-1.5,-1.5,1.5,1.5)^\top$ and the residuals
+$(-0.5,0.5,-0.5,0.5)^\top$. With $\nu=n-k=2$,
+
+$$s^2=\frac{4(0.25)}{2}=0.5,\qquad
+\beta_2\mid y\sim t_2\left(1.5,\frac{0.5}{4}\right)=t_2(1.5,0.125).$$
+
+The posterior mean is the OLS estimate 1.5. The variance requires
+$\nu>2$, so it does not exist here. Two degrees of freedom leave very
+heavy tails.
+
+**3. Conjugate prior.** Since $B_0^{-1}=I_2$,
+
+$$
+\begin{aligned}
+B_1&=(I_2+4I_2)^{-1}=\tfrac15I_2,\\
+b_1&=\tfrac15\left[(0,1)^\top+(0,6)^\top\right]=(0,1.4)^\top.
+\end{aligned}
+$$
+
+The weights are $B_1B_0^{-1}=\frac15I_2$ for the prior and
+$B_1X^\top X=\frac45I_2$ for the data. For the slope,
+$\frac15(1)+\frac45(1.5)=1.4$. The prior counts like one observation
+and the sample like four.
+
+**4. Error variance.** $a_1=3+4/2=5$. With $y^\top y=4+1+1+4=10$,
+$b_0^\top B_0^{-1}b_0=1$ and $b_1^\top B_1^{-1}b_1=5(1.4)^2=9.8$,
+
+$$d_1=2+\tfrac12(10+1-9.8)=2.6.$$
+
+As a check, the other expression gives
+$\nu s^2+(\hat\beta-b_0)^\top[B_0+(X^\top X)^{-1}]^{-1}(\hat\beta-b_0)
+=1+0.5^2/1.25=1.2$, which is the same increase of $1.2/2$.
+
+$$\beta_2\mid y\sim t_{10}\left(1.4,\frac{2.6}{5}\cdot\frac15\right)=t_{10}(1.4,0.104).$$
+
+Compared with part 2, the location moves from 1.5 towards the prior mean
+of one, and the degrees of freedom rise from 2 to 10. The prior adds
+information about the coefficients and about the error variance.
+:::
+
+## Exercise 3. Bayesian regression in Python
+
+### Python setup
+
+Use a sample of 60 simulated months in **decimal returns**, so a market
+excess return of −5% is entered as $-0.05$.
+
+$$
+\begin{aligned}
+x_{i2}&\sim N(0.006,0.045^2),\qquad
+\varepsilon_i\sim N(0,0.04^2),\\
+y_i&=0.002+1.2x_{i2}+\varepsilon_i.
+\end{aligned}
+$$
+
+The slope 1.2 is known to us because we generated the data. For the
+conjugate prior take $b_0=(0,1)^\top$, $a_0=3$ and $d_0=0.0032$, so that
+$E(\sigma^2)=0.0016$. The prior standard deviations are 0.01 for the
+intercept and 0.5 for the slope, which gives
+$B_0=\frac{a_0-1}{d_0}\operatorname{Var}(\beta)=\operatorname{diag}(0.0625,156.25)$.
+This is the prior of the lecture.
+
+Run the setup once. Keep the same observations for all tasks.
+
+```{python}
+import matplotlib.pyplot as plt
+import numpy as np
+from scipy import stats
+
+SEED = 2026
+n = 60
+rng = np.random.default_rng(SEED)
+market = rng.normal(0.006, 0.045, n)
+y = 0.002 + 1.2 * market + rng.normal(0, 0.04, n)
+
+b0 = np.array([0.0, 1.0])
+a0, d0 = 3.0, 0.0032
+prior_variance = d0 / (a0 - 1)
+B0 = np.diag(np.array([0.01, 0.5]) ** 2 / prior_variance)
+```
+
+### Python 1. The two posteriors
+
+1. Form $X$ from a column of ones and `market`. Compute $\hat\beta$, $\nu$ and $s^2$.
+2. Compute $B_1$, $b_1$, $a_1$ and $d_1$ with the update formulas. Use `@` for matrix multiplication.
+3. Compute the posterior standard deviations of both coefficients under both priors. Use $\frac{\nu}{\nu-2}s^2(X^\top X)^{-1}$ and $\frac{d_1}{a_1-1}B_1$. Compare the slopes with the prior mean of one and with 1.2.
+
+::: {.callout-note collapse="true"}
+## Show the two posteriors
+
+```{python}
+X = np.column_stack([np.ones(n), market])
+k = X.shape[1]
+XtX = X.T @ X
+
+# Noninformative prior: OLS quantities
+beta_ols = np.linalg.solve(XtX, X.T @ y)
+nu = n - k
+s2 = np.sum((y - X @ beta_ols) ** 2) / nu
+sd_non = np.sqrt(nu / (nu - 2) * s2 * np.diag(np.linalg.inv(XtX)))
+
+# Conjugate prior: update formulas
+B0_inv = np.linalg.inv(B0)
+B1 = np.linalg.inv(B0_inv + XtX)
+b1 = B1 @ (B0_inv @ b0 + X.T @ y)
+a1 = a0 + n / 2
+d1 = d0 + (y @ y + b0 @ B0_inv @ b0 - b1 @ np.linalg.inv(B1) @ b1) / 2
+sd_con = np.sqrt(d1 / (a1 - 1) * np.diag(B1))
+
+for j, name in enumerate(["Intercept", "Market beta"]):
+    print(f"{name}: noninformative {beta_ols[j]:.4f} ({sd_non[j]:.4f}), "
+          f"conjugate {b1[j]:.4f} ({sd_con[j]:.4f})")
+```
+
+Under the noninformative prior the posterior mean of the market beta is
+the OLS estimate, **1.086**. Under the conjugate prior it is **1.079**,
+slightly closer to the prior mean of one. The posterior standard
+deviations are 0.125 and 0.116. The generating slope of 1.2 lies about
+one standard deviation above both estimates.
+:::
+
+### Python 2. Probabilities and intervals
+
+The marginal posteriors of the market beta are Student-$t$ distributions.
+
+| Prior | Degrees of freedom | Location | Scale for `stats.t` |
+|:--|--:|--:|--:|
+| Noninformative | $\nu$ | $\hat\beta_2$ | $\sqrt{s^2[(X^\top X)^{-1}]_{22}}$ |
+| Conjugate | $2a_1$ | $b_{1,2}$ | $\sqrt{(d_1/a_1)B_{1,22}}$ |
+
+1. Construct both distributions with `stats.t(df, loc=..., scale=...)`. Python counts from zero, so `B1[1, 1]` is the second diagonal entry.
+2. Compute the central 95% credible intervals with `.interval(0.95)`. Do they contain one and the generating slope of 1.2?
+3. Compute $P(\beta_2>1\mid y)$ under both priors with `.sf(1)`. Which classical quantity equals $P(\beta_2\le1\mid y)$ under the noninformative prior?
+
+::: {.callout-note collapse="true"}
+## Show the probabilities
+
+```{python}
+post_non = stats.t(nu, loc=beta_ols[1], scale=np.sqrt(s2 * np.linalg.inv(XtX)[1, 1]))
+post_con = stats.t(2 * a1, loc=b1[1], scale=np.sqrt(d1 / a1 * B1[1, 1]))
+for name, post in [("Noninformative", post_non), ("Conjugate", post_con)]:
+    low, high = post.interval(0.95)
+    print(f"{name}: [{low:.3f}, {high:.3f}], P(beta > 1) = {post.sf(1):.1%}")
+```
+
+The intervals are **[0.841, 1.332]** and **[0.852, 1.307]**. Both contain
+one and 1.2. The probability of a market beta above one is 75.8% under
+the noninformative prior and 75.6% under the conjugate prior.
+
+Under the noninformative prior, $P(\beta_2\le1\mid y)=24.2\%$ equals the
+one-sided p-value of the classical $t$-test of $\beta_2=1$ against
+$\beta_2>1$. The number is the same, the statement is not.
+:::
+
+### Python 3. Prior shrinkage
+
+How does the prior standard deviation of the market beta change its
+posterior mean? Keep everything else fixed.
+
+1. Write the update of $b_1$ as a function of the prior standard deviation of $\beta_2$.
+2. Evaluate it for the standard deviations 0.05, 0.1, 0.25, 0.5, 1 and 5.
+3. Which values does the posterior mean approach for a very small and for a very large prior standard deviation?
+
+::: {.callout-note collapse="true"}
+## Show the shrinkage
+
+```{python}
+for sd in [0.05, 0.1, 0.25, 0.5, 1.0, 5.0]:
+    B0_s = np.diag(np.array([0.01, sd]) ** 2 * (a0 - 1) / d0)
+    B1_s = np.linalg.inv(np.linalg.inv(B0_s) + XtX)
+    b1_s = B1_s @ (np.linalg.inv(B0_s) @ b0 + X.T @ y)
+    print(f"Prior sd {sd:4.2f}: posterior mean of beta {b1_s[1]:.3f}")
+print(f"OLS estimate: {beta_ols[1]:.3f}")
+```
+
+With a prior standard deviation of 0.05 the posterior mean is 1.013,
+close to the prior mean of one. With a prior standard deviation of 5 it
+is 1.084, close to the OLS estimate of 1.086. A tighter prior shrinks the
+estimate towards the prior mean. A small gap to OLS remains because the
+prior on the intercept is unchanged.
+:::
+
+### Python 4. Prediction at a market return of −5%
+
+Use $x_*=(1,-0.05)^\top$ and the conjugate posterior. Let
+$q_*=x_*^\top B_1x_*$. Both distributions below have location
+$x_*^\top b_1$ and $2a_1$ degrees of freedom.
+
+| Quantity | Scale for `stats.t` |
+|:--|:--|
+| Regression line $x_*^\top\beta$ | $\sqrt{(d_1/a_1)q_*}$ |
+| New observation $y_*$ | $\sqrt{(d_1/a_1)(1+q_*)}$ |
+
+1. Construct both distributions and compute their central 95% intervals. Where does the additional one come from?
+2. Compute $P(y_*<-0.05\mid y)$ with `.cdf(-0.05)`. Compare it with $P(\beta_2>1\mid y)$ from Python 2.
+
+::: {.callout-note collapse="true"}
+## Show the prediction
+
+```{python}
+x_star = np.array([1.0, -0.05])
+centre = x_star @ b1
+q_star = x_star @ B1 @ x_star
+line = stats.t(2 * a1, loc=centre, scale=np.sqrt(d1 / a1 * q_star))
+new_obs = stats.t(2 * a1, loc=centre, scale=np.sqrt(d1 / a1 * (1 + q_star)))
+for name, dist in [("Regression line", line), ("New observation", new_obs)]:
+    low, high = dist.interval(0.95)
+    print(f"{name}: {low:.2%} to {high:.2%}")
+print(f"P(y* < -5%) = {new_obs.cdf(-0.05):.1%}")
+```
+
+Given $\sigma^2$, the regression line has variance $\sigma^2q_*$. A new
+observation adds an independent error with variance $\sigma^2$, which
+gives $\sigma^2(1+q_*)$.
+
+| Quantity | Central 95% interval |
+|:--|--:|
+| Regression line $x_*^\top\beta$ | −7.20% to −3.80% |
+| New observation $y_*$ | −13.71% to +2.70% |
+
+The expected return at a market return of −5% is −5.50%. The probability
+that a new return falls below −5% is **54.8%**. In Python 2 the
+probability of a market beta above one was 75.6%. The first statement is
+about a new observation, the second about a coefficient.
+:::
+
+## Homework
+
+### Show that the predictive distribution is Student-$t$
 
 The lecture stated that a new observation
 $y_*=x_*^\top\beta+\varepsilon_*$ has the predictive distribution
@@ -544,14 +366,14 @@ $$y_*\mid y\sim t_{2a_1}\left(x_*^\top b_1,
 Prove it. Use the posterior $\beta\mid\sigma^2,y\sim N_k(b_1,\sigma^2B_1)$
 and $\sigma^2\mid y\sim IG(a_1,d_1)$. The new error
 $\varepsilon_*\sim N(0,\sigma^2)$ is independent of $\beta$ given
-$\sigma^2$. You may use the two facts from Exercise 4.
+$\sigma^2$. You may use the two facts from Exercise 1.
 
 1. Fix $\sigma^2$. What is the distribution of $y_*$ given $\sigma^2$ and $y$?
 2. Multiply this density by the posterior density of $\sigma^2$. Read the product as a function of $\sigma^2$. Which values of $a$ and $d$ match the Inverse-Gamma kernel?
 3. Integrate over $\sigma^2$ and compare the result with the Student-$t$ kernel for $k=1$. Read off the degrees of freedom, the location and the scale.
 
 ::: {.callout-note collapse="true"}
-## Show the proof
+## Show the predictive proof
 
 **1. Fix the variance.** Given $\sigma^2$, $y_*$ is the sum of two
 independent Normal variables. The term $x_*^\top\beta$ has mean
@@ -586,50 +408,30 @@ $2a_1$ degrees of freedom, location $m=x_*^\top b_1$ and squared scale
 $(d_1/a_1)\left(1+x_*^\top B_1x_*\right)$.
 :::
 
-## Homework
+### Dummy observations in Python
 
-### Student-$t$ scale and standard deviation
+Check numerically that the posterior mean under the conjugate prior is
+the OLS estimate in the sample stacked with dummy observations.
 
-Why does the prior in Python 2 use a Student-$t$ scale of about 0.408
-when we specified a prior standard deviation of 0.5? Calculate the
-ratio of posterior standard deviation to posterior scale as well.
-
-::: {.callout-note collapse="true"}
-## Show the scale calculation
-
-For the prior, $B_{0,22}=0.5^2/0.0016=156.25$. The Student-$t$ scale
-is $\sqrt{(0.0032/3)156.25}\approx0.408$. The standard deviation
-is $\sqrt{[0.0032/(3-1)]156.25}=0.5$.
-
-For the posterior, divide the variance $d_1 B_{1,22}/(a_1-1)$ by the
-squared scale $d_1 B_{1,22}/a_1$. Taking the square root gives
-$\sqrt{a_1/(a_1-1)}=\sqrt{33/32}$. SciPy expects the scale.
-:::
-
-### How much does a tighter prior change the estimate?
-
-Keep all 60 observations. Reduce the marginal prior standard deviation
-of the slope from 0.5 to 0.05, holding its prior mean fixed at one.
-Only the second diagonal entry of $B_0$ changes. It falls from
-$0.5^2/0.0016=156.25$ to $0.05^2/0.0016=1.5625$.
-Predict how this affects $b_{1,2}$, then repeat the matrix calculation
-with the new $B_0$. Which source of information has changed?
+1. Construct $X_0$ with $X_0^\top X_0=B_0^{-1}$. Since $B_0$ is diagonal, `np.diag(1 / np.sqrt(np.diag(B0)))` works. Set $y_0=X_0b_0$.
+2. Stack $X$ on $X_0$ and $y$ on $y_0$ and apply OLS. Compare with $b_1$.
+3. Compare the residual sum of squares of the stacked regression with $2(d_1-d_0)$.
 
 ::: {.callout-note collapse="true"}
-## Show the sensitivity check
+## Show the stacked regression
 
 ```{python}
-tight_B0 = np.diag(np.array([0.01, 0.05]) ** 2 / prior_variance)
-tight_P0 = np.linalg.solve(tight_B0, np.eye(2))
-tight_b1 = np.linalg.solve(tight_P0 + X.T @ X, tight_P0 @ b0 + X.T @ y)
-print(f"Original: {b1[1]:.3f}, tighter prior: {tight_b1[1]:.3f}")
+X0 = np.diag(1 / np.sqrt(np.diag(B0)))
+y0 = X0 @ b0
+X_stack = np.vstack([X, X0])
+y_stack = np.concatenate([y, y0])
+b_stack = np.linalg.solve(X_stack.T @ X_stack, X_stack.T @ y_stack)
+rss = np.sum((y_stack - X_stack @ b_stack) ** 2)
+print(b_stack, b1)
+print(f"RSS of the stacked regression: {rss:.6f}, 2(d1 - d0): {2 * (d1 - d0):.6f}")
 ```
 
-The prior variance of the slope falls from $0.5^2=0.25$ to
-$0.05^2=0.0025$. Its reciprocal increases from 4 to 400. The matrix
-entry $P_{0,22}$ is this reciprocal multiplied by $E[\sigma^2]=0.0016$.
-It rises by the same factor of 100, from $4(0.0016)=0.0064$ to
-$400(0.0016)=0.64$. The posterior mean slope falls from **1.079 to
-1.013**. With the observations unchanged, the tighter prior gives more
-weight to the prior mean of one.
+The two estimates agree, and the residual sum of squares equals
+$2(d_1-d_0)$. The conjugate prior acts like two additional observations
+that lie exactly on the line implied by the prior mean.
 :::

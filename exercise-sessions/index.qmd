@@ -56,7 +56,7 @@ Without installation, the notebooks for Lectures 1 to 4 also run in the browser 
 
 - [Lecture 1 — Grid approximation of the posterior](01-introduction.qmd)
 
-- [Lecture 2 — Matrix update](02-linear-regression.qmd)
+- [Lecture 2 — Conjugate Bayesian regression](02-linear-regression.qmd)
 
 - [Lecture 3 — Vanilla Monte Carlo](03-monte-carlo-importance-sampling.qmd)
 
