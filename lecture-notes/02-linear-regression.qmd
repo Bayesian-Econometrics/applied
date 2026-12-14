@@ -352,8 +352,13 @@ $(\beta-b_1)^\top B_1^{-1}(\beta-b_1)+2d_1$ with
 $$2d_1=2d_0+\nu s^2+b_0^\top B_0^{-1}b_0+\hat\beta^\top X^\top X\hat\beta
 -b_1^\top B_1^{-1}b_1.$$
 
-With $\nu s^2+\hat\beta^\top X^\top X\hat\beta=y^\top y$ this is the
-second expression for $d_1$ given above. Step 6 derives the first.
+The first two data terms add up to $y^\top y$, because
+$\nu s^2=y^\top y-\hat\beta^\top X^\top X\hat\beta$. Dividing by two gives
+the second update formula for $d_1$.
+
+$$d_1=d_0+\frac12\left\{y^\top y+b_0^\top B_0^{-1}b_0-b_1^\top B_1^{-1}b_1\right\}$$
+
+Step 6 shows that the first update formula for $d_1$ gives the same value.
 
 **Step 5: recognise the posterior.** With $a_1=a_0+n/2$ the posterior
 kernel is

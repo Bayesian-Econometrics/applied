@@ -367,7 +367,7 @@ $$p(\beta,\sigma^2\mid y)\propto(\sigma^2)^{-(a_1+(k+1)/2+1)}
 \exp\left[-\frac{2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)}{2\sigma^2}\right].$$
 
 This is the prior kernel with $b_1$, $B_1$, $a_1$, $d_1$ in place of
-$b_0$, $B_0$, $a_0$, $d_0$. Step 6 in the notes shows that this $d_1$ equals the one on the previous slide.
+$b_0$, $B_0$, $a_0$, $d_0$. Step 6 in the notes shows that this $d_1$ equals the update formula on the slide "The posterior".
 
 ## The marginal posterior under the conjugate prior
 
