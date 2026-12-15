@@ -19,7 +19,7 @@ format:
 
 **Posterior means, variances and probabilities are conditional expectations. We can estimate them by averaging over random draws.**
 
-- **Monte Carlo integration.** If we can draw from the posterior, we average over the draws.
+- **Monte Carlo integration.** If we can draw from the posterior, we average over the draws to approximate posterior means, variances and probabilities.
 - **Importance sampling.** If we cannot draw from the posterior, we draw from another distribution and give each draw a weight.
 - **Rejection sampling.** If we cannot draw from the posterior, we draw from another distribution and keep only some of the draws.
 :::
@@ -559,7 +559,9 @@ plt.show()
 ```
 
 The grid gives $E(\sigma^2\mid y)=0.726$. We use this value as the true
-value when we judge the methods below.
+value when we judge the methods below. Since the variance of $y_i$ is
+$\sigma^2\nu/(\nu-2)=2\sigma^2$, the posterior mean implies a daily
+standard deviation of about $\sqrt{2\times0.726}=1.20\%$.
 
 ### Why not a grid?
 
@@ -782,7 +784,10 @@ The algorithm repeats the following steps until it has $M$ draws.
 We apply the algorithm to the posterior of $\sigma^2$ with two choices
 of $q$, the Student-$t$ approximation and the prior. In both cases we
 draw 20,000 candidates and compute $K$ as the largest value of
-$p^\star(\sigma^2\mid y)/q(\sigma^2)$ on the grid.
+$p^\star(\sigma^2\mid y)/q(\sigma^2)$ on the grid. A maximum over grid
+points can lie slightly below the true maximum. We checked that the
+ratio is smaller outside the grid, which holds because $q$ has heavier
+tails than the posterior.
 
 ```{python}
 #| label: rejection-sampling

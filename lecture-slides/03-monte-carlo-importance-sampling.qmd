@@ -163,21 +163,11 @@ accepted = {name: rejection_sampling(name, 20_000, rng) for name in ["Student-t"
 
 ## Today
 
-In Lecture 2 the posterior was available in closed form. For many models
-this is not the case. Today we compute posterior quantities numerically
-with random draws.
-
-. . .
-
 Three methods
 
-1. **Monte Carlo integration.** If we can draw from the posterior, we average over the draws.
+1. **Monte Carlo integration.** If we can draw from the posterior, we average over the draws to approximate posterior means, variances and probabilities.
 2. **Importance sampling.** If we cannot draw from the posterior, we draw from another distribution and give each draw a weight.
 3. **Rejection sampling.** If we cannot draw from the posterior, we draw from another distribution and keep only some of the draws.
-
-. . .
-
-Applications: the market beta of US bank stocks, and daily stock market returns with Student-$t$ errors.
 
 ## Why we did not need integrals so far
 
@@ -212,11 +202,6 @@ $$E(\theta\mid y)=\frac{\int\theta\,p^\star(\theta\mid y)\,d\theta}
 
 The normalising constant in the denominator is one such integral. The
 integral in the numerator is equally difficult.
-
-. . .
-
-Examples: models based on the Student-$t$ distribution, logit and probit
-models, hierarchical models and state space models.
 
 ## Three approaches
 
@@ -402,9 +387,7 @@ with the exact results.
 . . .
 
 Repeating both steps $M$ times gives $M$ independent draws of
-$(\beta,\sigma^2)$ from the joint posterior. We estimate the posterior
-mean of the market beta $\beta_1$, its posterior standard deviation and
-$P(\beta_1>1\mid y)$.
+$(\beta,\sigma^2)$ from the joint posterior.
 
 ## Results for the market beta
 
@@ -491,11 +474,6 @@ $$y_i\sim t_4(0,\sigma^2),\qquad i=1,\ldots,N$$
 We fix the mean at zero and the degrees of freedom at four, so that
 $\sigma^2$ is the only unknown parameter.
 
-. . .
-
-Three methods need only the non-normalised posterior: numerical
-integration on a grid, importance sampling and rejection sampling.
-
 ## The non-normalised posterior
 
 As in every model so far, the posterior is proportional to the likelihood
@@ -532,8 +510,7 @@ by replacing both integrals by sums over the grid.
 
 . . .
 
-**Trapezoid rule:** connect the values of the function at neighbouring
-grid points by straight lines and add up the areas of the resulting trapezoids.
+**Trapezoid rule:** add up the areas of the trapezoids between neighbouring grid points.
 
 . . .
 
@@ -565,23 +542,20 @@ plt.tight_layout()
 plt.show()
 ```
 
-Nine grid points for illustration, 2,001 in the computation. The grid gives $E(\sigma^2\mid y)=0.726$, the true value for the methods below.
+Nine grid points for illustration, 2,001 in the computation. The grid gives $E(\sigma^2\mid y)=0.726$, the true value for the methods below. With $\operatorname{Var}(y_i)=2\sigma^2$ this implies a daily standard deviation of about $\sqrt{2\times0.726}=1.20\%$.
 
 ## Why not a grid?
 
 With $G$ grid points for each parameter, a model with $d$ parameters needs
-$G^d$ evaluations of the posterior kernel. Here $G=20$ and one
-microsecond per evaluation.
+$G^d$ evaluations of the posterior kernel.
 
-| Model | Parameters $d$ | Grid points $20^d$ | Computing time |
+| Model | Parameters $d$ | Grid points $20^d$ | Time at 1 µs per point |
 |:--|--:|--:|--:|
 | Coin, Lecture 1 | 1 | 20 | instant |
 | Bank regression, Lecture 2 | 3 | 8,000 | 0.01 seconds |
 | Regression with 7 regressors | 9 | $5\times10^{11}$ | 6 days |
 | Regression with 8 regressors | 10 | $10^{13}$ | 118 days |
 | Regression with 10 regressors | 12 | $4\times10^{15}$ | 130 years |
-
-Monte Carlo methods use far fewer points and choose them at random.
 
 ## Importance sampling: the idea
 
@@ -590,17 +564,14 @@ We want to average over draws from the posterior, but we cannot draw from it.
 . . .
 
 Importance sampling draws from another distribution instead, the
-**importance density** $q$, from which we can draw. This is a sample from
-the wrong distribution.
+**importance density** $q$.
 
 - Values of $\theta$ where $q$ is larger than the posterior appear too often in it.
 - Values of $\theta$ where $q$ is smaller appear too rarely.
 
 . . .
 
-Importance sampling corrects this with weights: each draw is weighted by
-the ratio of the posterior to $q$. Expectations are then computed as
-weighted averages of the draws.
+Each draw is weighted by the ratio of the posterior to $q$.
 
 ## The weight function
 
@@ -664,11 +635,10 @@ $$\widehat h_{IS}=\frac{\frac1M\sum_{m=1}^Mh(\theta^{(m)})\,w(\theta^{(m)})}
 
 ## How to choose the importance density
 
-- If $q(\theta)$ is proportional to the posterior, the weights are constant and we are back to direct sampling.
-- **Guideline:** choose $q(\theta)$ as close as possible to the posterior and such that the weights stay finite.
-- **Location and spread.** $q$ should have the same location as the posterior. Its spread should be a little larger to prevent large weights.
-- **Tails.** $q$ should have heavier tails than the posterior. This avoids extreme weights in the tails.
-- **Check the weights.** Be sure that the result is not determined by a single draw with a relative weight close to one.
+- **Guideline:** choose $q(\theta)$ as close as possible to the posterior.
+- **Location and spread.** The location of the posterior, and a slightly larger spread.
+- **Tails.** Heavier tails than the posterior.
+- **Check the weights.** No single draw should carry a relative weight close to one.
 
 ## Three importance densities
 
@@ -676,7 +646,7 @@ One that is too wide, one that matches the posterior, and one that lies in
 the wrong place.
 
 1. **The prior**, $q(\sigma^2)=p(\sigma^2)$. The weight function is then the likelihood. The prior must be proper.
-2. **A Student-$t$ approximation**, $q(\sigma^2)=t_5(m,S)$, where $m$ and $S$ approximate the posterior mean and variance. We obtain them from a first run with draws from the prior.
+2. **A Student-$t$ approximation**, $q(\sigma^2)=t_5(m,S)$, where $m$ and $S$ approximate the posterior mean and variance.
 3. **An approximate model.** Replace the Student-$t$ errors by Normal errors with the same variance. This model allows a conjugate analysis and gives
 
 $$q(\sigma^2)=IG\left(a_0+\frac N2,\;\left(d_0+\frac12\sum_{i=1}^Ny_i^2\right)\frac{\nu-2}{\nu}\right).$$
@@ -708,13 +678,8 @@ The prior is spread over a much wider range. The density from the approximate mo
 
 ## The prior as importance density
 
-The prior spreads its draws over a much wider range than the posterior.
-
-. . .
-
-The weight of a prior draw is its likelihood, and the likelihood is
-practically zero outside the narrow range of the posterior. Most prior
-draws therefore receive a weight close to zero.
+The weight of a prior draw is its likelihood, which is practically zero
+outside the narrow range of the posterior.
 
 . . .
 
@@ -724,11 +689,6 @@ With $M=2000$ draws from the prior
 - 93% of the draws have a weight below 1% of the largest weight.
 
 ## Rejection sampling
-
-Importance sampling does not produce a sample from the posterior. It
-produces weighted draws from $q$.
-
-. . .
 
 Rejection sampling also uses draws from another density $q(\theta)$. For
 each draw it decides at random whether to keep the draw or to discard it.
@@ -753,12 +713,12 @@ $$p^\star(\theta\mid y)\le K\,q(\theta)\qquad\text{for all }\theta.$$
 
 - The normalising constant of the posterior need not be known. It is absorbed into the constant $K$.
 - If $q(\theta)$ equals the posterior, every candidate is accepted and we are back to direct sampling.
-- The accepted draws are independent draws from the posterior. Monte Carlo integration applies to them.
 
 ## Rejection sampling for the returns model
 
 20,000 candidates for each $q$. $K$ is the largest value of
 $p^\star(\sigma^2\mid y)/q(\sigma^2)$ on the grid. The value from the grid is 0.7258.
+We checked that the ratio is smaller outside the grid.
 
 ```{python}
 #| label: rejection-table
@@ -805,11 +765,10 @@ plt.show()
 
 ## What the comparison shows
 
-- **Prior.** The estimates are centred at the true value, but they vary a lot. Most prior draws receive a weight close to zero.
-- **Student-$t$.** It is much better. With $M=2000$ the standard deviation is 0.0007, a quarter of that of the prior.
-- **Approximate model.** The estimates are biased, even with $M=2000$. A single draw carries a large share of the total weight, 26% in the median run.
-- **Rejection sampling.** With the Student-$t$ density it is about as accurate as importance sampling with the same density.
-- **More draws** help when the importance density is good. They do not repair a poor one.
+- **Prior.** Centred at the true value, but the estimates vary a lot.
+- **Student-$t$.** With $M=2000$ the standard deviation is 0.0007, a quarter of that of the prior.
+- **Approximate model.** Biased, even with $M=2000$. A single draw carries 26% of the weight in the median run.
+- **Rejection sampling.** About as accurate as importance sampling with the same density.
 
 ## What did we learn today?
 
@@ -817,7 +776,7 @@ plt.show()
 1. Posterior means, variances and probabilities are conditional expectations $E(h(\theta)\mid y)$.
 2. With independent draws from the posterior, Monte Carlo integration estimates them by a sample average.
 3. More draws reduce the Monte Carlo error. They do not reduce the posterior uncertainty.
-4. If we cannot draw from the posterior, we can still evaluate the non-normalised posterior. With one or two parameters a grid is enough.
+4. If we cannot draw from the posterior, we can still evaluate the non-normalised posterior.
 5. Importance sampling weights draws from another density $q(\theta)$. Rejection sampling accepts only some of them. Both depend on the choice of $q$.
 :::
 
