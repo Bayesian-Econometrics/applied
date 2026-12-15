@@ -1,6 +1,6 @@
 ---
-title: "Monte Carlo integration and importance sampling"
-subtitle: "Lecture 3 · Computing posterior expectations"
+title: "Monte Carlo integration, importance and rejection sampling"
+subtitle: "Lecture 3"
 date: 2026-12-16
 jupyter: python3
 execute:
@@ -11,6 +11,9 @@ execute:
 format:
   revealjs:
     slide-level: 2
+    smaller: false
+    width: 1200
+    css: ../theme/lecture-room.css
     transition: none
     toc: false
 ---
@@ -19,648 +22,805 @@ format:
 #| label: setup-monte-carlo
 #| include: false
 from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from scipy import stats
+from scipy.integrate import trapezoid
 
-SEED, N_DRAWS = 2026, 20000
-rng = np.random.default_rng(SEED)
-plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 13,
+plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 16,
                      "axes.spines.top": False, "axes.spines.right": False,
                      "axes.grid": False})
 BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
-beta_target = stats.beta(9, 5)
-theta_grid = np.linspace(0.001, 0.999, 600)
-
-def md_table(df, digits=3):
-    """Return a pandas DataFrame as a Markdown table for slides."""
-    fmt = lambda v: f"{v:,.{digits}f}" if isinstance(v, (float, np.floating)) else str(v)
-    lines = ["| " + " | ".join([""] + [str(c) for c in df.columns]) + " |",
-             "|:--|" + "--:|" * len(df.columns)]
-    lines += ["| " + " | ".join([str(i)] + [fmt(v) for v in row]) + " |"
-              for i, row in zip(df.index, df.to_numpy())]
-    return "\n".join(lines)
-```
-
-## What you should take away
-
-::: {.callout-tip icon=false}
-
-**With posterior draws we can estimate expectations, probabilities and forecasts by averaging the right quantity in each draw.**
-
-- For a probability, average an indicator. For a forecast, average the conditional predictions.
-- Four times as many independent draws halve the Monte Carlo standard error.
-- If draws come from another distribution, importance weights correct their contributions.
-- If a formula gives the average over one source of randomness, use it to reduce simulation error.
-:::
-
-## Which number would you average?
-
-Lecture 2 gave us two answers about bank stocks.
-
-| Question | Answer |
-|:--|--:|
-| Does market beta exceed one? | 98.2% |
-| Will banks underperform if the market excess return is −5%? | 64.2% |
-
-How could a single simulation reproduce both answers?
-
-Start with a case we can check by hand. Seven heads in ten tosses and
-a Beta$(2,2)$ prior gave us a Beta$(9,5)$ posterior.
-
-## Five illustrative posterior draws
-
-| Draw | $\theta$ | $\mathbf{1}\{\theta>0.5\}$ |
-|---:|---:|---:|
-| 1 | 0.60 | 1 |
-| 2 | 0.80 | 1 |
-| 3 | 0.70 | 1 |
-| 4 | 0.40 | 0 |
-| 5 | 0.75 | 1 |
-| **Average** | **0.65** | **0.80** |
-
-Lecture 1 gave **0.643** for heads next and **0.867** for $\theta>0.5$.
-
-Which column estimates each answer?
-
-## Why does each draw count equally?
-
-On the grid each cell received weight $w_j$. Let $g(\theta_j)$
-be the quantity we calculate at its midpoint.
-
-$$\text{Grid average}=\sum_j w_j g(\theta_j).$$
-
-If the cell contains 30% of the posterior probability, about 300
-of 1,000 posterior draws will land there.
-
-**Frequency accounts for probability.** Give each draw weight $1/1000$.
-
-$$I=\int g(\theta)p(\theta\mid y)\,d\theta
-\quad\approx\quad\frac1M\sum_{m=1}^M g(\theta^{(m)}).$$
-
-Use $g(\theta)=\theta$ for the next toss and
-$g(\theta)=\mathbf 1\{\theta>0.5\}$ for the probability above one half.
-
-## Draws reproduce the posterior
-
-```{python}
-#| out-height: "380px"
-theta_draws = rng.beta(9, 5, N_DRAWS)
-fig, ax = plt.subplots()
-ax.hist(theta_draws, bins=40, density=True, color=BLUE, alpha=0.25)
-ax.plot(theta_grid, beta_target.pdf(theta_grid), color=BLUE, lw=2)
-ax.axvline(beta_target.mean(), color=BROWN, linestyle="--")
-ax.annotate("Exact posterior density", (0.45, beta_target.pdf(0.45)),
-            xytext=(0.04, 1.7), color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE))
-ax.annotate("Exact mean", (beta_target.mean(), 2.8), xytext=(0.31, 2.8),
-            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
-ax.set(xlabel="Heads probability", ylabel="Density", xlim=(0, 1))
-ax.grid(axis="y", alpha=0.3)
-plt.tight_layout()
-plt.show()
-```
-
-```{python}
-#| output: asis
-print(f"20,000 draws: mean {theta_draws.mean():.4f} (exact {beta_target.mean():.4f}); "
-      f"$P(\\theta>0.5)$ {(theta_draws > 0.5).mean():.4f} (exact {beta_target.sf(0.5):.4f}).")
-```
-
-## Why does the sample average work?
-
-For $M$ independent posterior draws, write $G_m=g(\theta^{(m)})$.
-Each $G_m$ has the same expectation $I$.
-
-$$\widehat I_M=\frac1M\sum_{m=1}^M G_m,\qquad
-E_{\rm sim}[\widehat I_M]=\frac1M\sum_{m=1}^M I=I.$$
-
-**Unbiasedness.** Repeat the simulation with the same observations.
-Across runs of size $M$ the expected estimate is $I$.
-
-**Consistency.** In one long run, the law of large numbers gives
-$\widehat I_M\to I$ when $E[|G_m|]$ is finite.
-
-## How much will repeated runs differ?
-
-Let $V_g$ be the finite variance of one $G_m$. Independence lets us add variances.
-
-$$\operatorname{Var}_{\rm sim}(\widehat I_M)
-=\frac{1}{M^2}\sum_{m=1}^M V_g=\frac{V_g}{M}.$$
-
-Estimate the standard deviation of one row by its sample value $s_g$.
-The **Monte Carlo standard error** of the average is then
-
-$$\widehat{\mathrm{MCSE}}=\frac{s_g}{\sqrt M}.$$
-
-An approximate 95% numerical interval is
-$\widehat I_M\pm1.96\,\widehat{\mathrm{MCSE}}$.
-
-## How accurate is the estimated probability?
-
-An indicator equals its square. If its mean is $p$, its variance is
-$p-p^2=p(1-p)$.
-
-For $p\approx 0.867$, the standard error is $\sqrt{p(1-p)/M}$.
-
-| Independent draws | Standard error in percentage points |
-|---:|---:|
-| 1,000 | 1.07 |
-| 4,000 | 0.54 |
-| 16,000 | 0.27 |
-
-What happens to our uncertainty about the coin?
-
-## Which uncertainty shrinks with more draws?
-
-```{python}
-#| label: mc-convergence-2
-#| out-height: "390px"
-checkpoints = np.unique(np.geomspace(20, N_DRAWS, 100).astype(int))
-running_mean = np.array([theta_draws[:m].mean() for m in checkpoints])
-mcse = np.array([theta_draws[:m].std(ddof=1) / np.sqrt(m) for m in checkpoints])
-fig, ax = plt.subplots(figsize=(9, 4.5))
-ax.plot(checkpoints, mcse, color=BLUE)
-ax.axhline(beta_target.std(), color=BROWN, ls="--")
-ax.set(xlabel="Draws", ylabel="Standard deviation or standard error", xscale="log")
-ax.text(checkpoints[-1], beta_target.std(), "Posterior SD", color=BROWN, ha="right", va="bottom")
-ax.text(checkpoints[-1], mcse[-1] + 0.005, "MC standard error", color=BLUE, ha="right")
-ax.set_ylim(0, 0.15)
-ax.grid(axis="y", alpha=0.3)
-ax.spines[["top", "right"]].set_visible(False)
-fig.tight_layout()
-plt.show()
-```
-
-More draws reduce the MCSE. The posterior SD stays at **0.124** because we still have ten tosses.
-
-## How do we draw a bank regression line?
-
-Use the same 60 months and prior as in Lecture 2.
-
-$$p(\beta,\sigma^2\mid y,X)=p(\beta\mid\sigma^2,y,X)\,p(\sigma^2\mid y,X).$$
-
-1. Draw $\sigma^2$ from $IG(a_1,d_1)$.
-2. Given this variance, draw the intercept and slope together from $N_2(b_1,\sigma^2 B_1)$.
-3. For a realised return draw a new error from $N(0,\sigma^2)$.
-
-Repeat all three steps independently. Which quantities in a row share
-the same variance?
-
-## What does one month contribute?
-
-Suppose the market excess return is −5%. One illustrative draw gives
-$\alpha=0$, market beta 1.2 and a new error of +2 percentage points.
-
-$$\text{Fitted return}=0+1.2(-0.05)=-0.06.$$
-$$\text{Realised return}=-0.06+0.02=-0.04.$$
-
-| Column | Entry |
-|:--|--:|
-| Market beta | 1.2 |
-| Beta exceeds one | 1 |
-| Fitted excess return | −0.06 |
-| Bank return below −0.05 | ? |
-
-## Can simulation recover Lecture 2? {.smaller}
-
-Each column averages 20,000 draws. Returns are in decimals.
-
-```{python}
-#| output: asis
 DATA = next(p for p in (Path("data"), Path("../data")) if p.exists())
+SEED = 2026
+```
+
+```{python}
+#| label: regression-posterior
+#| include: false
+# Data and posterior of Lecture 2
 factors = pd.read_parquet(DATA / "ff_factors_monthly.parquet")
 industries = pd.read_parquet(DATA / "ff_industry49_monthly.parquet")
 panel = pd.merge(factors[["mkt_rf", "rf"]], industries[["banks"]],
                  left_index=True, right_index=True)
-panel = panel.loc["2015-01-01":"2019-12-31"].dropna()
+panel = panel.loc["2019-01-01":"2024-12-31"].dropna()
 y = (panel["banks"] - panel["rf"]).to_numpy()
 X = np.column_stack([np.ones(len(panel)), panel["mkt_rf"].to_numpy()])
-n, k = X.shape
+n = X.shape[0]
+
 b0 = np.array([0.0, 1.0])
 a0, d0 = 3.0, 0.0032
-prior_sd = np.array([0.01, 0.5])
-B0 = np.diag(prior_sd**2 / (d0 / (a0 - 1)))
-P0 = np.linalg.inv(B0)
-P1 = P0 + X.T @ X
-B1 = np.linalg.solve(P1, np.eye(k))
-b1 = np.linalg.solve(P1, P0 @ b0 + X.T @ y)
-residual = y - X @ b1
-prior_departure = b1 - b0
-Q = residual @ residual + prior_departure @ P0 @ prior_departure
-reg_a1, reg_d1 = a0 + n / 2, d0 + Q / 2
-reg_rng = np.random.default_rng(SEED + 1)
-sigma2 = stats.invgamma.rvs(reg_a1, scale=reg_d1, size=N_DRAWS, random_state=reg_rng)
-offsets = reg_rng.multivariate_normal(np.zeros(k), B1, size=N_DRAWS)
-coefficients = b1 + np.sqrt(sigma2)[:, None] * offsets
-alpha, slope = coefficients.T
-x_star = np.array([1.0, -0.05])
-expected = alpha - 0.05 * slope
-realised = expected + reg_rng.normal(0, np.sqrt(sigma2))
+B0 = np.diag(np.array([0.01, 0.5]) ** 2 * (a0 - 1) / d0)
+B1 = np.linalg.inv(np.linalg.inv(B0) + X.T @ X)
+b1 = B1 @ (np.linalg.inv(B0) @ b0 + X.T @ y)
+a1 = a0 + n / 2
+d1 = d0 + (y @ y + b0 @ np.linalg.inv(B0) @ b0 - b1 @ np.linalg.inv(B1) @ b1) / 2
 
-slope_post = stats.t(2 * reg_a1, loc=b1[1], scale=np.sqrt(reg_d1 / reg_a1 * B1[1, 1]))
-centre = x_star @ b1
-predictive = stats.t(2 * reg_a1, loc=centre,
-                     scale=np.sqrt(reg_d1 / reg_a1 * (1 + x_star @ B1 @ x_star)))
-bank_rows = np.column_stack([slope, slope > 1, expected, realised < -0.05])
-bank_exact = np.array([b1[1], slope_post.sf(1), centre, predictive.cdf(-0.05)])
-bank_mc = bank_rows.mean(axis=0)
-bank_se = bank_rows.std(axis=0, ddof=1) / np.sqrt(N_DRAWS)
-bank_table = pd.DataFrame({
-    "Analytical": bank_exact,
-    "Simulated": bank_mc,
-    "MCSE": bank_se,
-}, index=["Mean beta", "P(beta > 1)", "Mean excess return", "P(underperformance)"])
-print(md_table(bank_table, digits=5))
+# Monte Carlo integration
+rng = np.random.default_rng(SEED)
+M_MAX = 100_000
+sigma2_draws = stats.invgamma.rvs(a1, scale=d1, size=M_MAX, random_state=rng)
+z = rng.standard_normal((M_MAX, 2))
+beta_draws = b1 + np.sqrt(sigma2_draws)[:, None] * (z @ np.linalg.cholesky(B1).T)
 ```
 
-Beta exceeds one in **98.3%** of draws. Banks underperform in **64.0%**
-of simulated months because each month also has a new shock.
-
-Mean beta is 2.6 MCSEs high and the fitted return 2.2 MCSEs low.
-The same high slopes lower fitted returns when the market falls.
-
-## Can one row tell us more than zero or one?
-
-For draw $m$, the new return $y_*$ has Normal mean $\mu_*^{(m)}$
-(the fitted return) and SD $\sigma^{(m)}=\sqrt{\sigma^{2(m)}}$.
-Standardise the threshold to get the probability of underperformance.
-
-$$P(y_*<-0.05\mid\beta^{(m)},\sigma^{2(m)},x_*)
-=\Phi\left(\frac{-0.05-\mu_*^{(m)}}{\sigma^{(m)}}\right).$$
-
-| Average over the same 20,000 draws | Estimate | MCSE |
-|:--|--:|--:|
-| Simulated indicators | 0.63985 | 0.00339 |
-| Conditional probabilities | 0.64361 | 0.00059 |
-
-Both target **0.64220**. The second estimate is 2.4 MCSEs high.
-The same regression draws enter both estimates.
-
-## Why did the MCSE fall?
-
-Let $H$ indicate underperformance and $\theta$ denote the regression
-parameters. At fixed $\theta$, the mean of $H$ is the probability
-we just computed. Both columns have the same expectation.
-
-$$E[H]=E[E[H\mid\theta]].$$
-
-$$\operatorname{Var}(H)=\operatorname{Var}(E[H\mid\theta])
-+E[\operatorname{Var}(H\mid\theta)].$$
-
-Averaging probabilities removes the second term. Divide each column's
-SD by $\sqrt M$. The MCSE falls by $0.00339/0.00059\approx5.7$.
-
-## What if we draw from the prior?
-
-With independent posterior draws we used equal weights and estimated
-the MCSE by $s_g/\sqrt M$.
-
-Now draw from the Beta$(2,2)$ prior. Its mean is 0.5. How do we use
-the seven heads and three tails?
-
-Use the likelihood $L(\theta)=\theta^7(1-\theta)^3$ to weight each draw.
-
-$$L_m=(\theta^{(m)})^7(1-\theta^{(m)})^3,\qquad
-\overline w_m=L_m/\sum_j L_j.$$
-
-## How much should each prior draw count?
-
-Take two illustrative draws, 0.4 and 0.6.
-
-$$\frac{L(0.6)}{L(0.4)}=\left(\frac{0.6}{0.4}\right)^{7-3}=5.0625.$$
-
-| Draw | Relative likelihood | Normalised weight |
-|---:|---:|---:|
-| 0.4 | 1 | 0.165 |
-| 0.6 | 5.0625 | 0.835 |
-
-Weighted mean $=0.165(0.4)+0.835(0.6)\approx0.567$.
-
-## Can prior draws recover the posterior answers?
-
 ```{python}
-#| output: asis
-prior_draws = np.random.default_rng(SEED + 2).beta(2, 2, N_DRAWS)
-likelihood = prior_draws**7 * (1 - prior_draws)**3
-prior_weights = likelihood / likelihood.sum()
-print(f"The prior mean estimate is {prior_draws.mean():.4f}. "
-      f"Weighting gives a mean of {prior_weights @ prior_draws:.4f} "
-      f"and a probability above one half of {prior_weights @ (prior_draws > 0.5):.4f}.")
-```
-
-Compare with the exact posterior answers **0.643** and **0.867**.
-
-If the likelihood concentrates in a small part of the prior, most draws
-contribute very little. Can we choose a more useful distribution?
-
-## Importance sampling
-
-A region has 10% posterior probability. Our **proposal** $q$ sends
-only 5% of draws there. Each visit needs twice the weight.
-For narrow intervals the probability ratio approaches the density ratio.
-
-$$I=\int g(\theta)\frac{p(\theta\mid y)}{q(\theta)}q(\theta)\,d\theta
-=E_q\big[g(\theta)\,w(\theta)\big],\qquad
-w(\theta)=\frac{p(\theta\mid y)}{q(\theta)}.$$
-
-The proposal must cover the posterior's **support**. It must put
-positive density wherever the posterior has positive density.
-Rare visits to important regions can still make the estimate noisy.
-
-## Why does the normalising constant cancel?
-
-The posterior kernel is likelihood times prior, $p(y\mid\theta)p(\theta)$.
-Its integral is $p(y)$. Divide the kernel by the proposal density.
-
-$$u_m=\frac{p(y\mid\theta^{(m)})p(\theta^{(m)})}{q(\theta^{(m)})}
-=p(y)w(\theta^{(m)}).$$
-
-Divide each raw weight by their sum. The factor $p(y)$ cancels.
-
-$$\overline w_m=\frac{u_m}{\sum_j u_j},\qquad
-\widehat I_{\rm SN}=\sum_m\overline w_m g(\theta^{(m)}).$$
-
-When $q$ is the prior the likelihood alone determines the weights.
-
-## Which proposal gives a more precise estimate? {.smaller}
-
-For 20,000 draws per proposal, estimate the mean of Beta$(9,5)$.
-
-```{python}
-#| output: asis
-proposals = [stats.beta(1, 1), stats.beta(7, 4)]
-proposal_names = ["Uniform proposal", "Beta(7,4) proposal"]
-is_rows = []
-for proposal, name in zip(proposals, proposal_names):
-    draws = proposal.rvs(size=N_DRAWS, random_state=rng)
-    log_w = 8 * np.log(draws) + 4 * np.log1p(-draws) - proposal.logpdf(draws)
-    w = np.exp(log_w - log_w.max())
-    w = w / w.sum()
-    est = w @ draws
-    se = np.sqrt(np.sum(w**2 * (draws - est)**2))
-    is_rows.append([name, est, se])
-print(md_table(pd.DataFrame(is_rows, columns=["Proposal", "Mean", "Approx. MCSE"])
-               .set_index("Proposal"), digits=4))
-print(f"\n\nExact mean: {beta_target.mean():.4f}")
-```
-
-The MCSE falls from **0.0010** to **0.0008**. We estimate it by
-
-$$\widehat{\mathrm{MCSE}}\approx
-\sqrt{\sum_m\overline w_m^2[g(\theta^{(m)})-\widehat I_{\rm SN}]^2}.$$
-
-Here $g(\theta)=\theta$. Which estimate happened to be closer this time?
-
-## How much should one unusual quarter count?
-
-Growth was $1,2,2,9$ percentage points. Use $\mu\sim N(0,4)$.
-
-With Normal errors of variance one, each quarter has precision 1.
-
-$$E[\mu\mid y]=\frac{0/4+1+2+2+9}{1/4+4}\approx3.29.$$
-
-Now use Student-$t$ errors with four degrees of freedom and unit scale.
-
-$$p(y_i\mid\mu)=c[1+(y_i-\mu)^2/4]^{-5/2}$$
-
-At $\mu=2$, the residuals are $-1,0,0,7$. Multiply the four factors.
-
-$$p(y\mid\mu=2)=c^4(1.25\cdot1\cdot1\cdot13.25)^{-5/2}$$
-
-## How much should each draw count?
-
-Draw candidate means from the prior. As for the coin, the likelihood
-determines each weight. Omit the common density constant $c^4$.
-
-$$u_m=\prod_i[1+(y_i-\mu^{(m)})^2/4]^{-5/2},\qquad
-\overline w_m=\frac{u_m}{\sum_j u_j}.$$
-
-With 50,000 draws, $\sum_m\overline w_m\mu^{(m)}\approx1.7517$
-percentage points (MCSE 0.0036). The Normal model gave 3.29.
-Why does the quarter with 9% growth have less influence?
-
-## Why does a call depend on volatility?
-
-A call gives the holder the right to buy at 100 on the maturity date.
-Its payoff is $\max(S_T-100,0)$.
-
-Treat each pair of prices as equally likely. Ignore discounting for now.
-
-| Prices | Mean price | Payoffs | Mean payoff |
-|:--|--:|:--|--:|
-| 95 or 105 | 100 | 0 or 5 | 2.50 |
-| 80 or 120 | 100 | 0 or 20 | 10.00 |
-
-Why would applying the payoff rule to the mean price give zero in both cases?
-
-## Check your understanding
-
-Why can the bank's beta exceed one even in a month when it beats
-a falling market? How can we estimate the probability of underperformance
-without simulating another monthly shock?
-
-## Exercise session
-
-[Vanilla Monte Carlo option pricing](../exercise-sessions/03-monte-carlo-importance-sampling.qmd)
-
-Derive the variance posterior. Calculate four discounted payoffs by hand.
-
-Our simulated quarter has 20% annual volatility. Expect call values
-near 6.1. The historical data in the briefing give about 4.4.
-
-Then estimate mean growth using Student-$t$ errors and importance weights.
-
-[Student notebook](../downloads/week-03-student.ipynb) · [Worked solution](../downloads/week-03-solution.ipynb)
-
-## When direct draws are difficult
-
-For banks we started by drawing the variance from its marginal posterior.
-What if we could draw it only **given the coefficients**?
-
-In Lecture 4 we alternate between conditional distributions. We still
-average the same quantities. Dependence changes how we assess accuracy.
-
-**Reading** · Geweke (1989) · Robert and Casella (2004)
-
-## Exercise briefing — What do we simulate for a call?
-
-We estimate annual variance from 64 daily US market excess returns in
-late 2024. We assume the same variance applies to pricing. Under the
-risk-neutral distribution the expected discounted asset price equals $S_0=100$.
-
-For each posterior variance draw $v$, draw $Z\sim N(0,1)$ independently.
-Use $r=0.02$, $T=0.5$ years and strike $K=100$.
-
-$$S_T=S_0\exp[(r-v/2)T+\sqrt{vT}Z],\qquad H=e^{-rT}\max(S_T-K,0).$$
-
-For $v=0.04$ and $Z=1$, the terminal price is about 115.19.
-The discounted payoff is about 15.04. What if the price is 95?
-
-## Exercise briefing — Which calculations share a target? {.smaller}
-
-Black–Scholes gives $C(v)$, the expected discounted payoff at known
-variance $v$. Average either simulated payoffs or $C(v)$ over variance
-draws. The plug-in calculation instead uses $C(E[v\mid\text{returns}])$.
-
-```{python}
-#| output: asis
-DT, HORIZON = 1 / 252, 0.5
-SPOT, STRIKE, RATE, VAR_MAX = 100.0, 100.0, 0.02, 1.0
-A0, D0 = 4.0, 0.12
-DATA = next(p for p in (Path("data"), Path("../data")) if p.exists())
+#| label: daily-data
+#| include: false
 daily = pd.read_parquet(DATA / "ff_factors_daily.parquet")
-eps = daily.loc["2024-10-01":"2024-12-31", "mkt_rf"].dropna().to_numpy()
-a1 = A0 + len(eps) / 2
-d1 = D0 + eps @ eps / (2 * DT)
-variance_base = stats.invgamma(a1, scale=d1)
-retained_mass = variance_base.cdf(VAR_MAX)
-variance_draws = variance_base.ppf(rng.uniform(0, retained_mass, N_DRAWS))
-mean_variance = (d1 / (a1 - 1)
-                 * stats.invgamma.cdf(VAR_MAX, a1 - 1, scale=d1) / retained_mass)
-
-def conditional_call(variance, spot, strike, rate, horizon):
-    sd = np.sqrt(variance * horizon)
-    d_plus = (np.log(spot / strike) + (rate + variance / 2) * horizon) / sd
-    return (spot * stats.norm.cdf(d_plus)
-            - strike * np.exp(-rate * horizon) * stats.norm.cdf(d_plus - sd))
-
-z = rng.standard_normal(N_DRAWS)
-terminal = SPOT * np.exp((RATE - variance_draws / 2) * HORIZON
-                         + np.sqrt(variance_draws * HORIZON) * z)
-payoffs = np.exp(-RATE * HORIZON) * np.maximum(terminal - STRIKE, 0)
-conditional_prices = conditional_call(variance_draws, SPOT, STRIKE, RATE, HORIZON)
-plugin_price = float(conditional_call(mean_variance, SPOT, STRIKE, RATE, HORIZON))
-print(md_table(pd.DataFrame({
-    "Value": [payoffs.mean(), conditional_prices.mean(), plugin_price],
-    "MCSE": [payoffs.std(ddof=1) / np.sqrt(N_DRAWS),
-             conditional_prices.std(ddof=1) / np.sqrt(N_DRAWS), 0.0],
-}, index=["Simulated payoffs", "Conditional call values", "Plug-in variance"]), digits=4))
+r = 100 * daily.loc["2019-01-01":"2024-12-31", "mkt_rf"].dropna().to_numpy()
+N = len(r)
+NU = 4
 ```
 
-The estimates are 4.404 and 4.436. Conditioning reduces the MCSE by
-a factor of 19.5. The plug-in value of 4.452 is 0.016 higher than 4.436.
-
-## Optional — How close is the running mean to the integral?
-
 ```{python}
-#| label: mc-convergence
-#| out-height: "390px"
-fig, ax = plt.subplots(figsize=(9, 4.5))
-ax.plot(checkpoints, running_mean, color=BLUE)
-ax.fill_between(checkpoints, running_mean - 1.96 * mcse, running_mean + 1.96 * mcse,
-                color=BLUE, alpha=0.2)
-ax.axhline(beta_target.mean(), color=BROWN, linestyle="--")
-ax.set(xlabel="Draws", ylabel="Estimated posterior mean", xscale="log")
-ax.grid(axis="y", alpha=0.3)
-ax.spines[["top", "right"]].set_visible(False)
-fig.tight_layout()
-plt.show()
+#| label: grid-benchmark
+#| include: false
+def log_likelihood(sigma2):
+    """Log-likelihood of the t_4(0, sigma2) model for an array of sigma2 values."""
+    sigma2 = np.atleast_1d(sigma2)
+    terms = np.log1p(r[None, :] ** 2 / (NU * sigma2[:, None]))
+    return -N / 2 * np.log(sigma2) - (NU + 1) / 2 * terms.sum(axis=1)
+
+grid = np.linspace(0.4, 1.1, 2001)
+sigma2_ml = grid[log_likelihood(grid).argmax()]   # maximum likelihood estimate
+a0_s = 1.5
+d0_s = (a0_s - 1) * sigma2_ml
+
+def log_kernel(sigma2):
+    """Log of the non-normalised posterior."""
+    return log_likelihood(sigma2) + stats.invgamma.logpdf(sigma2, a0_s, scale=d0_s)
+
+kernel = np.exp(log_kernel(grid) - log_kernel(grid).max())
+norm_const = trapezoid(kernel, grid)
+post_grid = kernel / norm_const
+mean_true = trapezoid(grid * post_grid, grid)
+var_true = trapezoid(grid ** 2 * post_grid, grid) - mean_true ** 2
+print(f"ML estimate = {sigma2_ml:.4f}, d0 = {d0_s:.4f}")
+print(f"E(sigma2 | y) = {mean_true:.4f}, SD(sigma2 | y) = {np.sqrt(var_true):.4f}")
 ```
 
-The band is the running estimate plus or minus 1.96 MCSEs.
-
-## Optional — Can a ratio of averages be biased?
-
-Write $\widetilde p(\theta)=p(y\mid\theta)p(\theta)$ and
-$u(\theta)=\widetilde p(\theta)/q(\theta)$. The expected weight is
-$E_q[u]=\int \widetilde p(\theta)d\theta=p(y)$.
-
-$$I=\frac{\int g(\theta)\widetilde p(\theta)\,d\theta}
-{\int\widetilde p(\theta)\,d\theta}
-=\frac{E_q[g(\theta)u(\theta)]}{E_q[u(\theta)]}.$$
-
-For $u_m=u(\theta^{(m)})$, divide the two sample averages. Both contain $1/M$.
-
-$$\widehat I_{\rm SN}=\frac{\sum_m g(\theta^{(m)})u_m}{\sum_m u_m}.$$
-
-The ratio can be biased in small samples. Both averages converge under
-the law of large numbers when their absolute expectations are finite.
-
-## Optional — How uncertain is annual volatility? {.smaller}
-
-Use 64 daily US market excess returns in the last quarter of 2024.
-We model them as independent mean-zero Normal innovations with daily
-variance $v/252$. Annual volatility is $\sqrt v$.
-
-A restricted $IG(4,0.12)$ prior gives a restricted $IG(36,0.68835)$
-posterior for $0<v<1$. The derivation is in the notes. The bound keeps simulated payoffs at finite variance.
 ```{python}
-#| out-height: "320px"
-fig, ax = plt.subplots(figsize=(9, 3.6))
-ax.hist(100 * np.sqrt(variance_draws), bins=40, density=True, color=BLUE, alpha=0.5)
-ax.set(xlabel="Annual volatility (%)", ylabel="Posterior density")
+#| label: importance-densities
+#| include: false
+rng = np.random.default_rng(SEED)
+
+# First run with prior draws to locate the posterior
+first = stats.invgamma.rvs(a0_s, scale=d0_s, size=20_000, random_state=rng)
+w_first = np.exp(log_likelihood(first) - log_likelihood(first).max())
+m_q = np.sum(first * w_first) / w_first.sum()
+S_q = np.sum(first ** 2 * w_first) / w_first.sum() - m_q ** 2
+
+proposals = {
+    "Prior": stats.invgamma(a0_s, scale=d0_s),
+    "Student-t": stats.t(5, loc=m_q, scale=np.sqrt(S_q)),
+    "Approximate model": stats.invgamma(a0_s + N / 2,
+                                        scale=(d0_s + np.sum(r ** 2) / 2) * (NU - 2) / NU),
+}
+
+def importance_sampling(name, M, rng):
+    """Return the importance sampling estimate of E(sigma2 | y) and the relative weights."""
+    q = proposals[name]
+    draws = q.rvs(size=M, random_state=rng)
+    draws = draws[draws > 0]                      # truncation of the Student-t density
+    log_w = log_kernel(draws) - q.logpdf(draws)
+    w = np.exp(log_w - log_w.max())
+    omega = w / w.sum()
+    return np.sum(omega * draws), omega
+```
+
+```{python}
+#| label: prior-sampling-run
+#| include: false
+rng = np.random.default_rng(SEED)
+prior_draws = stats.invgamma.rvs(a0_s, scale=d0_s, size=2_000, random_state=rng)
+log_lik = log_likelihood(prior_draws)
+weights = np.exp(log_lik - log_lik.max())
+mean_prior_sampling = np.sum(weights * prior_draws) / weights.sum()
+share_small = np.mean(weights < 0.01)
+print(f"Estimate of E(sigma2 | y) = {mean_prior_sampling:.4f}, value from the grid = {mean_true:.4f}")
+print(f"Share of draws with a weight below 1% of the largest weight = {share_small:.1%}")
+```
+
+```{python}
+#| label: rejection-sampling
+#| include: false
+def rejection_sampling(name, n_candidates, rng):
+    """Return the accepted draws from the posterior of sigma2."""
+    q = proposals[name]
+    log_K = (log_kernel(grid) - q.logpdf(grid)).max()
+    candidates = q.rvs(size=n_candidates, random_state=rng)
+    candidates = candidates[candidates > 0]       # truncation of the Student-t density
+    u = rng.uniform(size=len(candidates))
+    accept = np.log(u) + log_K + q.logpdf(candidates) < log_kernel(candidates)
+    return candidates[accept]
+
+rng = np.random.default_rng(SEED)
+accepted = {name: rejection_sampling(name, 20_000, rng) for name in ["Student-t", "Prior"]}
+```
+
+
+## Today
+
+In Lecture 2 the posterior was available in closed form. For many models
+this is not the case. Today we compute posterior quantities numerically
+with random draws.
+
+. . .
+
+Three methods
+
+1. **Monte Carlo integration.** If we can draw from the posterior, we average over the draws.
+2. **Importance sampling.** If we cannot draw from the posterior, we draw from another distribution and give each draw a weight.
+3. **Rejection sampling.** If we cannot draw from the posterior, we draw from another distribution and keep only some of the draws.
+
+. . .
+
+Applications: the market beta of US bank stocks, and daily stock market returns with Student-$t$ errors.
+
+## Why we did not need integrals so far
+
+Bayes' theorem gives the **non-normalised posterior density**
+
+$$p^\star(\theta\mid y)=p(y\mid\theta)\,p(\theta),\qquad
+p(\theta\mid y)=\frac{p^\star(\theta\mid y)}{\int p^\star(\theta\mid y)\,d\theta}.$$
+
+. . .
+
+In Lecture 1 the posterior was $c\cdot\theta^8(1-\theta)^4$ with an unknown
+constant $c$. The Beta$(9,5)$ density $\theta^8(1-\theta)^4/B(9,5)$ has the
+same shape. Both functions integrate to one, so $c=1/B(9,5)$.
+
+. . .
+
+The family also supplies the mean, the variance and the quantiles. We
+never computed an integral ourselves.
+
+## When the posterior is not a known distribution
+
+For many models the kernel does not belong to a known family. We can
+evaluate $p^\star(\theta\mid y)$ at any value of $\theta$ and plot its shape.
+
+. . .
+
+But every posterior quantity is now an integral that we must compute
+ourselves, for example
+
+$$E(\theta\mid y)=\frac{\int\theta\,p^\star(\theta\mid y)\,d\theta}
+{\int p^\star(\theta\mid y)\,d\theta}.$$
+
+The normalising constant in the denominator is one such integral. The
+integral in the numerator is equally difficult.
+
+. . .
+
+Examples: models based on the Student-$t$ distribution, logit and probit
+models, hierarchical models and state space models.
+
+## Three approaches
+
+1. Numerical integration on a grid, for problems with one or two parameters
+2. Sampling-based Monte Carlo methods: Monte Carlo integration, importance sampling and rejection sampling
+3. Markov chain Monte Carlo methods (Lectures 4 and 5)
+
+## Posterior mean and variance as integrals
+
+The posterior mean is
+
+$$E(\theta\mid y)=\int\theta\,p(\theta\mid y)\,d\theta.$$
+
+. . .
+
+The posterior variance is the expected squared distance from the mean
+$\mu=E(\theta\mid y)$.
+
+$$\operatorname{Var}(\theta\mid y)=\int(\theta-\mu)^2\,p(\theta\mid y)\,d\theta$$
+
+. . .
+
+Expanding the square removes $\mu$ from inside the integral.
+
+$$\operatorname{Var}(\theta\mid y)=E(\theta^2\mid y)-2\mu\,E(\theta\mid y)+\mu^2
+=E(\theta^2\mid y)-E(\theta\mid y)^2$$
+
+## Posterior quantities as conditional expectations
+
+Both integrals have the same form. For a general function $h(\theta)$ we write
+
+$$E(h(\theta)\mid y)=\int h(\theta)\,p(\theta\mid y)\,d\theta.$$
+
+. . .
+
+- $h(\theta)=\theta$ gives the posterior mean.
+- $h(\theta)=\theta^2$ gives the second moment. Together with the mean it gives the variance.
+- $h(\theta)=\mathbf 1\{\theta>c\}$ gives the posterior probability $P(\theta>c\mid y)$. The indicator is one for $\theta>c$ and zero otherwise.
+
+## What is a draw from a distribution?
+
+A **draw** is a random number generated by the computer, such that values
+in regions of high density occur often and values in regions of low
+density occur rarely.
+
+```{python}
+#| label: plot-beta-draws
+rng = np.random.default_rng(SEED)
+theta_draws = rng.beta(9, 5, size=10_000)
+theta_grid = np.linspace(0, 1, 400)
+fig, ax = plt.subplots(figsize=(9, 4.4))
+ax.hist(theta_draws, bins=60, density=True, color=BLUE, alpha=0.25)
+ax.plot(theta_grid, stats.beta.pdf(theta_grid, 9, 5), color=BLUE, lw=2)
+ax.annotate("Beta(9,5) density", (0.45, stats.beta.pdf(0.45, 9, 5)), xytext=(0.04, 1.7),
+            color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE))
+ax.annotate("Histogram of the draws", (0.56, 1.2), xytext=(0.04, 2.6),
+            color=GREY, arrowprops=dict(arrowstyle="-", color=GREY))
+ax.set(xlabel=r"$\theta$", ylabel="Density", xlim=(0, 1))
 ax.grid(axis="y", alpha=0.3)
 plt.tight_layout()
 plt.show()
 ```
 
-## Optional — Can we average out the price shock?
+10,000 independent draws from the Beta$(9,5)$ posterior of Lecture 1 and the exact density.
 
-At each variance, Black–Scholes gives the conditional expected discounted payoff
-$C(v)=E^{\mathbb Q}[H\mid v]$. The outer average uses the posterior for $v$.
+## Why simulate from a known distribution?
 
-$$E[H]=E_{v\mid\varepsilon}[C(v)].$$
+- **To check the method.** With a known posterior we can compare the simulation with the exact answer.
+- **Known parameters, unknown answers.** A quantity of interest may have no closed form even if the posterior of the parameters is known, for example a ratio of two parameters.
+- **Building blocks.** When the posterior is not a known distribution, all methods in this course still start from draws of known distributions.
 
-$$\operatorname{Var}(H)=\operatorname{Var}(C(v))
-+E[\operatorname{Var}(H\mid v)].$$
+## The Monte Carlo estimator
 
-Replacing $H$ by $C(v)$ removes the second contribution to simulation
-variance. Which uncertainty remains?
+The law of large numbers: if $X_1,\ldots,X_M$ are independent draws from
+the same distribution with finite expectation $E(X)$, then their average
+converges to $E(X)$ as $M\to\infty$.
 
-## Optional — Conditioning removes the noise from simulating prices
+. . .
+
+Apply it with $X_m=h(\theta^{(m)})$, where
+$\theta^{(1)},\ldots,\theta^{(M)}$ are independent draws from the
+posterior $p(\theta\mid y)$.
+
+$$\widehat h_M=\frac1M\sum_{m=1}^Mh(\theta^{(m)})\;\longrightarrow\;
+E(h(\theta)\mid y)\qquad\text{as }M\to\infty$$
+
+. . .
+
+We call $\widehat h_M$ the **Monte Carlo estimator** of $E(h(\theta)\mid y)$.
+
+## Monte Carlo integration in four steps
+
+1. Take a random draw $\theta^{(m)}$ from the posterior.
+2. Calculate $h(\theta^{(m)})$ and keep the result.
+3. Repeat steps 1 and 2 $M$ times.
+4. Take the average of the $M$ results.
+
+. . .
+
+For example, the posterior mean and the posterior probability of an event
+are estimated by
+
+$$E(\theta\mid y)\approx\frac1M\sum_{m=1}^M\theta^{(m)},\qquad
+P(\theta>c\mid y)\approx\frac1M\sum_{m=1}^M\mathbf 1\{\theta^{(m)}>c\}.$$
+
+## The Monte Carlo error
+
+A different set of draws gives a different value of $\widehat h_M$. Write
+$X_m=h(\theta^{(m)})$.
+
+. . .
+
+**Mean.** The expectation of a sum is the sum of the expectations.
+
+$$E(\widehat h_M)=\frac1M\sum_{m=1}^ME(X_m)=E(h(\theta)\mid y)$$
+
+The estimator is **unbiased**.
+
+. . .
+
+**Variance.** For independent draws the variance of the sum is the sum of the variances.
+
+$$\operatorname{Var}(\widehat h_M)
+=\frac{1}{M^2}\sum_{m=1}^M\operatorname{Var}(X_m)
+=\frac1M\operatorname{Var}(h(\theta)\mid y)$$
+
+## The numerical standard error
+
+The formula requires $\operatorname{Var}(h(\theta)\mid y)$ to be finite.
+Then the Monte Carlo error can be made as small as desired by increasing $M$.
+
+. . .
+
+$\operatorname{Var}(h(\theta)\mid y)$ is estimated by the sample variance
+$s_h^2$ of the draws $h(\theta^{(1)}),\ldots,h(\theta^{(M)})$. The
+**numerical standard error** is
+
+$$\text{NSE}=\frac{s_h}{\sqrt M}.$$
+
+. . .
+
+By the central limit theorem, $\widehat h_M\pm1.96\,s_h/\sqrt M$ is an
+approximate 95% confidence interval for $E(h(\theta)\mid y)$.
+
+## Two kinds of uncertainty
+
+- The **posterior standard deviation** describes our uncertainty about $\theta$. It depends on the data and the prior, not on $M$.
+- The **numerical standard error** describes the error of the simulation. It falls with $\sqrt M$. Four times as many draws halve it.
+
+## Illustration: Monte Carlo integration in a regression
+
+Monthly excess return $y_i$ of US bank stocks on the excess return
+$x_{i1}$ of the stock market, $n=72$ months from January 2019 to December 2024.
+
+$$y_i=\beta_0+\beta_1x_{i1}+\varepsilon_i,\qquad
+\varepsilon_i\mid\sigma^2\sim N(0,\sigma^2)$$
+
+. . .
+
+Natural conjugate prior with $b_0=(0,1)^\top$, prior standard deviations
+of 0.01 for $\beta_0$ and 0.5 for $\beta_1$, $a_0=3$ and $d_0=0.0032$.
+
+$$\beta\mid\sigma^2\sim N_2(b_0,\sigma^2B_0),\qquad\sigma^2\sim IG(a_0,d_0)$$
+
+. . .
+
+As derived in Lecture 2, the posterior is
+
+$$\sigma^2\mid y\sim IG(a_1,d_1),\qquad
+\beta\mid\sigma^2,y\sim N_2(b_1,\sigma^2B_1).$$
+
+## A draw from the joint posterior
+
+The marginal posterior of $\beta_1$ is a Student-$t$ distribution, so
+there is no need for simulation. We use the model because we can compare
+with the exact results.
+
+. . .
+
+1. Draw $\sigma^{2(m)}$ from $IG(a_1,d_1)$.
+2. Draw $\beta^{(m)}$ from $N_2(b_1,\sigma^{2(m)}B_1)$.
+
+. . .
+
+Repeating both steps $M$ times gives $M$ independent draws of
+$(\beta,\sigma^2)$ from the joint posterior. We estimate the posterior
+mean of the market beta $\beta_1$, its posterior standard deviation and
+$P(\beta_1>1\mid y)$.
+
+## Results for the market beta
 
 ```{python}
-#| out-height: "420px"
-fig, ax = plt.subplots()
-for values, color, label in [(payoffs, BROWN, "simulated payoffs"),
-                             (conditional_prices, BLUE, "conditional call values")]:
-    means = np.array([values[:m].mean() for m in checkpoints])
-    errors = np.array([values[:m].std(ddof=1) / np.sqrt(m) for m in checkpoints])
-    ax.plot(checkpoints, means, color=color)
-    ax.fill_between(checkpoints, means - 1.96 * errors, means + 1.96 * errors,
-                    color=color, alpha=0.12)
-    ax.plot([], [], color=color, label=label)
-ax.axhline(plugin_price, color=GREY, linestyle="--", label="plug-in value")
-ax.set(xscale="log", xlabel="Draws", ylabel="Call value")
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=3, frameon=False)
-ax.grid(axis="y", alpha=0.3)
-plt.tight_layout()
-plt.show()
-```
-
-## Optional — Three distributions, three interpretations
-
-| Quantity | What varies? | Removed by more draws? |
-|:--|:--|:--|
-| Conditional call values $C(v^{(m)})$ | the unknown variance | No |
-| Simulated payoffs $H_m$ | variance and future price shocks | No |
-| The estimated average | numerical draws | **Yes**: MCSE falls |
-
-```{python}
+#| label: regression-table
 #| output: asis
-lo, hi = np.quantile(conditional_prices, [0.025, 0.975])
-print(f"95% posterior interval for the conditional call value: [{lo:.2f}, {hi:.2f}].")
+exact = stats.t(2 * a1, loc=b1[1], scale=np.sqrt(d1 / a1 * B1[1, 1]))
+print(r"| | Mean | Standard deviation | NSE of the mean | $P(\beta_1>1\mid y)$ |")
+print("|:--|--:|--:|--:|--:|")
+print(f"| Analytical | {b1[1]:.4f} | {exact.std():.4f} | | {exact.sf(1):.4f} |")
+for M in [10, 100, 1_000, 10_000, 100_000]:
+    draws = beta_draws[:M, 1]
+    print(f"| $M={M:,}$ | {draws.mean():.4f} | {draws.std(ddof=1):.4f} "
+          f"| {draws.std(ddof=1) / np.sqrt(M):.4f} | {(draws > 1).mean():.4f} |")
 ```
 
-## Optional — Deriving the variance update
 
-Assume $\varepsilon_i\mid v\sim N(0,v\Delta t)$ independently with $\Delta t=1/252$.
+- With few draws the estimates are far from the analytical values. With many draws they are close.
+- The numerical standard error falls by a factor of about three when $M$ increases tenfold, since $\sqrt{10}\approx3.2$.
 
-Each observation contributes a factor $v^{-1/2}$.
-The squared returns add in the exponent.
+## The estimate as the number of draws grows
 
-$$L(v)\propto v^{-n/2}\exp\left(-\frac{\sum_i \varepsilon_i^2}{2v\Delta t}\right).$$
+```{python}
+#| label: plot-mc-convergence
+checkpoints = np.unique(np.geomspace(10, M_MAX, 100).astype(int))
+running_mean = np.array([beta_draws[:m, 1].mean() for m in checkpoints])
+nse = np.array([beta_draws[:m, 1].std(ddof=1) / np.sqrt(m) for m in checkpoints])
+fig, ax = plt.subplots()
+ax.plot(checkpoints, running_mean, color=BLUE, lw=2)
+ax.fill_between(checkpoints, running_mean - 1.96 * nse, running_mean + 1.96 * nse,
+                color=BLUE, alpha=0.2)
+ax.axhline(b1[1], color=BROWN, linestyle="--")
+i = np.searchsorted(checkpoints, 300)
+ax.annotate("Monte Carlo estimate", (checkpoints[i], running_mean[i]),
+            xytext=(1_500, 1.09), color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE))
+j = np.searchsorted(checkpoints, 60)
+ax.annotate("95% confidence interval", (checkpoints[j], running_mean[j] - 1.96 * nse[j]),
+            xytext=(120, 1.06), color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE))
+ax.annotate("Analytical posterior mean", (20_000, b1[1]), xytext=(2_000, 1.165),
+            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.set(xlabel="Number of draws $M$", ylabel=r"Posterior mean of $\beta_1$", xscale="log",
+       ylim=(1.04, 1.18))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
 
-Multiply by $v^{-(a_0+1)}\exp(-d_0/v)$ on $0<v<1$.
+The estimate settles at the analytical posterior mean, and its confidence interval narrows as $M$ grows.
 
-$$a_1=a_0+n/2,\qquad d_1=d_0+\frac{\sum_i \varepsilon_i^2}{2\Delta t}.$$
+## Numerical standard error and posterior standard deviation
 
-## Optional — Why subtract half the variance?
+```{python}
+#| label: plot-mc-convergence-2
+fig, ax = plt.subplots()
+ax.plot(checkpoints, nse, color=BLUE, lw=2)
+ax.axhline(exact.std(), color=BROWN, linestyle="--")
+i = np.searchsorted(checkpoints, 100)
+ax.annotate("Numerical standard error", (checkpoints[i], nse[i]), xytext=(300, 0.04),
+            color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE))
+ax.annotate("Posterior standard deviation", (3_000, exact.std()), xytext=(1_000, 0.11),
+            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.set(xlabel="Number of draws $M$", ylabel="Standard deviation or standard error",
+       xscale="log", ylim=(0, 0.12))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
 
-For a standard Normal shock, $E[e^{aZ}]=e^{a^2/2}$. With $a=\sqrt{vT}$,
+The posterior standard deviation stays at 0.09. Our uncertainty about $\beta_1$ comes from the 72 months of data.
 
-$$E^{\mathbb Q}[S_T\mid v]=S_0e^{(r-v/2)T}e^{vT/2}=S_0e^{rT}.$$
+## A model where we cannot draw from the posterior
 
-Discounting at rate $r$ gives $S_0$. This is a check on the simulation.
+Monte Carlo integration needs draws from the posterior. We now look at a
+model where we cannot draw from the posterior.
+
+. . .
+
+$N=1510$ daily excess returns of the US stock market from January 2019
+to December 2024, in percent. Daily returns have heavier tails than the
+Normal distribution.
+
+$$y_i\sim t_4(0,\sigma^2),\qquad i=1,\ldots,N$$
+
+We fix the mean at zero and the degrees of freedom at four, so that
+$\sigma^2$ is the only unknown parameter.
+
+. . .
+
+Three methods need only the non-normalised posterior: numerical
+integration on a grid, importance sampling and rejection sampling.
+
+## The non-normalised posterior
+
+As in every model so far, the posterior is proportional to the likelihood
+times the prior. Here the likelihood is the product of the Student-$t$
+densities of the $N$ daily returns.
+
+$$p^\star(\sigma^2\mid y)=\left(\frac{1}{\sigma^2}\right)^{N/2}
+\prod_{i=1}^N\left(1+\frac{y_i^2}{4\sigma^2}\right)^{-5/2}p(\sigma^2)$$
+
+. . .
+
+This is not the kernel of a known distribution. We can evaluate
+$p^\star(\sigma^2\mid y)$ at any value of $\sigma^2$, so we can plot it.
+But we cannot draw from the posterior.
+
+## The prior
+
+$$\sigma^2\sim IG(a_0,d_0)$$
+
+- $a_0=1.5$, so that the prior mean $d_0/(a_0-1)$ exists, but the prior variance does not. The prior is therefore very wide.
+- $d_0=(a_0-1)\,\hat\sigma^2_{ML}=0.36$, so that the prior mean equals the maximum likelihood estimate $\hat\sigma^2_{ML}=0.727$.
+- We find $\hat\sigma^2_{ML}$ as the maximum of the log-likelihood on a grid.
+
+## Approximating the posterior mean from the grid
+
+The model has one parameter, so a grid works. We evaluate
+$p^\star(\sigma^2\mid y)$ at grid points $\sigma^2_1,\ldots,\sigma^2_G$
+and approximate the posterior mean
+
+$$E(\sigma^2\mid y)=\frac{\int\sigma^2\,p^\star(\sigma^2\mid y)\,d\sigma^2}
+{\int p^\star(\sigma^2\mid y)\,d\sigma^2}$$
+
+by replacing both integrals by sums over the grid.
+
+. . .
+
+**Trapezoid rule:** connect the values of the function at neighbouring
+grid points by straight lines and add up the areas of the resulting trapezoids.
+
+. . .
+
+Two numerical details: work with the log-likelihood, and subtract its
+maximum before applying the exponential function.
+
+## The trapezoid rule
+
+```{python}
+#| label: plot-trapezoid
+coarse = np.linspace(0.62, 0.84, 9)
+coarse_density = np.interp(coarse, grid, post_grid)
+fig, ax = plt.subplots()
+ax.plot(grid, post_grid, color=BLUE, lw=2)
+for left, right, f_left, f_right in zip(coarse[:-1], coarse[1:], coarse_density[:-1], coarse_density[1:]):
+    ax.fill([left, left, right, right], [0, f_left, f_right, 0], color=BROWN, alpha=0.25,
+            edgecolor=BROWN)
+ax.plot(coarse, coarse_density, "o", color=BROWN)
+ax.annotate("Posterior density", (0.70, np.interp(0.70, grid, post_grid)), xytext=(0.61, 9.5),
+            color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE))
+ax.annotate("Trapezoids", (0.77, 2.5), xytext=(0.80, 7),
+            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.axvline(mean_true, color=GREY, linestyle="--")
+ax.annotate("Posterior mean", (mean_true, 1.5), xytext=(0.61, 5.5),
+            color=GREY, arrowprops=dict(arrowstyle="-", color=GREY))
+ax.set(xlabel=r"$\sigma^2$", ylabel="Density", xlim=(0.6, 0.86))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+Nine grid points for illustration, 2,001 in the computation. The grid gives $E(\sigma^2\mid y)=0.726$, the true value for the methods below.
+
+## Why not a grid?
+
+With $G$ grid points for each parameter, a model with $d$ parameters needs
+$G^d$ evaluations of the posterior kernel. Here $G=20$ and one
+microsecond per evaluation.
+
+| Model | Parameters $d$ | Grid points $20^d$ | Computing time |
+|:--|--:|--:|--:|
+| Coin, Lecture 1 | 1 | 20 | instant |
+| Bank regression, Lecture 2 | 3 | 8,000 | 0.01 seconds |
+| Regression with 7 regressors | 9 | $5\times10^{11}$ | 6 days |
+| Regression with 8 regressors | 10 | $10^{13}$ | 118 days |
+| Regression with 10 regressors | 12 | $4\times10^{15}$ | 130 years |
+
+Monte Carlo methods use far fewer points and choose them at random.
+
+## Importance sampling: the idea
+
+We want to average over draws from the posterior, but we cannot draw from it.
+
+. . .
+
+Importance sampling draws from another distribution instead, the
+**importance density** $q$, from which we can draw. This is a sample from
+the wrong distribution.
+
+- Values of $\theta$ where $q$ is larger than the posterior appear too often in it.
+- Values of $\theta$ where $q$ is smaller appear too rarely.
+
+. . .
+
+Importance sampling corrects this with weights: each draw is weighted by
+the ratio of the posterior to $q$. Expectations are then computed as
+weighted averages of the draws.
+
+## The weight function
+
+The posterior expectation is a ratio of two integrals over the
+non-normalised posterior.
+
+$$E(h(\theta)\mid y)
+=\frac{\int h(\theta)\,p^\star(\theta\mid y)\,d\theta}{\int p^\star(\theta\mid y)\,d\theta}$$
+
+. . .
+
+Multiply and divide the integrand of the numerator by ${\color{#aa8066}{q(\theta)}}$.
+
+$$\int h(\theta)\,p^\star(\theta\mid y)\,d\theta
+=\int h(\theta)\,\frac{p^\star(\theta\mid y)}{{\color{#aa8066}{q(\theta)}}}\,{\color{#aa8066}{q(\theta)}}\,d\theta
+=E_{{\color{#aa8066}{q}}}\left[h(\theta)\,{\color{#527a99}{w(\theta)}}\right]$$
+
+. . .
+
+Here ${\color{#527a99}{w(\theta)}}=p^\star(\theta\mid y)/q(\theta)$ is the **weight function**.
+
+## A ratio of two expectations
+
+The same step for the denominator gives
+
+$$\int p^\star(\theta\mid y)\,d\theta=E_{{\color{#aa8066}{q}}}\left[{\color{#527a99}{w(\theta)}}\right].$$
+
+. . .
+
+Therefore
+
+$$E(h(\theta)\mid y)=\frac{E_{{\color{#aa8066}{q}}}\left[h(\theta)\,{\color{#527a99}{w(\theta)}}\right]}{E_{{\color{#aa8066}{q}}}\left[{\color{#527a99}{w(\theta)}}\right]}.$$
+
+. . .
+
+To compute the weight of a draw we evaluate $p^\star(\theta\mid y)$ and
+$q(\theta)$ at this draw. We can evaluate $p^\star(\theta\mid y)$ at any
+value of $\theta$, even though we cannot draw from the posterior. Draws
+are needed only from $q(\theta)$.
+
+## The importance sampling estimator
+
+With independent draws $\theta^{(1)},\ldots,\theta^{(M)}$ from $q(\theta)$,
+
+$$\widehat h_{IS}=\frac{\frac1M\sum_{m=1}^Mh(\theta^{(m)})\,w(\theta^{(m)})}
+{\frac1M\sum_{m=1}^Mw(\theta^{(m)})}
+=\sum_{m=1}^M\omega^{(m)}h(\theta^{(m)}),\qquad
+\omega^{(m)}=\frac{w(\theta^{(m)})}{\sum_{j=1}^Mw(\theta^{(j)})}.$$
+
+. . .
+
+- The normalising constant of the posterior cancels in the ratio. The same holds for the normalising constant of $q$.
+- $\widehat h_{IS}$ is a ratio of two unbiased estimators. It is not unbiased, but it is consistent.
+
+## Importance sampling in four steps
+
+1. Draw $\theta^{(1)},\ldots,\theta^{(M)}$ from $q(\theta)$.
+2. Compute the logarithm of the weight of each draw, $\log p^\star(\theta^{(m)}\mid y)-\log q(\theta^{(m)})$.
+3. Subtract the largest of these values and apply the exponential function. The common factor cancels in the ratio.
+4. Compute the weighted average of the $h(\theta^{(m)})$.
+
+## How to choose the importance density
+
+- If $q(\theta)$ is proportional to the posterior, the weights are constant and we are back to direct sampling.
+- **Guideline:** choose $q(\theta)$ as close as possible to the posterior and such that the weights stay finite.
+- **Location and spread.** $q$ should have the same location as the posterior. Its spread should be a little larger to prevent large weights.
+- **Tails.** $q$ should have heavier tails than the posterior. This avoids extreme weights in the tails.
+- **Check the weights.** Be sure that the result is not determined by a single draw with a relative weight close to one.
+
+## Three importance densities
+
+One that is too wide, one that matches the posterior, and one that lies in
+the wrong place.
+
+1. **The prior**, $q(\sigma^2)=p(\sigma^2)$. The weight function is then the likelihood. The prior must be proper.
+2. **A Student-$t$ approximation**, $q(\sigma^2)=t_5(m,S)$, where $m$ and $S$ approximate the posterior mean and variance. We obtain them from a first run with draws from the prior.
+3. **An approximate model.** Replace the Student-$t$ errors by Normal errors with the same variance. This model allows a conjugate analysis and gives
+
+$$q(\sigma^2)=IG\left(a_0+\frac N2,\;\left(d_0+\frac12\sum_{i=1}^Ny_i^2\right)\frac{\nu-2}{\nu}\right).$$
+
+## The importance densities and the posterior
+
+```{python}
+#| label: plot-importance-densities
+fig, ax = plt.subplots()
+ax.plot(grid, post_grid, color=BLUE, lw=2.5)
+ax.plot(grid, proposals["Prior"].pdf(grid), color=BROWN, lw=2, linestyle=":")
+ax.plot(grid, proposals["Student-t"].pdf(grid), color=BROWN, lw=2, linestyle="-.")
+ax.plot(grid, proposals["Approximate model"].pdf(grid), color=GREY, lw=2, linestyle=":")
+ax.annotate("Posterior", (0.70, post_grid[np.searchsorted(grid, 0.70)]), xytext=(0.58, 10),
+            color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE))
+ax.annotate("Student-t", (0.76, proposals["Student-t"].pdf(0.76)), xytext=(0.78, 9),
+            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.annotate("Prior", (0.62, proposals["Prior"].pdf(0.62)), xytext=(0.58, 3),
+            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.annotate("Approximate model", (0.85, proposals["Approximate model"].pdf(0.85)),
+            xytext=(0.88, 11), color=GREY, arrowprops=dict(arrowstyle="-", color=GREY))
+ax.set(xlabel=r"$\sigma^2$", ylabel="Density", xlim=(0.55, 1.0))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+The prior is spread over a much wider range. The density from the approximate model lies in the wrong place.
+
+## The prior as importance density
+
+The prior spreads its draws over a much wider range than the posterior.
+
+. . .
+
+The weight of a prior draw is its likelihood, and the likelihood is
+practically zero outside the narrow range of the posterior. Most prior
+draws therefore receive a weight close to zero.
+
+. . .
+
+With $M=2000$ draws from the prior
+
+- the estimate is 0.7246, and the value from the grid is 0.7258,
+- 93% of the draws have a weight below 1% of the largest weight.
+
+## Rejection sampling
+
+Importance sampling does not produce a sample from the posterior. It
+produces weighted draws from $q$.
+
+. . .
+
+Rejection sampling also uses draws from another density $q(\theta)$. For
+each draw it decides at random whether to keep the draw or to discard it.
+The probability of keeping the draw is proportional to the ratio of the
+posterior to $q$ at this draw. The draws that are kept are a sample from
+the posterior itself.
+
+. . .
+
+Choose $q(\theta)$ with heavier tails than the posterior and a constant $K$ such that
+
+$$p^\star(\theta\mid y)\le K\,q(\theta)\qquad\text{for all }\theta.$$
+
+## The rejection sampling algorithm
+
+1. Draw a candidate $\tilde\theta$ from $q(\theta)$.
+2. Draw $u$ from the uniform distribution on $(0,1)$.
+3. If $u\,K\,q(\tilde\theta)<p^\star(\tilde\theta\mid y)$, accept the candidate as a draw from the posterior.
+4. Otherwise reject it and go back to step 1.
+
+. . .
+
+- The normalising constant of the posterior need not be known. It is absorbed into the constant $K$.
+- If $q(\theta)$ equals the posterior, every candidate is accepted and we are back to direct sampling.
+- The accepted draws are independent draws from the posterior. Monte Carlo integration applies to them.
+
+## Rejection sampling for the returns model
+
+20,000 candidates for each $q$. $K$ is the largest value of
+$p^\star(\sigma^2\mid y)/q(\sigma^2)$ on the grid. The value from the grid is 0.7258.
+
+```{python}
+#| label: rejection-table
+#| output: asis
+print("| $q$ | Candidates | Accepted | Share accepted | Mean of accepted draws |")
+print("|:--|--:|--:|--:|--:|")
+for name, draws in accepted.items():
+    print(f"| {name} | 20,000 | {len(draws):,} | {len(draws) / 20_000:.1%} | {draws.mean():.4f} |")
+```
+
+
+- Like importance sampling, rejection sampling relies on $q$ being reasonably close to the posterior.
+- It is very difficult to choose an appropriate $q$ if the dimension of $\theta$ is high.
+
+## Comparing the methods
+
+Estimates of $E(\sigma^2\mid y)$ with $M=100$, 500 and 2,000 draws, each case repeated 100 times.
+
+```{python}
+#| label: plot-comparison
+rng = np.random.default_rng(SEED)
+REPS, SIZES = 100, [100, 500, 2000]
+results, labels, max_weight = [], [], {}
+for name in proposals:
+    for M in SIZES:
+        runs = [importance_sampling(name, M, rng) for _ in range(REPS)]
+        results.append([est for est, _ in runs])
+        labels.append(f"{name.replace('Approximate model', 'Approx.')}\nM={M}")
+        max_weight[(name, M)] = np.median([omega.max() for _, omega in runs])
+for M in SIZES:
+    results.append([rejection_sampling("Student-t", M, rng).mean() for _ in range(REPS)])
+    labels.append(f"Rejection\nM={M}")
+
+fig, ax = plt.subplots(figsize=(12, 5.4))
+ax.boxplot(results, showfliers=False, medianprops=dict(color=BLUE))
+ax.axhline(mean_true, color=BROWN, linestyle="--")
+ax.set_xticks(range(1, len(labels) + 1))
+ax.set_xticklabels(labels, fontsize=11)
+ax.set(ylabel=r"Estimate of $E(\sigma^2\mid y)$")
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+## What the comparison shows
+
+- **Prior.** The estimates are centred at the true value, but they vary a lot. Most prior draws receive a weight close to zero.
+- **Student-$t$.** It is much better. With $M=2000$ the standard deviation is 0.0007, a quarter of that of the prior.
+- **Approximate model.** The estimates are biased, even with $M=2000$. A single draw carries a large share of the total weight, 26% in the median run.
+- **Rejection sampling.** With the Student-$t$ density it is about as accurate as importance sampling with the same density.
+- **More draws** help when the importance density is good. They do not repair a poor one.
+
+## What did we learn today?
+
+::: {.learning-summary}
+1. Posterior means, variances and probabilities are conditional expectations $E(h(\theta)\mid y)$.
+2. With independent draws from the posterior, Monte Carlo integration estimates them by a sample average.
+3. More draws reduce the Monte Carlo error. They do not reduce the posterior uncertainty.
+4. If we cannot draw from the posterior, we can still evaluate the non-normalised posterior. With one or two parameters a grid is enough.
+5. Importance sampling weights draws from another density $q(\theta)$. Rejection sampling accepts only some of them. Both depend on the choice of $q$.
+:::
+
+. . .
+
+**Reading** · Koop (2003), Section 3.8 · Geweke (1989) · Robert and Casella (2004), Chapters 2 and 3

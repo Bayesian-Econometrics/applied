@@ -21,7 +21,7 @@ chapter text for the full explanation and its reading guide for further study.
 |--:|:--|
 | 1 | [Introduction: the Bayesian paradigm](01-introduction.qmd) |
 | 2 | [The linear regression model](02-linear-regression.qmd) |
-| 3 | [Monte Carlo integration and importance sampling](03-monte-carlo-importance-sampling.qmd) |
+| 3 | [Monte Carlo integration, importance and rejection sampling](03-monte-carlo-importance-sampling.qmd) |
 | 4 | [Gibbs sampling](04-gibbs-sampling.qmd) |
 | 5 | [Metropolis–Hastings and NUTS sampling](05-metropolis-hastings-nuts.qmd) |
 | 6 | Minnesota priors |
