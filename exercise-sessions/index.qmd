@@ -58,7 +58,7 @@ Without installation, the notebooks for Lectures 1 to 4 also run in the browser 
 
 - [Exercise Session 2 — Conjugate Bayesian regression](02-linear-regression.qmd)
 
-- [Exercise Session 3 — Vanilla Monte Carlo](03-monte-carlo-importance-sampling.qmd)
+- [Exercise Session 3 — Monte Carlo integration, importance and rejection sampling](03-monte-carlo-importance-sampling.qmd)
 
 - [Exercise Session 4 — Programming a Gibbs sampler](04-gibbs-sampling.qmd)
 
