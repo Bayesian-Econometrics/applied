@@ -39,7 +39,7 @@ factors = pd.read_parquet(DATA / "ff_factors_monthly.parquet")
 industries = pd.read_parquet(DATA / "ff_industry49_monthly.parquet")
 panel = pd.merge(factors[["mkt_rf", "rf"]], industries[["banks"]],
                  left_index=True, right_index=True)
-panel = panel.loc["2015-01-01":"2019-12-31"].dropna()
+panel = panel.loc["2019-01-01":"2024-12-31"].dropna()
 y = (panel["banks"] - panel["rf"]).to_numpy()
 X = np.column_stack([np.ones(len(panel)), panel["mkt_rf"].to_numpy()])
 n = X.shape[0]
@@ -522,21 +522,6 @@ $$\beta\mid\sigma^2\sim N_{k+1}\left(0,g\,\sigma^2(X^\top X)^{-1}\right)
 - If $g\to\infty$, $b_1\to\hat\beta$, and if $g\to0$, $b_1\to0$
 - The g-prior still requires $X^\top X$ to be invertible
 
-## The noninformative prior as a limit
-
-A noninformative version of the conjugate prior makes $B_0$ big. A common
-way is $B_0^{-1}=\frac1\tau I_{k+1}$ with $\frac1\tau\to0$.
-
-. . .
-
-$p(\beta,\sigma^2)\propto1/\sigma^2$ is the conjugate prior kernel with
-
-$$B_0^{-1}=0,\qquad d_0=0,\qquad a_0=-\frac{k+1}{2}.$$
-
-- The update formulas then give the posterior under the noninformative prior, with $2a_1=n-k-1$ degrees of freedom
-- $a_0=-(k+1)/2$ is outside the range of a proper Inverse-Gamma: an argument about the kernel, not a limit of proper priors
-- The limit of proper priors is $a_0\to0$, which gives $n$ degrees of freedom
-
 ## Choosing the prior hyperparameters
 
 For each coefficient with prior information, assign a prior mean and a
@@ -549,7 +534,7 @@ $$b_0=E(\beta),\qquad B_0=\frac{a_0-1}{d_0}\operatorname{Var}(\beta).$$
 Prior beliefs may come from theory or from earlier results on similar data
 
 - If theory says $\beta_L\le\beta\le\beta_U$, the prior mean can be the midpoint
-- A prior standard deviation of $(\beta_U-\beta_L)/6$ then implies $P(\beta_L\le\beta\le\beta_U)\approx1$
+- A prior standard deviation of $(\beta_U-\beta_L)/6$ then implies $P(\beta_L\le\beta\le\beta_U)\approx0.997$
 
 ## An annoying aspect of the conjugate prior
 
@@ -561,10 +546,10 @@ $$\operatorname{Var}(\beta\mid\sigma^2)=\sigma^2B_0$$
 
 . . .
 
-To be practical, set $2d_0$ equal to the OLS sum of squared residuals,
-choose $a_0$, for example $2a_0=3$, and deduce $B_0$.
+In the illustration we choose $a_0$ and $d_0$ from a belief about the error
+standard deviation.
 
-To avoid such tricks we need a non-conjugate prior (Lecture 4).
+A non-conjugate prior avoids the link between $\beta$ and $\sigma^2$ altogether (Lecture 4).
 
 ## Prediction
 
@@ -588,6 +573,8 @@ The proof is in the exercise session.
 
 Given $\sigma^2$, the regression line $x_*^\top\beta$ and the new error
 $\varepsilon_*$ are independent.
+Since $\beta\mid\sigma^2,y\sim N_{k+1}(b_1,\sigma^2B_1)$, the regression line
+has variance $x_*^\top(\sigma^2B_1)x_*$.
 
 $$\operatorname{Var}(y_*\mid\sigma^2,y)
 =\underbrace{\sigma^2x_*^\top B_1x_*}_{\text{uncertainty about }\beta}
@@ -606,7 +593,7 @@ simulation in this model.
 
 ## Empirical illustration
 
-- **Dataset:** 60 monthly returns, January 2015 to December 2019, Kenneth French Data Library
+- **Dataset:** 72 monthly returns, January 2019 to December 2024, Kenneth French Data Library
 - **Dependent variable:** excess return of the US banking industry portfolio
 - **Regressor:** excess return of the US stock market
 
@@ -626,10 +613,13 @@ $$b_0=(0,1)^\top$$
 
 . . .
 
-- Prior standard deviations: $0.01$ for $\beta_0$ and $0.5$ for $\beta_1$
-- Error variance: $a_0=3$ and $d_0=0.0032$, so that $E(\sigma^2)=0.0016$
-- This is an error standard deviation of 4% per month
-- $B_0=\frac{a_0-1}{d_0}\operatorname{Var}(\beta)$
+The 48 other industries in 2014–2018: beta 1.01 on average with standard
+deviation 0.29, alpha −0.2% with standard deviation 0.6%, residual standard deviation 3.7%.
+We round to slightly wider values
+
+- Prior standard deviations: $0.5$ for $\beta_1$ and $0.01$ for $\beta_0$
+- Error standard deviation of 4% per month, $E(\sigma^2)=0.0016$
+- $a_0=3$ gives this belief the weight of six observations, and $d_0=(a_0-1)E(\sigma^2)=0.0032$
 
 ## Data and fitted regression line
 
@@ -660,8 +650,8 @@ plt.show()
 ```
 
 Regression line at the posterior mean under the informative prior. At the
-average market return the inner band, for the mean, is ±0.7 percentage points.
-The outer band, for one new month, is ±5.9 percentage points.
+average market return the inner band, for the mean, is ±0.8 percentage points.
+The outer band, for one new month, is ±7.9 percentage points.
 
 ## Prior and posterior means
 
@@ -681,17 +671,17 @@ posterior mean is the OLS estimate.
 
 ## Interpreting the estimates
 
-- **Market beta**: if the market excess return is one percentage point higher, the bank excess return is on average 1.22 points higher
-- **Alpha**: practically zero under both priors
+- **Market beta**: if the market excess return is one percentage point higher, the bank excess return is on average 1.14 points higher
+- **Alpha**: slightly negative under both priors, −0.2% and −0.3% per month
 
 . . .
 
-- **Prior and data**: the posterior mean of $\beta_1$ lies only 7.8% of the way from the OLS estimate to the prior mean
-- The prior for $\beta_1$ counts like about five additional months, and the sample has 60
+- **Prior and data**: the posterior mean of $\beta_1$ lies only 4.7% of the way from the OLS estimate to the prior mean
+- The prior for $\beta_1$ counts like about two additional months, and the sample has 72
 
 . . .
 
-- **Uncertainty**: the posterior standard deviation of $\beta_1$ is about 0.10, the prior standard deviation was 0.5
+- **Uncertainty**: the posterior standard deviation of $\beta_1$ is about 0.09, the prior standard deviation was 0.5
 
 ## Posterior probabilities and intervals
 
@@ -715,16 +705,16 @@ print(f"For the market beta the relevant benchmark is one. The posterior probabi
 
 ## Interpreting the probabilities
 
-- **Beta above one**: $P(\beta_1>1\mid y)=98.2\%$ and the interval $[1.02,1.42]$ excludes one, so banks very likely amplify market movements
-- **Alpha**: $P(\beta_0>0\mid y)=0.49$, the sample does not tell us its sign
+- **Beta above one**: $P(\beta_1>1\mid y)=94.2\%$, so banks likely amplify market movements, but the 95% interval $[0.96,1.32]$ still contains one
+- **Alpha**: $P(\beta_0>0\mid y)=0.30$, a negative alpha is more likely, but the interval contains zero
 
 . . .
 
-- **Two priors**: nearly the same answers, with 60 observations the sample dominates
+- **Two priors**: nearly the same answers, with 72 observations the sample dominates
 
 . . .
 
-- **Classical comparison**: under the noninformative prior, $P(\beta_1\le1\mid y)=1.5\%$ equals the one-sided p-value of the $t$-test of $\beta_1=1$. Same number, different statement
+- **Classical comparison**: under the noninformative prior, $P(\beta_1\le1\mid y)=5.8\%$ equals the one-sided p-value of the $t$-test of $\beta_1=1$. Same number, different statement
 
 ## Prior and posterior for market beta
 
@@ -738,9 +728,9 @@ beta_limits = np.concatenate([beta_prior.ppf([0.005, 0.995]),
 beta_grid = np.linspace(beta_limits.min(), beta_limits.max(), 600)
 fig, ax = plt.subplots()
 ax.plot(beta_grid, beta_prior.pdf(beta_grid), color=GREY, linestyle=":",
-        lw=2, label="Marginal prior")
+        lw=2, label="Prior")
 ax.plot(beta_grid, beta_post.pdf(beta_grid), color=BLUE, lw=2,
-        label="Marginal posterior")
+        label="Posterior")
 ax.fill_between(beta_grid, 0, beta_post.pdf(beta_grid), where=beta_grid > 1,
                 color=BLUE, alpha=0.2)
 ax.axvline(1, color=BROWN, linestyle="--", label="Beta = 1")

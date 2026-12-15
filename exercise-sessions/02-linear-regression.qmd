@@ -353,7 +353,7 @@ probability of a market beta above one was 75.6%. The first statement is
 about a new observation, the second about a coefficient.
 :::
 
-## Homework
+## Additional exercises
 
 ### Show that the predictive distribution is Student-$t$
 
