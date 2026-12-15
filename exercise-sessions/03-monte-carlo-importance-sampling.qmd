@@ -1,5 +1,5 @@
 ---
-title: "Lecture 3: Monte Carlo integration and importance sampling"
+title: "Exercise Session 3: Monte Carlo integration and importance sampling"
 subtitle: "Python exercise session"
 ---
 

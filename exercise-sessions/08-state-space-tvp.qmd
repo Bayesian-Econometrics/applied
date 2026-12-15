@@ -1,5 +1,5 @@
 ---
-title: "Week 8: TVP filter"
+title: "Exercise Session 8: TVP filter"
 subtitle: "Python exercise session"
 ---
 

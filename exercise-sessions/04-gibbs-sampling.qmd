@@ -1,5 +1,5 @@
 ---
-title: "Lecture 4: Programming a Gibbs sampler"
+title: "Exercise Session 4: Programming a Gibbs sampler"
 subtitle: "Python exercise session"
 ---
 

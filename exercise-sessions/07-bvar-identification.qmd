@@ -1,5 +1,5 @@
 ---
-title: "Week 7: BVAR lab"
+title: "Exercise Session 7: BVAR lab"
 subtitle: "Python exercise session"
 ---
 

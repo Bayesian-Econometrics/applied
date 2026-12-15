@@ -1,5 +1,5 @@
 ---
-title: "Lecture 1: Grid approximation of the posterior"
+title: "Exercise Session 1: Grid approximation of the posterior"
 subtitle: "Python exercise session"
 ---
 

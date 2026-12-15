@@ -1,5 +1,5 @@
 ---
-title: "Week 6: Prior tuning"
+title: "Exercise Session 6: Prior tuning"
 subtitle: "Python exercise session"
 ---
 

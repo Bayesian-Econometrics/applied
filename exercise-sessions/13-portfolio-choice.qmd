@@ -1,5 +1,5 @@
 ---
-title: "Week 13: Robust allocation"
+title: "Exercise Session 13: Robust allocation"
 subtitle: "Python exercise session"
 ---
 

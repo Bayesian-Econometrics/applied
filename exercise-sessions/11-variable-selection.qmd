@@ -1,5 +1,5 @@
 ---
-title: "Week 11: SSVS sampler"
+title: "Exercise Session 11: SSVS sampler"
 subtitle: "Python exercise session"
 ---
 

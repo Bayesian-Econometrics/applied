@@ -54,32 +54,32 @@ Without installation, the notebooks for Lectures 1 to 4 also run in the browser 
 
 ## Exercise sessions
 
-- [Lecture 1 — Grid approximation of the posterior](01-introduction.qmd)
+- [Exercise Session 1 — Grid approximation of the posterior](01-introduction.qmd)
 
-- [Lecture 2 — Conjugate Bayesian regression](02-linear-regression.qmd)
+- [Exercise Session 2 — Conjugate Bayesian regression](02-linear-regression.qmd)
 
-- [Lecture 3 — Vanilla Monte Carlo](03-monte-carlo-importance-sampling.qmd)
+- [Exercise Session 3 — Vanilla Monte Carlo](03-monte-carlo-importance-sampling.qmd)
 
-- [Lecture 4 — Programming a Gibbs sampler](04-gibbs-sampling.qmd)
+- [Exercise Session 4 — Programming a Gibbs sampler](04-gibbs-sampling.qmd)
 
-- [Lecture 5 — HMC versus MH](05-metropolis-hastings-nuts.qmd)
+- [Exercise Session 5 — HMC versus MH](05-metropolis-hastings-nuts.qmd)
 
-- Lecture 6 — Prior tuning
+- Exercise Session 6 — Prior tuning
 
-- Lecture 7 — BVAR lab
+- Exercise Session 7 — BVAR lab
 
-- Lecture 8 — TVP filter
+- Exercise Session 8 — TVP filter
 
-- Lecture 9 — Backtesting
+- Exercise Session 9 — Backtesting
 
-- Lecture 10 — Policy impact
+- Exercise Session 10 — Policy impact
 
-- Lecture 11 — SSVS sampler
+- Exercise Session 11 — SSVS sampler
 
-- Lecture 12 — SV sampler
+- Exercise Session 12 — SV sampler
 
-- Lecture 13 — Robust allocation
+- Exercise Session 13 — Robust allocation
 
-- Lecture 14 — Non-linear Bayes
+- Exercise Session 14 — Non-linear Bayes
 
-- Lecture 15 — Review and troubleshooting
+- Exercise Session 15 — Review and troubleshooting

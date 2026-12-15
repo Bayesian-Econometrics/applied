@@ -1,5 +1,5 @@
 ---
-title: "Week 15: Review and troubleshooting"
+title: "Exercise Session 15: Review and troubleshooting"
 subtitle: "Python exercise session"
 ---
 

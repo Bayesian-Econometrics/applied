@@ -1,5 +1,5 @@
 ---
-title: "Lecture 2: Conjugate Bayesian regression"
+title: "Exercise Session 2: Conjugate Bayesian regression"
 subtitle: "Python exercise session"
 ---
 
