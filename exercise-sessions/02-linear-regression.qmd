@@ -5,7 +5,7 @@ subtitle: "Python exercise session"
 
 [Chapter text](../lecture-notes/02-linear-regression.qmd) · [Fixed course schedule](../course-information.qmd#weekly-plan)
 
-[Download student notebook](../downloads/week-02-student.ipynb){download="week-02-student.ipynb"} · Solution notebook (available after the session)
+[Download student notebook](../downloads/week-02-student.ipynb){download="week-02-student.ipynb"} · [Download solution notebook](../downloads/week-02-solution.ipynb){download="week-02-solution.ipynb"}
 
 Open the student notebook in Jupyter. For each task, try the calculation
 before opening the solution. Run the setup cell before Python 1.
@@ -142,51 +142,98 @@ For the conjugate prior take $b_0=(0,1)^\top$, $B_0=I_2$, $a_0=3$ and $d_0=2$.
 ::: {.callout-note collapse="true"}
 ## Show the calculation
 
-**1. Sample cross products.** With an intercept and market returns
-$(-1,-1,1,1)$, the columns of $X$ have inner product $-1-1+1+1=0$.
-Each column has a sum of squares of four.
+**1. The matrices.** The first column of $X$ is the intercept, the second
+the market return.
+
+$$X=\begin{pmatrix}1&-1\\1&-1\\1&1\\1&1\end{pmatrix},\qquad
+y=\begin{pmatrix}-2\\-1\\1\\2\end{pmatrix}.$$
+
+$X^\top$ turns the columns of $X$ into rows. Each entry of $X^\top X$ is
+one row of $X^\top$ times one column of $X$: multiply element by element
+and add up over the four months.
 
 $$
-X^\top X=\begin{pmatrix}4&0\\0&4\end{pmatrix},\qquad
-X^\top y=\begin{pmatrix}-2-1+1+2\\2+1+1+2\end{pmatrix}
+X^\top X=\begin{pmatrix}1&1&1&1\\-1&-1&1&1\end{pmatrix}
+\begin{pmatrix}1&-1\\1&-1\\1&1\\1&1\end{pmatrix}
+=\begin{pmatrix}1+1+1+1&-1-1+1+1\\-1-1+1+1&1+1+1+1\end{pmatrix}
+=\begin{pmatrix}4&0\\0&4\end{pmatrix}.
+$$
+
+- Top left: ones times ones, which counts the months, $4$.
+- Off-diagonal: ones times market returns, which is the sum of the market returns, $0$.
+- Bottom right: market returns times market returns, which is the sum of the squared market returns, $4$.
+
+$X^\top y$ works the same way, with $y$ as the only column.
+
+$$
+X^\top y=\begin{pmatrix}1&1&1&1\\-1&-1&1&1\end{pmatrix}
+\begin{pmatrix}-2\\-1\\1\\2\end{pmatrix}
+=\begin{pmatrix}-2-1+1+2\\(-1)(-2)+(-1)(-1)+(1)(1)+(1)(2)\end{pmatrix}
 =\begin{pmatrix}0\\6\end{pmatrix}.
 $$
 
-**2. Noninformative prior.** $\hat\beta=(X^\top X)^{-1}X^\top y=(0,1.5)^\top$.
-The fitted values are $(-1.5,-1.5,1.5,1.5)^\top$ and the residuals
-$(-0.5,0.5,-0.5,0.5)^\top$. With $\nu=n-k-1=2$,
+The first entry is the sum of the returns, the second the sum of market
+return times return.
 
-$$s^2=\frac{4(0.25)}{2}=0.5,\qquad
-\beta_1\mid y\sim t_2\left(1.5,\frac{0.5}{4}\right)=t_2(1.5,0.125).$$
+The off-diagonal entry is zero because the market returns sum to zero.
+
+**2. Noninformative prior.** Since $X^\top X=4I_2$, its inverse is
+$(X^\top X)^{-1}=\frac14I_2$.
+
+$$\hat\beta=(X^\top X)^{-1}X^\top y=\frac14\begin{pmatrix}0\\6\end{pmatrix}
+=\begin{pmatrix}0\\1.5\end{pmatrix}.$$
+
+The fitted values are $\hat y_i=0+1.5\,x_{i1}$, that is
+$(-1.5,-1.5,1.5,1.5)$. The residuals $y_i-\hat y_i$ are
+$(-0.5,0.5,-0.5,0.5)$. With $\nu=n-k-1=4-1-1=2$,
+
+$$s^2=\frac{\text{sum of squared residuals}}{\nu}=\frac{4\times0.25}{2}=0.5.$$
+
+The marginal posterior is $t_\nu\left(\hat\beta,s^2(X^\top X)^{-1}\right)$.
+For $\beta_1$ take the second element of $\hat\beta$ and the second
+diagonal element of $s^2(X^\top X)^{-1}$, which is $0.5\times\frac14=0.125$.
+
+$$\beta_1\mid y\sim t_2(1.5,\;0.125).$$
 
 The posterior mean is the OLS estimate 1.5. The variance requires
 $\nu>2$, so it does not exist here. Two degrees of freedom leave very
 heavy tails.
 
-**3. Conjugate prior.** Since $B_0^{-1}=I_2$,
+**3. Conjugate prior.** Since $B_0=I_2$, also $B_0^{-1}=I_2$.
 
-$$
-\begin{aligned}
-B_1&=(I_2+4I_2)^{-1}=\tfrac15I_2,\\
-b_1&=\tfrac15\left[(0,1)^\top+(0,6)^\top\right]=(0,1.4)^\top.
-\end{aligned}
-$$
+$$B_1=\left(B_0^{-1}+X^\top X\right)^{-1}=(I_2+4I_2)^{-1}=(5I_2)^{-1}=\frac15I_2.$$
 
-The weights are $B_1B_0^{-1}=\frac15I_2$ for the prior and
-$B_1X^\top X=\frac45I_2$ for the data. For the slope,
-$\frac15(1)+\frac45(1.5)=1.4$. The prior counts like one observation
-and the sample like four.
+$$B_0^{-1}b_0+X^\top y=\begin{pmatrix}0\\1\end{pmatrix}+\begin{pmatrix}0\\6\end{pmatrix}
+=\begin{pmatrix}0\\7\end{pmatrix},\qquad
+b_1=B_1\begin{pmatrix}0\\7\end{pmatrix}=\begin{pmatrix}0\\1.4\end{pmatrix}.$$
 
-**4. Error variance.** $a_1=3+4/2=5$. With $y^\top y=4+1+1+4=10$,
-$b_0^\top B_0^{-1}b_0=1$ and $b_1^\top B_1^{-1}b_1=5(1.4)^2=9.8$,
+The weight of the prior is $B_1B_0^{-1}=\frac15I_2$ and the weight of
+the data is $B_1X^\top X=\frac45I_2$. For the slope,
 
-$$d_1=2+\tfrac12(10+1-9.8)=2.6.$$
+$$E(\beta_1\mid y)=\frac15\times1+\frac45\times1.5=0.2+1.2=1.4.$$
 
-As a check, the other expression gives
-$\nu s^2+(\hat\beta-b_0)^\top[B_0+(X^\top X)^{-1}]^{-1}(\hat\beta-b_0)
-=1+0.5^2/1.25=1.2$, which is the same increase of $1.2/2$.
+The prior counts like one observation and the sample like four.
 
-$$\beta_1\mid y\sim t_{10}\left(1.4,\frac{2.6}{5}\cdot\frac15\right)=t_{10}(1.4,0.104).$$
+**4. Error variance.** The shape is $a_1=a_0+n/2=3+4/2=5$. For the scale
+use $d_1=d_0+\frac12\left\{y^\top y+b_0^\top B_0^{-1}b_0-b_1^\top B_1^{-1}b_1\right\}$.
+
+- $y^\top y=(-2)^2+(-1)^2+1^2+2^2=10$.
+- $b_0^\top B_0^{-1}b_0=0^2+1^2=1$.
+- $B_1^{-1}=5I_2$, so $b_1^\top B_1^{-1}b_1=5\,(0^2+1.4^2)=5\times1.96=9.8$.
+
+$$d_1=2+\frac12(10+1-9.8)=2+0.6=2.6.$$
+
+As a check, the second form of $d_1$ gives the same value.
+Here $\nu s^2=2\times0.5=1$ and $\hat\beta-b_0=(0,0.5)^\top$. The matrix
+$B_0+(X^\top X)^{-1}=I_2+\frac14I_2=1.25\,I_2$ has the inverse $0.8\,I_2$,
+so the quadratic form is $0.8\times0.5^2=0.2$. Then
+$d_1=2+\frac12(1+0.2)=2.6$.
+
+The marginal posterior is $t_{2a_1}\left(b_1,\frac{d_1}{a_1}B_1\right)$.
+For $\beta_1$ the degrees of freedom are $2a_1=10$, the location is 1.4
+and the scale is $\frac{2.6}{5}\times\frac15=0.104$.
+
+$$\beta_1\mid y\sim t_{10}(1.4,\;0.104).$$
 
 Compared with part 2, the location moves from 1.5 towards the prior mean
 of one, and the degrees of freedom rise from 2 to 10. The prior adds
