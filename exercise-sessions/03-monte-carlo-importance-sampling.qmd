@@ -29,73 +29,101 @@ The lecture stated that the accepted draws of rejection sampling are a
 sample from the posterior. Prove it for a single parameter $\theta$.
 
 A candidate $\tilde\theta$ is drawn from $q(\theta)$, and independently
-$u$ from the uniform distribution on $(0,1)$. Let $A$ be the event that
-the candidate is accepted,
+$u$ from the uniform distribution on $(0,1)$. The candidate is accepted if
 
-$$A:\qquad u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}.$$
+$$u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}.$$
 
-1. Why is the right-hand side a number between zero and one? Show that the probability of accepting a given candidate $\tilde\theta=\theta$ is $P(A\mid\tilde\theta=\theta)=p^\star(\theta\mid y)/\{K\,q(\theta)\}$.
-2. Compute $P(\tilde\theta\le c\text{ and }A)$ and $P(A)$.
-3. Show that $P(\tilde\theta\le c\mid A)$ is the posterior distribution function at $c$.
+We write $\tilde\theta$ for the random candidate and $\theta$ for a fixed
+value. $\tilde\theta$ plays the role of a random variable $X$, and
+$\theta$ the role of a value $x$ in $P(X\le x)$.
+
+1. How likely is it that a candidate at a given value $\theta$ is accepted?
+2. With what density do accepted candidates appear?
+3. Show that the distribution function of the accepted candidates, $P\big(\tilde\theta\le c\mid u<p^\star(\tilde\theta\mid y)/\{K\,q(\tilde\theta)\}\big)$, is the posterior distribution function at $c$.
 4. What share of the candidates is accepted? Use your answer to explain why only 2.9% of the prior draws were accepted in the lecture.
+5. With what density do rejected candidates appear? Where do they come from?
 
 ::: {.callout-note collapse="true"}
 ## Show the proof
 
-**1. The acceptance probability of one candidate.** By construction
-$p^\star(\theta\mid y)\le K\,q(\theta)$ for all $\theta$, so the ratio
-$p^\star(\theta\mid y)/\{K\,q(\theta)\}$ is never larger than one. It is
-not negative, because densities are not negative.
+**The goal.** We want to show that an accepted candidate $\tilde\theta$
+has the posterior distribution. A distribution is fixed by its
+distribution function, so we compute the probability that an accepted
+candidate $\tilde\theta$ lies below some value $c$. By the definition of
+a conditional probability,
 
-For a uniform $u$ on $(0,1)$ and a number $a$ between zero and one,
-$P(u<a)=a$: the probability is the length of the interval $(0,a)$. Given
-the candidate $\tilde\theta=\theta$, the right-hand side of $A$ is such a
-number $a$. Therefore
+$$P\left(\tilde\theta\le c\;\middle|\;u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)
+=\frac{P\left(\tilde\theta\le c,\;u<\dfrac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)}
+{P\left(u<\dfrac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)}.$$
 
-$$P(A\mid\tilde\theta=\theta)=\frac{p^\star(\theta\mid y)}{K\,q(\theta)}.$$
+The numerator is the probability that the candidate lies below $c$ and
+is accepted. The denominator is the probability that it is accepted.
+Both depend on how often a candidate is accepted. So we first ask how
+likely it is that a given candidate is accepted.
 
-**2. Two probabilities.** The candidate has density $q(\theta)$. To get
-the probability that the candidate lies below $c$ *and* is accepted, we
-multiply the acceptance probability of each value $\theta$ by the
-density of that value and integrate over all $\theta\le c$.
+**1. A candidate at $\theta$ is accepted with probability $p^\star(\theta\mid y)/\{K\,q(\theta)\}$.**
+Fix the candidate at a value $\theta$. Since $K\,q$ lies above $p^\star$,
+the ratio $p^\star(\theta\mid y)/\{K\,q(\theta)\}$ is a number between
+zero and one. The candidate is accepted if the uniform $u$ falls below
+this number. For a uniform $u$ on $(0,1)$, $P(u<z)=z$ for every $z$
+between zero and one, because the probability is the length of the
+interval $(0,z)$. So
 
-$$P(\tilde\theta\le c\text{ and }A)
-=\int_{-\infty}^{c}\frac{p^\star(\theta\mid y)}{K\,q(\theta)}\,q(\theta)\,d\theta
-=\frac1K\int_{-\infty}^{c}p^\star(\theta\mid y)\,d\theta.$$
+$$P\left(u<\frac{p^\star(\theta\mid y)}{K\,q(\theta)}\right)=\frac{p^\star(\theta\mid y)}{K\,q(\theta)}.$$
 
-The density $q(\theta)$ cancels. The probability of being accepted at all
-is the same integral over all values of $\theta$.
+**2. Accepted candidates have a density proportional to the posterior.**
+The candidate is drawn from $q$, so the probability that it lies in a
+small interval $[\theta,\theta+d\theta]$ is $q(\theta)\,d\theta$. By the multiplication rule, the probability
+that it lies in this interval and is accepted is the probability of
+landing there times the probability of acceptance from step 1:
 
-$$P(A)=\frac1K\int_{-\infty}^{\infty}p^\star(\theta\mid y)\,d\theta.$$
+$$P\left(\tilde\theta\in[\theta,\theta+d\theta],\;u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)
+=q(\theta)\,d\theta\cdot\frac{p^\star(\theta\mid y)}{K\,q(\theta)}
+=\frac{p^\star(\theta\mid y)}{K}\,d\theta.$$
 
-**3. The distribution of the accepted draws.** The definition of a
-conditional probability, $P(B\mid A)=P(B\text{ and }A)/P(A)$, gives
+The density $q$ cancels. Wherever the candidates come from, the accepted
+ones follow the shape of the posterior.
 
-$$P(\tilde\theta\le c\mid A)
-=\frac{\frac1K\int_{-\infty}^{c}p^\star(\theta\mid y)\,d\theta}
-{\frac1K\int_{-\infty}^{\infty}p^\star(\theta\mid y)\,d\theta}
-=\frac{\int_{-\infty}^{c}p^\star(\theta\mid y)\,d\theta}
-{\int_{-\infty}^{\infty}p^\star(\theta\mid y)\,d\theta}.$$
+**3. The accepted candidates have the posterior distribution.** Adding
+up these intervals from $-\infty$ to $c$, and over the whole line, gives
+the numerator and the denominator of the goal,
 
-The constant $K$ cancels as well. The denominator is the normalising
-constant, so the right-hand side is the integral of the posterior density
-$p(\theta\mid y)$ up to $c$. This is the posterior distribution function.
-An accepted draw therefore has the posterior distribution. Each candidate
-is drawn independently, so the accepted draws are independent draws from
-the posterior.
+$$P\left(\tilde\theta\le c,\;u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)=\frac1K\int_{-\infty}^{c}p^\star(\theta\mid y)\,d\theta,\qquad
+P\left(u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)=\frac1K\int_{-\infty}^{\infty}p^\star(\theta\mid y)\,d\theta.$$
 
-**4. The share of accepted candidates.** The share is $P(A)$ from part 2.
-Since $q$ integrates to one, $K=\int K\,q(\theta)\,d\theta$, and
+Their ratio is
 
-$$P(A)=\frac{\int p^\star(\theta\mid y)\,d\theta}{\int K\,q(\theta)\,d\theta}.$$
+$$P\left(\tilde\theta\le c\;\middle|\;u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)
+=\frac{\int_{-\infty}^{c}p^\star(\theta\mid y)\,d\theta}{\int_{-\infty}^{\infty}p^\star(\theta\mid y)\,d\theta}.$$
+
+$K$ cancels. The denominator is the normalising constant, so the
+right-hand side is the posterior distribution function at $c$. Each
+candidate is drawn independently, so the accepted candidates are
+independent draws from the posterior.
+
+**4. The share of accepted candidates.** The share is the denominator of
+step 3. Since $q$ integrates to one, $K=\int K\,q(\theta)\,d\theta$, and
+
+$$P\left(u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)=\frac{\int p^\star(\theta\mid y)\,d\theta}{\int K\,q(\theta)\,d\theta}.$$
 
 The share accepted is the area under $p^\star$ divided by the area under
 $K\,q$. The function $K\,q$ must lie above $p^\star$ everywhere. The prior
 of the lecture is spread over a much wider range than the posterior. To
 lie above the posterior peak, $K$ times the prior must be large there,
-and then $K$ times the prior lies far above $p^\star$ everywhere else.
-The area under $K\,q$ is then much larger than the area under $p^\star$,
-and only a small share of the candidates is accepted.
+and then it lies far above $p^\star$ everywhere else. The area under
+$K\,q$ is then much larger than the area under $p^\star$, and only a
+small share of the candidates is accepted.
+
+**5. The rejected candidates.** A candidate at $\theta$ is rejected with
+probability $1-p^\star(\theta\mid y)/\{K\,q(\theta)\}$. Rejected
+candidates therefore appear with density
+
+$$q(\theta)\left(1-\frac{p^\star(\theta\mid y)}{K\,q(\theta)}\right)=\frac{K\,q(\theta)-p^\star(\theta\mid y)}{K}.$$
+
+This is the gap between the envelope $K\,q$ and the posterior. Rejected
+candidates come from where $q$ puts too much mass compared with the
+posterior. Where $K\,q$ touches $p^\star$, no candidate is rejected. For
+the prior in the lecture, 97% of the candidates come from this gap.
 :::
 
 ## Exercise 2. Importance and rejection sampling by hand
@@ -218,20 +246,27 @@ M = 2000
 def log_likelihood(sigma2):
     """Log-likelihood of the t_4(0, sigma2) model for an array of sigma2 values."""
     sigma2 = np.atleast_1d(sigma2)
+    # table with one row per value of sigma2 and one column per observation
     terms = np.log1p(y[None, :] ** 2 / (NU * sigma2[:, None]))
     return -N / 2 * np.log(sigma2) - (NU + 1) / 2 * terms.sum(axis=1)
 
+# Maximum likelihood estimate: the grid point with the largest log-likelihood
 sigma2_ml = grid[log_likelihood(grid).argmax()]
+
+# Prior: a0 = 1.5, and d0 such that the prior mean d0 / (a0 - 1) equals the ML estimate
 a0 = 1.5
 d0 = (a0 - 1) * sigma2_ml
 prior = stats.invgamma(a0, scale=d0)
 
 def log_kernel(sigma2):
-    """Log of the non-normalised posterior."""
+    """Log of the non-normalised posterior: log-likelihood plus log prior."""
     return log_likelihood(sigma2) + prior.logpdf(sigma2)
 
+# Subtract the maximum before exp, otherwise every value underflows to zero
 kernel = np.exp(log_kernel(grid) - log_kernel(grid).max())
+# Divide by the area under the kernel (trapezoid rule) to get the posterior density
 post_grid = kernel / trapezoid(kernel, grid)
+# Posterior mean and variance as integrals over the grid
 mean_grid = trapezoid(grid * post_grid, grid)
 sd_grid = np.sqrt(trapezoid(grid ** 2 * post_grid, grid) - mean_grid ** 2)
 print(f"ML estimate {sigma2_ml:.4f}, d0 = {d0:.4f}")
@@ -265,10 +300,15 @@ The common factor cancels when we divide by the integral.
 
 ```{python}
 rng = np.random.default_rng(SEED)
+# Step 1: draw from the importance density, here the prior
 draws = prior.rvs(size=M, random_state=rng)
-log_w = log_likelihood(draws)            # weight = likelihood, since q is the prior
-w = np.exp(log_w - log_w.max())          # the largest weight is now 1
+# Step 2: log-weights; with q equal to the prior, the weight is the likelihood
+log_w = log_likelihood(draws)
+# Step 3: subtract the largest log-weight and exponentiate, so the largest weight is 1
+w = np.exp(log_w - log_w.max())
+# Normalised weights add up to one
 omega = w / w.sum()
+# Step 4: weighted average of the draws
 est_prior = np.sum(omega * draws)
 print(f"Estimate {est_prior:.4f}, value from the grid {mean_grid:.4f}")
 print(f"Share of draws with a weight below 1% of the largest: {np.mean(w < 0.01):.1%}")
@@ -295,6 +335,7 @@ almost nothing to the estimate.
 ## Show the Student-$t$ importance density
 
 ```{python}
+# Location and spread of q from the weighted prior draws of Python 2
 m = est_prior
 S = np.sum(omega * draws ** 2) - m ** 2
 q = stats.t(5, loc=m, scale=np.sqrt(S))
@@ -302,6 +343,7 @@ q = stats.t(5, loc=m, scale=np.sqrt(S))
 rng = np.random.default_rng(SEED)
 draws_q = q.rvs(size=M, random_state=rng)
 draws_q = draws_q[draws_q > 0]           # sigma2 must be positive
+# Log-weights: log of the non-normalised posterior minus log of q
 log_w_q = log_kernel(draws_q) - q.logpdf(draws_q)
 w_q = np.exp(log_w_q - log_w_q.max())
 omega_q = w_q / w_q.sum()
@@ -333,14 +375,18 @@ contributes, in contrast to the 88% of almost useless draws in Python 2.
 ## Show the rejection sampling
 
 ```{python}
+# log K: the largest value of log p* - log q on the grid, so that p* <= K q
 log_K = (log_kernel(grid) - q.logpdf(grid)).max()
 
+# Same seed as in Python 3: the candidates are the draws that importance sampling weighted
 rng = np.random.default_rng(SEED)
 candidates = q.rvs(size=M, random_state=rng)
 candidates = candidates[candidates > 0]
-u = rng.uniform(size=len(candidates))
+u = rng.uniform(size=len(candidates))   # one uniform number per candidate
+# Accept if u K q < p*, written in logarithms
 accept = np.log(u) + log_K + q.logpdf(candidates) < log_kernel(candidates)
 accepted = candidates[accept]
+# The accepted draws are independent, so the NSE of Lecture 3 applies
 nse = accepted.std(ddof=1) / np.sqrt(len(accepted))
 print(f"Accepted {accept.sum()} of {len(candidates)} candidates ({accept.mean():.1%})")
 print(f"Mean of the accepted draws {accepted.mean():.4f} (NSE {nse:.4f}), "
@@ -378,12 +424,15 @@ the grid.
 ## Show the inverse distribution function
 
 ```{python}
-areas = (post_grid[1:] + post_grid[:-1]) / 2 * np.diff(grid)   # one trapezoid each
+# Area of the trapezoid between neighbouring grid points
+areas = (post_grid[1:] + post_grid[:-1]) / 2 * np.diff(grid)
+# Distribution function: cumulative area, starting at 0 and scaled to end at 1
 F = np.concatenate([[0.0], np.cumsum(areas)])
 F = F / F[-1]
 
 rng = np.random.default_rng(SEED)
 u = rng.uniform(size=10_000)
+# Read F backwards: for each u, the sigma2 at which F reaches u
 draws_inv = np.interp(u, F, grid)
 print(f"Mean {draws_inv.mean():.4f}, SD {draws_inv.std(ddof=1):.4f} "
       f"(grid: {mean_grid:.4f}, {sd_grid:.4f})")

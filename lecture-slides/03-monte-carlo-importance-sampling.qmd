@@ -307,31 +307,13 @@ are estimated by
 $$E(\theta\mid y)\approx\frac1M\sum_{m=1}^M\theta^{(m)},\qquad
 P(\theta>c\mid y)\approx\frac1M\sum_{m=1}^M\mathbf 1\{\theta^{(m)}>c\}.$$
 
-## The Monte Carlo error
-
-A different set of draws gives a different value of $\widehat h_M$. Write
-$X_m=h(\theta^{(m)})$.
-
-. . .
-
-**Mean.** The expectation of a sum is the sum of the expectations.
-
-$$E(\widehat h_M)=\frac1M\sum_{m=1}^ME(X_m)=E(h(\theta)\mid y)$$
-
-The estimator is **unbiased**.
-
-. . .
-
-**Variance.** For independent draws the variance of the sum is the sum of the variances.
-
-$$\operatorname{Var}(\widehat h_M)
-=\frac{1}{M^2}\sum_{m=1}^M\operatorname{Var}(X_m)
-=\frac1M\operatorname{Var}(h(\theta)\mid y)$$
-
 ## The numerical standard error
 
-The formula requires $\operatorname{Var}(h(\theta)\mid y)$ to be finite.
-Then the Monte Carlo error can be made as small as desired by increasing $M$.
+For independent draws the variance of the estimator is
+
+$$\operatorname{Var}(\widehat h_M)=\frac1M\operatorname{Var}(h(\theta)\mid y),$$
+
+provided that $\operatorname{Var}(h(\theta)\mid y)$ is finite.
 
 . . .
 
@@ -353,41 +335,22 @@ approximate 95% confidence interval for $E(h(\theta)\mid y)$.
 
 ## Illustration: Monte Carlo integration in a regression
 
-Monthly excess return $y_i$ of US bank stocks on the excess return
-$x_{i1}$ of the stock market, $n=72$ months from January 2019 to December 2024.
+Monthly excess return of US bank stocks on the market excess return,
+$n=72$ months from January 2019 to December 2024, with the conjugate prior of Lecture 2.
 
 $$y_i=\beta_0+\beta_1x_{i1}+\varepsilon_i,\qquad
-\varepsilon_i\mid\sigma^2\sim N(0,\sigma^2)$$
+\sigma^2\mid y\sim IG(a_1,d_1),\qquad
+\beta\mid\sigma^2,y\sim N_2(b_1,\sigma^2B_1)$$
 
-. . .
-
-Natural conjugate prior with $b_0=(0,1)^\top$, prior standard deviations
-of 0.01 for $\beta_0$ and 0.5 for $\beta_1$, $a_0=3$ and $d_0=0.0032$.
-
-$$\beta\mid\sigma^2\sim N_2(b_0,\sigma^2B_0),\qquad\sigma^2\sim IG(a_0,d_0)$$
-
-. . .
-
-As derived in Lecture 2, the posterior is
-
-$$\sigma^2\mid y\sim IG(a_1,d_1),\qquad
-\beta\mid\sigma^2,y\sim N_2(b_1,\sigma^2B_1).$$
-
-## A draw from the joint posterior
-
-The marginal posterior of $\beta_1$ is a Student-$t$ distribution, so
-there is no need for simulation. We use the model because we can compare
+The marginal posterior of $\beta_1$ is Student-$t$, so we can compare
 with the exact results.
 
 . . .
 
+A draw from the joint posterior takes two steps.
+
 1. Draw $\sigma^{2(m)}$ from $IG(a_1,d_1)$.
 2. Draw $\beta^{(m)}$ from $N_2(b_1,\sigma^{2(m)}B_1)$.
-
-. . .
-
-Repeating both steps $M$ times gives $M$ independent draws of
-$(\beta,\sigma^2)$ from the joint posterior.
 
 ## Results for the market beta
 
@@ -488,14 +451,6 @@ $$p^\star(\sigma^2\mid y)=\left(\frac{1}{\sigma^2}\right)^{N/2}
 This is not the kernel of a known distribution. We can evaluate
 $p^\star(\sigma^2\mid y)$ at any value of $\sigma^2$, so we can plot it.
 But we cannot draw from the posterior.
-
-## The prior
-
-$$\sigma^2\sim IG(a_0,d_0)$$
-
-- $a_0=1.5$, so that the prior mean $d_0/(a_0-1)$ exists, but the prior variance does not. The prior is therefore very wide.
-- $d_0=(a_0-1)\,\hat\sigma^2_{ML}=0.36$, so that the prior mean equals the maximum likelihood estimate $\hat\sigma^2_{ML}=0.727$.
-- We find $\hat\sigma^2_{ML}$ as the maximum of the log-likelihood on a grid.
 
 ## Approximating the posterior mean from the grid
 
@@ -675,18 +630,6 @@ plt.show()
 ```
 
 The prior is spread over a much wider range. The density from the approximate model lies in the wrong place.
-
-## The prior as importance density
-
-The weight of a prior draw is its likelihood, which is practically zero
-outside the narrow range of the posterior.
-
-. . .
-
-With $M=2000$ draws from the prior
-
-- the estimate is 0.7246, and the value from the grid is 0.7258,
-- 93% of the draws have a weight below 1% of the largest weight.
 
 ## Rejection sampling
 

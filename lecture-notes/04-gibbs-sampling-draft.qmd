@@ -1,0 +1,477 @@
+---
+title: "Gibbs sampling"
+subtitle: "Lecture 4"
+format:
+  html:
+    include-in-header:
+      text: |
+        <style>
+        .cell-output-display img, .cell figure img, figure img {
+          width: 100%; max-width: 100%; height: auto;
+        }
+        </style>
+---
+
+**Chapter text** · [Presentation slides](../lecture-slides/04-gibbs-sampling.qmd) · [Exercise session](../exercise-sessions/04-gibbs-sampling.qmd)
+
+::: {.callout-tip icon=false}
+## Key takeaways {.unnumbered}
+
+**If we cannot draw from the joint posterior, we can often draw from the posterior of one block of parameters given the others.**
+
+- **Gibbs sampling.** Draw each block in turn from its conditional posterior, given the latest draws of the other blocks.
+- **Dependent draws.** The draws form a Markov chain. Averages over the draws still approximate posterior means, variances and probabilities, but each draw carries less information than an independent one.
+- **Checks.** Discard the first draws, compare chains from different starting values, and look at the autocorrelations.
+:::
+
+```{python}
+#| label: setup-gibbs
+#| include: false
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+
+plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 13,
+                     "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.grid": False})
+BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
+DATA = next(p for p in (Path("data"), Path("../data")) if p.exists())
+SEED = 2026
+```
+
+In Lecture 3 we computed posterior quantities from independent draws.
+When we could not draw from the posterior, we used importance sampling or
+rejection sampling. Both need a density $q$ that is close to the
+posterior, and such a density is hard to find when there are many
+parameters. This lecture introduces Gibbs sampling, which avoids this
+problem when the conditional posteriors of groups of parameters are known
+distributions.
+
+## A prior without a closed-form posterior {#sec-motivation}
+
+We return to the regression of Lecture 2,
+
+$$y=X\beta+\varepsilon,\qquad\varepsilon\mid\sigma^2\sim N(0_n,\sigma^2I_n).$$
+
+In Lecture 2 we used the natural conjugate prior
+$\beta\mid\sigma^2\sim N(b_0,\sigma^2B_0)$, $\sigma^2\sim IG(a_0,d_0)$.
+The prior covariance of $\beta$ is then proportional to $\sigma^2$: a
+larger error variance makes us less certain about the coefficients. The
+joint posterior is again Normal-Inverse-Gamma, and we could draw from it
+directly, as in Lecture 3.
+
+Often our beliefs about the coefficients do not depend on the error
+variance. The **independent Normal-Inverse-Gamma prior** specifies the two
+separately,
+
+$$\beta\sim N(b_0,V_0),\qquad\sigma^2\sim IG(a_0,d_0),\qquad
+\beta\text{ and }\sigma^2\text{ independent}.$$
+
+Here $V_0$ is the prior covariance matrix of $\beta$ itself. The joint
+posterior is proportional to likelihood times prior,
+
+$$p(\beta,\sigma^2\mid y)\propto(\sigma^2)^{-n/2}
+\exp\left[-\frac{(y-X\beta)^\top(y-X\beta)}{2\sigma^2}\right]
+\exp\left[-\frac12(\beta-b_0)^\top V_0^{-1}(\beta-b_0)\right]
+(\sigma^2)^{-(a_0+1)}\exp\left(-\frac{d_0}{\sigma^2}\right).$$
+
+This is not the kernel of a known joint distribution, and we cannot draw
+from it directly. But if we fix one of the two blocks, $\beta$ or
+$\sigma^2$, the kernel in the other block is a known distribution.
+
+## The conditional posteriors {#sec-conditionals}
+
+The **conditional posterior** of one block given the other follows from
+the definition of a conditional density,
+
+$$p(\beta\mid\sigma^2,y)=\frac{p(\beta,\sigma^2\mid y)}{p(\sigma^2\mid y)}
+\propto p(\beta,\sigma^2\mid y).$$
+
+The denominator does not depend on $\beta$. As a function of $\beta$, the
+conditional posterior is therefore proportional to the joint posterior.
+We keep the factors that contain $\beta$ and treat $\sigma^2$ as a known
+number. The same holds for $\sigma^2$ given $\beta$.
+
+### The coefficients given the error variance
+
+The factors that contain $\beta$ are the two exponentials. Their
+exponents add up to $-\frac12Q(\beta)$ with
+
+$$Q(\beta)=\frac{(y-X\beta)^\top(y-X\beta)}{\sigma^2}
++(\beta-b_0)^\top V_0^{-1}(\beta-b_0).$$
+
+Expanding both quadratic forms and collecting the terms in $\beta$ gives
+
+$$Q(\beta)=\beta^\top\left(V_0^{-1}+\frac{X^\top X}{\sigma^2}\right)\beta
+-2\beta^\top\left(V_0^{-1}b_0+\frac{X^\top y}{\sigma^2}\right)+c,$$
+
+where $c$ does not contain $\beta$. Define
+
+$$V_1=\left(V_0^{-1}+\frac{X^\top X}{\sigma^2}\right)^{-1},\qquad
+b_1=V_1\left(V_0^{-1}b_0+\frac{X^\top y}{\sigma^2}\right).$$
+
+Completing the square as in Lecture 2,
+$Q(\beta)=(\beta-b_1)^\top V_1^{-1}(\beta-b_1)+c'$. The kernel in $\beta$
+is that of a Normal distribution,
+
+$$\beta\mid\sigma^2,y\sim N(b_1,V_1).$$
+
+Both $b_1$ and $V_1$ depend on $\sigma^2$. A larger error variance gives
+the data less weight relative to the prior.
+
+### The error variance given the coefficients
+
+The factors that contain $\sigma^2$ are the likelihood and the prior of
+$\sigma^2$. Write $e=y-X\beta$ for the residuals at the given $\beta$.
+
+$$p(\sigma^2\mid\beta,y)\propto(\sigma^2)^{-n/2}\exp\left(-\frac{e^\top e}{2\sigma^2}\right)
+(\sigma^2)^{-(a_0+1)}\exp\left(-\frac{d_0}{\sigma^2}\right)
+=(\sigma^2)^{-(a_0+n/2+1)}\exp\left(-\frac{d_0+e^\top e/2}{\sigma^2}\right).$$
+
+This is the kernel of an Inverse-Gamma distribution,
+
+$$\sigma^2\mid\beta,y\sim IG\left(a_1,d_1\right),\qquad
+a_1=a_0+\frac n2,\qquad d_1=d_0+\frac12e^\top e.$$
+
+The scale $d_1$ depends on $\beta$ through the residuals.
+
+## The Gibbs sampler {#sec-gibbs}
+
+We have two conditional posteriors we can draw from, but we want draws
+from the joint posterior. The Gibbs sampler draws from the two
+conditionals in turn.
+
+Choose a starting value $\sigma^{2(0)}$. For $m=1,\ldots,M$:
+
+1. Draw $\beta^{(m)}$ from $p(\beta\mid\sigma^{2(m-1)},y)=N(b_1,V_1)$, with $b_1$ and $V_1$ computed at $\sigma^{2(m-1)}$.
+2. Draw $\sigma^{2(m)}$ from $p(\sigma^2\mid\beta^{(m)},y)=IG(a_1,d_1)$, with $d_1$ computed at $\beta^{(m)}$.
+
+Each step conditions on the latest draw of the other block. Discard the
+first $M_0$ draws, the **burn-in**, and use the remaining draws as draws
+from the joint posterior. The order of the two steps does not matter. We
+could start with a value $\beta^{(0)}$ and draw $\sigma^2$ first.
+
+### Why does this work?
+
+Suppose we had a draw $\sigma^{2(0)}$ from the marginal posterior
+$p(\sigma^2\mid y)$. Since
+
+$$p(\beta,\sigma^2\mid y)=p(\beta\mid\sigma^2,y)\,p(\sigma^2\mid y),$$
+
+a draw $\beta^{(1)}$ from $p(\beta\mid\sigma^{2(0)},y)$ makes the pair
+$(\beta^{(1)},\sigma^{2(0)})$ a draw from the joint posterior. In
+particular, $\beta^{(1)}$ is a draw from the marginal posterior
+$p(\beta\mid y)$. By the same argument with the roles exchanged,
+
+$$p(\beta,\sigma^2\mid y)=p(\sigma^2\mid\beta,y)\,p(\beta\mid y),$$
+
+a draw $\sigma^{2(1)}$ from $p(\sigma^2\mid\beta^{(1)},y)$ makes
+$(\beta^{(1)},\sigma^{2(1)})$ a draw from the joint posterior. Continuing
+in this way, every pair is a draw from the joint posterior.
+
+The argument needs a first draw from the marginal posterior. If we could
+draw from $p(\sigma^2\mid y)$, we would not need the Gibbs sampler. It can
+be shown that under weak conditions the starting value does not matter:
+the distribution of the draws converges to the joint posterior. A
+sufficient condition is that the conditional densities are positive for
+all values of the conditioning parameters, so that the sampler can move
+from any point to any other point. This holds for the Normal and
+Inverse-Gamma conditionals above. The first draws still depend on the
+starting value. This is why we discard a burn-in.
+
+### More than two blocks
+
+The same idea works with more blocks. Split the parameters into blocks
+$\theta=(\theta_1,\ldots,\theta_B)$. In sweep $m$, draw each block in turn
+from its conditional posterior given the latest draws of all other blocks,
+
+$$\theta_b^{(m)}\sim p\left(\theta_b\mid\theta_1^{(m)},\ldots,\theta_{b-1}^{(m)},
+\theta_{b+1}^{(m-1)},\ldots,\theta_B^{(m-1)},y\right),\qquad b=1,\ldots,B.$$
+
+Many models used in econometrics have a joint posterior without closed
+form but conditional posteriors that are easy to draw from. Examples are
+the probit, Tobit and state space models.
+
+## Dependent draws {#sec-dependence}
+
+The Gibbs sampler produces a **Markov chain**: the distribution of draw
+$m$ depends on the past only through draw $m-1$. Unlike the draws of
+Lecture 3, the draws are dependent.
+
+### An analogy: the AR(1) process
+
+The AR(1) process $z_m=\phi z_{m-1}+u_m$ with
+$u_m\sim N(0,1-\phi^2)$ and $|\phi|<1$ is a simple Markov chain. Its
+stationary distribution is $N(0,1)$, since
+$\operatorname{Var}(z_m)=\phi^2\operatorname{Var}(z_{m-1})+(1-\phi^2)$ is
+solved by $\operatorname{Var}(z)=1$.
+
+- Starting from any $z_0$, the process moves towards its stationary distribution, because $E(z_m)=\phi^mz_0\to0$. The first values reflect the start and are discarded as burn-in. The closer $|\phi|$ is to one, the longer this takes.
+- The autocorrelation at lag $s$ is $\phi^s$. The draws are dependent unless $\phi=0$.
+
+An MCMC sampler is built so that its stationary distribution is the
+posterior. Its draws behave like this process: they first move from the
+starting value to the posterior, and they remain dependent afterwards.
+
+### Illustration: a bivariate Normal distribution
+
+To see how strong the dependence can be, apply the Gibbs sampler to a
+distribution we know. Let $(\theta_1,\theta_2)$ be bivariate Normal with
+means zero, variances one and correlation $\rho$. Its conditional
+distributions are
+
+$$\theta_1\mid\theta_2\sim N(\rho\theta_2,1-\rho^2),\qquad
+\theta_2\mid\theta_1\sim N(\rho\theta_1,1-\rho^2).$$
+
+Write each draw as its conditional mean plus independent Normal noise,
+$\theta_1^{(m)}=\rho\theta_2^{(m-1)}+u_m$ and
+$\theta_2^{(m)}=\rho\theta_1^{(m)}+w_m$. Substituting the first into the
+second gives
+
+$$\theta_2^{(m)}=\rho^2\theta_2^{(m-1)}+\rho u_m+w_m.$$
+
+The draws of $\theta_2$ follow an AR(1) process with $\phi=\rho^2$. Their
+autocorrelation at lag $s$ is $\rho^{2s}$.
+
+```{python}
+#| label: fig-bivariate-traces
+#| fig-cap: "Draws of the second parameter of a bivariate Normal distribution by Gibbs sampling, started at 8. With correlation 0.5 the chain reaches the stationary distribution at once. With correlation 0.99 it needs about 100 sweeps and then moves slowly."
+#| code-fold: true
+def gibbs_bivariate(rho, start, M, rng):
+    """Gibbs sampler for a standard bivariate Normal with correlation rho."""
+    theta2 = start
+    draws = np.empty(M)
+    for m in range(M):
+        theta1 = rng.normal(rho * theta2, np.sqrt(1 - rho ** 2))
+        theta2 = rng.normal(rho * theta1, np.sqrt(1 - rho ** 2))
+        draws[m] = theta2
+    return draws
+
+rng = np.random.default_rng(SEED)
+low = gibbs_bivariate(0.5, 8.0, 500, rng)
+high = gibbs_bivariate(0.99, 8.0, 500, rng)
+fig, ax = plt.subplots()
+ax.plot(high, color=BROWN, lw=1.2)
+ax.plot(low, color=BLUE, lw=1.2)
+ax.annotate(r"$\rho=0.99$", (60, high[60]), xytext=(120, 6.5),
+            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.annotate(r"$\rho=0.5$", (255, low[255]), xytext=(300, 5.5),
+            color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE))
+ax.set(xlabel="Sweep $m$", ylabel=r"$\theta_2^{(m)}$")
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+- With $\rho=0.5$ the lag-one autocorrelation is $0.25$. The chain forgets the starting value after a few sweeps.
+- With $\rho=0.99$ it is $0.98$. After 100 sweeps the expected value is still $0.98^{100}\cdot8\approx1.1$, and afterwards the chain moves slowly through the distribution.
+- If $\rho$ were one, the chain would never leave its starting point.
+
+When two parameters are strongly correlated in the posterior, the Gibbs
+sampler moves slowly. Strongly correlated parameters should therefore be
+put into the same block where possible. In the regression we draw the
+whole vector $\beta$ at once for this reason.
+
+### The Monte Carlo error with dependent draws
+
+The posterior mean $E(h(\theta)\mid y)$ is again estimated by the average
+$\widehat h_M=\frac1M\sum_{m=1}^Mh(\theta^{(m)})$ over the draws after
+burn-in. Its variance now contains the covariances between the draws.
+With $\rho_s$ the autocorrelation of $h(\theta^{(m)})$ at lag $s$,
+
+$$\operatorname{Var}(\widehat h_M)\approx\frac{\operatorname{Var}(h(\theta)\mid y)}{M}
+\left(1+2\sum_{s=1}^\infty\rho_s\right).$$
+
+For independent draws all $\rho_s$ are zero, and we are back to the
+formula of Lecture 3. The factor in brackets is the **inefficiency
+factor**. It tells us by how much the number of draws must be multiplied
+to reach the precision of $M$ independent draws. The numerical standard
+error is the square root of the estimated variance,
+
+$$\text{NSE}=\sqrt{\frac{s_h^2}{M}\left(1+2\sum_{s\ge1}\widehat\rho_s\right)},$$
+
+where the $\widehat\rho_s$ are the empirical autocorrelations of the
+draws.
+
+For the bivariate Normal, $\rho_s=\rho^{2s}$. The geometric series gives
+
+$$1+2\sum_{s=1}^\infty\rho^{2s}=1+\frac{2\rho^2}{1-\rho^2}=\frac{1+\rho^2}{1-\rho^2}.$$
+
+With $\rho=0.5$ the inefficiency factor is $1.25/0.75=1.7$. With
+$\rho=0.99$ it is $1.98/0.02=99$: we need about 99 times as many Gibbs
+draws as independent draws for the same precision.
+
+Instead of using all draws, one can keep only every $k$-th draw, which
+is called **thinning**. The kept draws are less dependent, but the
+discarded draws are lost.
+
+### Checking the output
+
+Convergence is not guaranteed after a fixed number of sweeps and must be
+checked.
+
+- **Trace plots.** Plot the draws against the sweep number. They should move freely and not get stuck in one region.
+- **Several starting values.** Run chains from dispersed starting values. After the burn-in, the chains should describe the same distribution.
+- **Autocorrelations.** Plot the empirical autocorrelations. Slowly declining autocorrelations mean a large inefficiency factor.
+
+## Application: schooling and wages {#sec-application}
+
+**Among workers with the same potential experience, how probable is it
+that one more year of schooling goes with a median hourly wage that is
+more than 8% higher?**
+
+### Data and model
+
+We use 526 workers from the 1976 US Current Population Survey in
+Wooldridge's [wage1 data](https://vincentarelbundock.github.io/Rdatasets/doc/wooldridge/wage1.html)
+([data sources](../data/SOURCES.md)). The dependent variable is the log
+of the hourly wage. Let $s_i$ be years of schooling minus 12, and
+$x_i=(\text{exper}_i-10)/10$ potential experience in decades relative to
+ten years.
+
+$$\log(w_i)=\beta_0+\beta_ss_i+\beta_xx_i+\beta_{xx}x_i^2+\varepsilon_i,\qquad
+\varepsilon_i\mid\sigma^2\sim N(0,\sigma^2).$$
+
+The intercept describes a worker with 12 years of schooling and ten years
+of potential experience.
+
+**From the coefficient to a wage difference.** Take a worker with 12
+years of schooling and fitted log wage $\mu$, and a worker with 13 years
+and the same experience, with fitted log wage $\mu+\beta_s$. With Normal
+errors the median of the log wage equals its mean, so the two median
+wages are $e^\mu$ and $e^{\mu+\beta_s}$. The percentage difference is
+
+$$g(\beta_s)=100\,\frac{e^{\mu+\beta_s}-e^\mu}{e^\mu}=100\left(e^{\beta_s}-1\right).$$
+
+A difference of more than 8% therefore means $\beta_s>\log(1.08)=0.077$.
+The question asks for the posterior probability
+$P(\beta_s>0.077\mid y)$. This is a comparison across workers, not the
+causal effect of an extra year of schooling.
+
+**Prior.** We use the independent Normal-Inverse-Gamma prior with
+$b_0=(1.5,0,0,0)^\top$, prior standard deviations $(1,\,0.10,\,0.5,\,0.2)$
+on the diagonal of $V_0$, and $\sigma^2\sim IG(3,0.5)$.
+
+- The intercept centre corresponds to a median wage of $e^{1.5}\approx4.48$ dollars.
+- The schooling prior is centred at zero and allows positive and negative associations. One prior standard deviation corresponds to $100(e^{0.10}-1)\approx10.5\%$.
+- The prior mean of $\sigma^2$ is $0.5/(3-1)=0.25$.
+
+### Running the sampler
+
+We run two chains of 5,000 sweeps. One starts at $\sigma^{2(0)}=0.04$,
+the other at $\sigma^{2(0)}=1$, residual standard deviations of 0.2 and 1.
+The first 1,000 draws of each chain are discarded.
+
+```{python}
+#| label: wage-gibbs
+#| code-fold: true
+wages = pd.read_csv(DATA / "wage1.csv")
+y = np.log(wages["wage"].to_numpy())
+school = wages["educ"].to_numpy() - 12
+experience = (wages["exper"].to_numpy() - 10) / 10
+X = np.column_stack([np.ones(len(y)), school, experience, experience ** 2])
+n, k = X.shape
+
+b0 = np.array([1.5, 0.0, 0.0, 0.0])
+V0 = np.diag(np.array([1.0, 0.10, 0.5, 0.2]) ** 2)
+a0, d0 = 3.0, 0.5
+V0_inv = np.linalg.inv(V0)
+XtX, Xty = X.T @ X, X.T @ y
+
+def gibbs_regression(sigma2, M, rng):
+    """Gibbs sampler for the regression with an independent Normal-Inverse-Gamma prior."""
+    draws = np.empty((M, k + 1))
+    for m in range(M):
+        V1 = np.linalg.inv(V0_inv + XtX / sigma2)
+        b1 = V1 @ (V0_inv @ b0 + Xty / sigma2)
+        beta = rng.multivariate_normal(b1, V1)
+        e = y - X @ beta
+        sigma2 = stats.invgamma.rvs(a0 + n / 2, scale=d0 + e @ e / 2, random_state=rng)
+        draws[m, :k] = beta
+        draws[m, k] = sigma2
+    return draws
+
+M_TOTAL, BURN_IN = 5_000, 1_000
+STARTS = (0.04, 1.0)
+rng = np.random.default_rng(SEED)
+chains = [gibbs_regression(start, M_TOTAL, rng) for start in STARTS]
+kept = np.vstack([chain[BURN_IN:] for chain in chains])
+```
+
+```{python}
+#| label: fig-wage-traces
+#| fig-cap: "The starting value and the first 20 draws of the error variance in the two chains."
+#| code-fold: true
+fig, ax = plt.subplots()
+for chain, start, color in zip(chains, STARTS, [BLUE, BROWN]):
+    ax.plot(range(21), np.concatenate([[start], chain[:20, k]]), color=color, lw=1.5, marker="o", ms=4)
+ax.annotate(r"Start $\sigma^{2(0)}=1$", (0, 1.0), xytext=(2, 0.85),
+            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.annotate(r"Start $\sigma^{2(0)}=0.04$", (0, 0.04), xytext=(2, 0.35),
+            color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE))
+ax.set(xlabel="Sweep $m$", ylabel=r"$\sigma^{2(m)}$", xticks=range(0, 21, 5))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+From the first sweep on, both chains draw error variances of about 0.18
+to 0.22.
+
+```{python}
+#| label: wage-results
+#| code-fold: true
+def autocorrelations(x, lags):
+    """Empirical autocorrelations of x at lags 1, ..., lags."""
+    x = x - x.mean()
+    return np.array([x[:-s] @ x[s:] / (x @ x) for s in range(1, lags + 1)])
+
+beta_s = kept[:, 1]
+rho_hat = autocorrelations(chains[0][BURN_IN:, 1], 20)
+ineff = 1 + 2 * rho_hat.sum()
+nse = np.sqrt(beta_s.var(ddof=1) / len(beta_s) * ineff)
+premium = 100 * np.expm1(beta_s)
+
+print(f"Chain means of beta_s: {chains[0][BURN_IN:, 1].mean():.4f}, {chains[1][BURN_IN:, 1].mean():.4f}")
+print(f"Autocorrelations of beta_s at lags 1-3: {rho_hat[:3].round(3)}")
+print(f"Inefficiency factor (lags 1-20): {ineff:.2f}")
+print(f"Posterior mean of beta_s {beta_s.mean():.4f}, SD {beta_s.std(ddof=1):.4f}, NSE {nse:.5f}")
+print(f"Wage difference in %, 2.5 / 50 / 97.5 percentiles: {np.percentile(premium, [2.5, 50, 97.5]).round(1)}")
+print(f"P(wage difference > 8% | y) = {(premium > 8).mean():.3f}")
+print(f"Posterior correlation of beta_s and sigma2: {np.corrcoef(beta_s, kept[:, k])[0, 1]:.3f}")
+```
+
+```{python}
+#| label: fig-wage-premium
+#| fig-cap: "Posterior of the wage difference for one more year of schooling. The posterior probability of a difference above 8% is the share of draws to the right of the dashed line."
+#| code-fold: true
+fig, ax = plt.subplots()
+ax.hist(premium, bins=60, density=True, color=BLUE, alpha=0.25)
+ax.axvline(8, color=BROWN, linestyle="--")
+ax.annotate("8%", (8, 0.45), xytext=(6.6, 0.48), color=BROWN,
+            arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.set(xlabel="Wage difference for one more year of schooling (%)", ylabel="Density")
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+- **Convergence.** The two chains start at error variances that differ by a factor of 25, but agree from the first sweep on. The chain means of $\beta_s$ are 0.0897 and 0.0900.
+- **Dependence.** The autocorrelations of $\beta_s$ are close to zero, and the inefficiency factor is close to one. Here the Gibbs draws are almost as informative as independent draws. The posterior correlation between $\beta_s$ and $\sigma^2$ is close to zero, and by the argument of the bivariate Normal, weak correlation between the blocks means fast mixing.
+- **Precision.** The posterior mean of $\beta_s$ is 0.0899 with a posterior standard deviation of 0.0074. The numerical standard error is 0.00008. More sweeps would reduce the numerical standard error, but not the posterior standard deviation.
+- **Answer.** One more year of schooling goes with a median wage that is 9.4% higher, with a 95% credible interval from 7.8% to 11.0%. The posterior probability of a difference above 8% is **0.96**.
+
+## Summary {#sec-discussion}
+
+- With the independent Normal-Inverse-Gamma prior the joint posterior has no closed form, but the conditional posteriors of $\beta$ and $\sigma^2$ are Normal and Inverse-Gamma.
+- The Gibbs sampler draws each block in turn from its conditional posterior, given the latest draws of the other blocks. Under weak conditions the draws converge to the joint posterior from any starting value.
+- The draws form a Markov chain and are dependent. The inefficiency factor $1+2\sum_s\rho_s$ measures how much precision the dependence costs.
+- Strongly correlated parameters slow the sampler down and should be drawn in the same block.
+- Discard a burn-in, compare chains from different starting values and inspect the autocorrelations.
+
+**Reading**
+
+- Koop (2003), *Bayesian Econometrics*, Section 4.2, on the independent Normal-Gamma prior and the Gibbs sampler
+- Casella and George (1992), "Explaining the Gibbs Sampler", *The American Statistician* 46(3), 167–174
