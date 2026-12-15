@@ -33,66 +33,92 @@ $d_1=d_0+\frac12\{y^\top y+b_0^\top B_0^{-1}b_0-b_1^\top B_1^{-1}b_1\}$.
 The lecture stated that under the noninformative prior
 $p(\beta,\sigma^2)\propto1/\sigma^2$ the marginal posterior of $\beta$ is
 a multivariate Student-$t$ distribution with $\nu=n-k-1$ degrees of freedom.
-Prove it. The joint posterior kernel is
+Prove it. Start from the joint posterior kernel of the lecture.
 
-$$p(\beta,\sigma^2\mid y)\propto(\sigma^2)^{-(n+2)/2}
-\exp\left[-\frac{A(\beta)}{2\sigma^2}\right],\qquad
-A(\beta)=\nu s^2+(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta).$$
+$$p(\beta,\sigma^2\mid y)\propto(\sigma^2)^{-(n/2+1)}
+\exp\left[-\frac{\nu s^2+(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)}{2\sigma^2}\right]$$
 
 You may use two facts.
 
-- The Inverse-Gamma density $IG(a,d)$ integrates to one, so that $\int_0^\infty x^{-(a+1)}\exp(-d/x)\,dx=\Gamma(a)\,d^{-a}$.
-- A $(k+1)$-dimensional Student-$t$ distribution $t_\nu(m,S)$ has a density proportional to $\left[\nu+(\beta-m)^\top S^{-1}(\beta-m)\right]^{-(\nu+k+1)/2}$.
+**Fact 1. The Inverse-Gamma integral.** The $IG(a,d)$ density
+$\frac{d^a}{\Gamma(a)}(\sigma^2)^{-(a+1)}\exp(-d/\sigma^2)$ integrates to one.
+For $a>0$ and $d>0$ this gives
 
-1. Read the kernel as a function of $\sigma^2$. Which values of $a$ and $d$ match the Inverse-Gamma kernel?
-2. Integrate the kernel over $\sigma^2$. What remains as a function of $\beta$?
-3. Compare the result with the Student-$t$ kernel. Read off the degrees of freedom, the location and the scale matrix.
-4. Under the conjugate prior the joint posterior kernel is $(\sigma^2)^{-(a_1+(k+1)/2+1)}\exp\left[-\left\{2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)\right\}/(2\sigma^2)\right]$. Repeat the steps. Which Student-$t$ distribution do you obtain?
+$$\int_0^\infty(\sigma^2)^{-(a+1)}\exp\left(-\frac{d}{\sigma^2}\right)d\sigma^2=\Gamma(a)\,d^{-a}.$$
+
+**Fact 2. The multivariate Student-$t$ density.** A $(k+1)$-dimensional
+vector $\beta$ has a Student-$t$ distribution $t_\nu(m,S)$ with $\nu$
+degrees of freedom, location $m$ and scale matrix $S$ if its density is
+
+$$p(\beta)=\frac{\Gamma\left(\frac{\nu+k+1}{2}\right)}
+{\Gamma\left(\frac{\nu}{2}\right)(\nu\pi)^{(k+1)/2}\,|S|^{1/2}}
+\left[1+\frac{1}{\nu}(\beta-m)^\top S^{-1}(\beta-m)\right]^{-(\nu+k+1)/2}.$$
+
+Its mean is $m$ if $\nu>1$, and its covariance matrix is $\frac{\nu}{\nu-2}S$ if $\nu>2$.
+Everything in front of the bracket is a constant that does not depend on $\beta$.
+
+1. Fix $\beta$ and read the kernel as a function of $\sigma^2$ alone. Which values of $a$ and $d$ in Fact 1 match it?
+2. Integrate over $\sigma^2$ with Fact 1. Drop every factor that does not depend on $\beta$. What remains?
+3. Use $n=\nu+k+1$ and take $\nu s^2$ out of the bracket. Bring the result into the form of the bracket in Fact 2.
+4. Read off the degrees of freedom, the location and the scale matrix.
+5. Under the conjugate prior the joint posterior kernel is
+$(\sigma^2)^{-(a_1+(k+1)/2+1)}\exp\left[-\left\{2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)\right\}/(2\sigma^2)\right]$.
+Repeat steps 1 to 4. Which Student-$t$ distribution do you obtain?
 
 ::: {.callout-note collapse="true"}
 ## Show the proof
 
-**1. Match the Inverse-Gamma kernel.** Write $x=\sigma^2$. The kernel is
-$x^{-(n/2+1)}\exp\left[-(A(\beta)/2)/x\right]$. Thus $a=n/2$ and
-$d=A(\beta)/2$.
+**1. The kernel as a function of $\sigma^2$.** For a fixed $\beta$ the
+kernel has the form $(\sigma^2)^{-(a+1)}\exp(-d/\sigma^2)$ with
 
-**2. Integrate out the variance.**
+$$a=\frac n2,\qquad
+d=\frac12\left[\nu s^2+(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)\right].$$
 
-$$
-p(\beta\mid y)\propto\int_0^\infty(\sigma^2)^{-(n/2+1)}
-\exp\left[-\frac{A(\beta)/2}{\sigma^2}\right]d\sigma^2
-=\Gamma\left(\frac n2\right)\left(\frac{A(\beta)}{2}\right)^{-n/2}
-\propto A(\beta)^{-n/2}.
-$$
+The value of $d$ depends on $\beta$, but not on $\sigma^2$.
 
-**3. Compare with the Student-$t$ kernel.** Use $n=\nu+k+1$ and divide the
-bracket by $s^2$. This changes only the constant.
+**2. Integrate out $\sigma^2$.** Fact 1 gives
 
-$$
-\begin{aligned}
-p(\beta\mid y)&\propto\left[\nu s^2+(\beta-\hat\beta)^\top X^\top X
-(\beta-\hat\beta)\right]^{-(\nu+k+1)/2}\\
-&\propto\left[\nu+(\beta-\hat\beta)^\top\left(s^2(X^\top X)^{-1}\right)^{-1}
-(\beta-\hat\beta)\right]^{-(\nu+k+1)/2}.
-\end{aligned}
-$$
+$$\int_0^\infty p(\beta,\sigma^2\mid y)\,d\sigma^2\propto
+\Gamma\left(\frac n2\right)\left(\frac12\right)^{-n/2}
+\left[\nu s^2+(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)\right]^{-n/2}.$$
 
-This is the kernel of $t_\nu\left(\hat\beta,s^2(X^\top X)^{-1}\right)$.
-The degrees of freedom are $\nu$, the location is $\hat\beta$ and the
-scale matrix is $s^2(X^\top X)^{-1}$.
+The first two factors do not depend on $\beta$. Dropping them,
 
-**4. Conjugate prior.** Now $a=a_1+(k+1)/2$ and
-$d=\left\{2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)\right\}/2$.
-Integrating over $\sigma^2$ gives
+$$p(\beta\mid y)\propto
+\left[\nu s^2+(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)\right]^{-n/2}.$$
 
-$$
-p(\beta\mid y)\propto\left[2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)
-\right]^{-(2a_1+k+1)/2}.
-$$
+**3. Bring it into the form of Fact 2.** Since $\nu=n-k-1$, the exponent
+is $-n/2=-(\nu+k+1)/2$. Take $\nu s^2$ out of the bracket.
 
-Divide the bracket by $d_1/a_1$ to obtain
-$2a_1+(\beta-b_1)^\top\left[(d_1/a_1)B_1\right]^{-1}(\beta-b_1)$. This is
-the kernel of $t_{2a_1}\left(b_1,(d_1/a_1)B_1\right)$.
+$$\nu s^2+(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)
+=\nu s^2\left[1+\frac1\nu(\beta-\hat\beta)^\top
+\left(s^2(X^\top X)^{-1}\right)^{-1}(\beta-\hat\beta)\right].$$
+
+The factor $(\nu s^2)^{-(\nu+k+1)/2}$ does not depend on $\beta$, so
+
+$$p(\beta\mid y)\propto\left[1+\frac1\nu(\beta-\hat\beta)^\top
+\left(s^2(X^\top X)^{-1}\right)^{-1}(\beta-\hat\beta)\right]^{-(\nu+k+1)/2}.$$
+
+**4. Read off the distribution.** This is the bracket of Fact 2 with
+$\nu$ degrees of freedom, location $m=\hat\beta$ and scale matrix
+$S=s^2(X^\top X)^{-1}$.
+
+$$\beta\mid y\sim t_\nu\left(\hat\beta,s^2(X^\top X)^{-1}\right)$$
+
+**5. Conjugate prior.** For a fixed $\beta$ the kernel has
+$a=a_1+(k+1)/2$ and $d=d_1+\frac12(\beta-b_1)^\top B_1^{-1}(\beta-b_1)$.
+Integrating over $\sigma^2$ and dropping constants,
+
+$$p(\beta\mid y)\propto\left[2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)\right]^{-(2a_1+k+1)/2}.$$
+
+Take $2d_1=2a_1\cdot\frac{d_1}{a_1}$ out of the bracket.
+
+$$p(\beta\mid y)\propto\left[1+\frac{1}{2a_1}(\beta-b_1)^\top
+\left(\frac{d_1}{a_1}B_1\right)^{-1}(\beta-b_1)\right]^{-(2a_1+k+1)/2}.$$
+
+This is the bracket of Fact 2 with $2a_1$ degrees of freedom, location
+$b_1$ and scale matrix $(d_1/a_1)B_1$, so
+$\beta\mid y\sim t_{2a_1}\left(b_1,(d_1/a_1)B_1\right)$.
 :::
 
 ## Exercise 2. Update four observations by hand
@@ -370,7 +396,7 @@ $\sigma^2$. You may use the two facts from Exercise 1.
 
 1. Fix $\sigma^2$. What is the distribution of $y_*$ given $\sigma^2$ and $y$?
 2. Multiply this density by the posterior density of $\sigma^2$. Read the product as a function of $\sigma^2$. Which values of $a$ and $d$ match the Inverse-Gamma kernel?
-3. Integrate over $\sigma^2$ and compare the result with the Student-$t$ kernel for a scalar, which has the exponent $-(\nu+1)/2$. Read off the degrees of freedom, the location and the scale.
+3. Integrate over $\sigma^2$ and compare the result with the Student-$t$ density of Fact 2 for a scalar, that is, with dimension one. Read off the degrees of freedom, the location and the scale.
 
 ::: {.callout-note collapse="true"}
 ## Show the predictive proof
@@ -399,11 +425,11 @@ $\Gamma(a)\,d^{-a}$.
 
 $$
 p(y_*\mid y)\propto\left[d_1+\frac{(y_*-m)^2}{2c}\right]^{-(a_1+1/2)}
-\propto\left[2a_1+\frac{(y_*-m)^2}{(d_1/a_1)\,c}\right]^{-(2a_1+1)/2}.
+\propto\left[1+\frac{1}{2a_1}\,\frac{(y_*-m)^2}{(d_1/a_1)\,c}\right]^{-(2a_1+1)/2}.
 $$
 
-The second step divides the bracket by $d_1/(2a_1)$, which changes only
-the constant. This is the kernel of a Student-$t$ distribution with
+The second step divides the bracket by $d_1$, which changes only the
+constant. This is the kernel of a Student-$t$ distribution with
 $2a_1$ degrees of freedom, location $m=x_*^\top b_1$ and squared scale
 $(d_1/a_1)\left(1+x_*^\top B_1x_*\right)$.
 :::
