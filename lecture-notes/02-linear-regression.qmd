@@ -14,6 +14,17 @@ format:
 
 **Chapter text** · [Presentation slides](../lecture-slides/02-linear-regression.qmd) · [Exercise session](../exercise-sessions/02-linear-regression.qmd)
 
+::: {.callout-tip icon=false}
+## Key takeaways {.unnumbered}
+
+**With a natural conjugate prior, the posterior of the regression coefficients and the error variance is available in closed form.**
+
+- Bayesian regression keeps the classical model and likelihood and adds a prior for the coefficients and the error variance.
+- Without prior information we obtain the OLS results. The credible interval has the same endpoints as the confidence interval, but a different interpretation.
+- The posterior mean is a weighted average of the prior mean and the OLS estimate. The prior acts like additional observations and shrinks the estimate towards the prior mean.
+- Because the error variance is unknown, the coefficients and the predictions follow Student-$t$ distributions.
+:::
+
 ```{python}
 #| label: setup-regression
 #| include: false
@@ -279,9 +290,9 @@ $$
 B_1&=\left(B_0^{-1}+X^\top X\right)^{-1},\\
 b_1&=B_1\left(B_0^{-1}b_0+X^\top X\hat\beta\right),\\
 a_1&=a_0+\frac n2,\\
-d_1&=d_0+\frac12\left\{\nu s^2+(\hat\beta-b_0)^\top
-\left[B_0+(X^\top X)^{-1}\right]^{-1}(\hat\beta-b_0)\right\}\\
-&=d_0+\frac12\left\{y^\top y+b_0^\top B_0^{-1}b_0-b_1^\top B_1^{-1}b_1\right\}.
+d_1&=d_0+\frac12\left\{y^\top y+b_0^\top B_0^{-1}b_0-b_1^\top B_1^{-1}b_1\right\}\\
+&=d_0+\frac12\left\{\nu s^2+(\hat\beta-b_0)^\top
+\left[B_0+(X^\top X)^{-1}\right]^{-1}(\hat\beta-b_0)\right\}.
 \end{aligned}
 $$
 
@@ -354,11 +365,11 @@ $$2d_1=2d_0+\nu s^2+b_0^\top B_0^{-1}b_0+\hat\beta^\top X^\top X\hat\beta
 
 The first two data terms add up to $y^\top y$, because
 $\nu s^2=y^\top y-\hat\beta^\top X^\top X\hat\beta$. Dividing by two gives
-the second update formula for $d_1$.
+the update formula for $d_1$.
 
 $$d_1=d_0+\frac12\left\{y^\top y+b_0^\top B_0^{-1}b_0-b_1^\top B_1^{-1}b_1\right\}$$
 
-Step 6 shows that the first update formula for $d_1$ gives the same value.
+Step 6 shows that the second form of $d_1$ gives the same value.
 
 **Step 5: recognise the posterior.** With $a_1=a_0+n/2$ the posterior
 kernel is
@@ -371,7 +382,7 @@ This is the prior kernel with $b_1$, $B_1$, $a_1$ and $d_1$ in place of
 $b_0$, $B_0$, $a_0$ and $d_0$. The posterior is therefore a
 Normal-Inverse-Gamma density with these parameters.
 
-**Step 6: the first expression for $d_1$.** It remains to show that
+**Step 6: the second form of $d_1$.** It remains to show that
 
 $$b_0^\top B_0^{-1}b_0+\hat\beta^\top X^\top X\hat\beta-b_1^\top B_1^{-1}b_1
 =(\hat\beta-b_0)^\top\left[B_0+(X^\top X)^{-1}\right]^{-1}(\hat\beta-b_0).$$
@@ -688,18 +699,8 @@ excess return to be one percentage point higher. If the market excess
 return is zero, we expect a bank excess return of zero. This yields the
 prior means $b_0=(0,1)^\top$.
 
-For the prior uncertainty we use earlier results on similar data. We run
-the same regression for the 48 other industry portfolios in the five
-years before our sample, 2014 to 2018.
-
-| Across the 48 other industries, 2014–2018 | Mean | Standard deviation |
-|:--|--:|--:|
-| Market beta | 1.01 | 0.29 |
-| Monthly alpha | −0.2% | 0.6% |
-| Residual standard deviation | 3.7% | |
-
-We expect the banks to behave like an industry of this kind and round
-these numbers to slightly wider values.
+The other prior values express how uncertain we are. We choose large
+prior standard deviations to indicate prior uncertainty.
 
 - **Market beta.** Prior mean 1 and prior standard deviation $0.5$.
 - **Alpha.** Prior mean 0 and prior standard deviation $0.01$, which is 1% per month.

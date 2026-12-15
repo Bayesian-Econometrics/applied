@@ -311,8 +311,7 @@ $$
 B_1&=\left(B_0^{-1}+X^\top X\right)^{-1}\\
 b_1&=B_1\left(B_0^{-1}b_0+X^\top X\hat\beta\right)\\
 a_1&=a_0+\frac n2\\
-d_1&=d_0+\frac12\left\{\nu s^2+(\hat\beta-b_0)^\top
-\left[B_0+(X^\top X)^{-1}\right]^{-1}(\hat\beta-b_0)\right\}
+d_1&=d_0+\frac12\left\{y^\top y+b_0^\top B_0^{-1}b_0-b_1^\top B_1^{-1}b_1\right\}
 \end{aligned}
 $$
 
@@ -354,10 +353,9 @@ $$\beta^\top B_1^{-1}\beta-2\beta^\top B_1^{-1}b_1
 
 ## Proof, steps 4 and 5: recognise the posterior
 
-The terms without $\beta$ form $2d_1$.
+The terms without $\beta$ form $2d_1$. With $\nu s^2+\hat\beta^\top X^\top X\hat\beta=y^\top y$,
 
-$$2d_1=2d_0+\nu s^2+b_0^\top B_0^{-1}b_0+\hat\beta^\top X^\top X\hat\beta
--b_1^\top B_1^{-1}b_1$$
+$$2d_1=2d_0+y^\top y+b_0^\top B_0^{-1}b_0-b_1^\top B_1^{-1}b_1.$$
 
 . . .
 
@@ -367,7 +365,7 @@ $$p(\beta,\sigma^2\mid y)\propto(\sigma^2)^{-(a_1+(k+1)/2+1)}
 \exp\left[-\frac{2d_1+(\beta-b_1)^\top B_1^{-1}(\beta-b_1)}{2\sigma^2}\right].$$
 
 This is the prior kernel with $b_1$, $B_1$, $a_1$, $d_1$ in place of
-$b_0$, $B_0$, $a_0$, $d_0$. Step 6 in the notes shows that this $d_1$ equals the update formula on the slide "The posterior".
+$b_0$, $B_0$, $a_0$, $d_0$.
 
 ## The marginal posterior under the conjugate prior
 
@@ -613,9 +611,7 @@ $$b_0=(0,1)^\top$$
 
 . . .
 
-The 48 other industries in 2014–2018: beta 1.01 on average with standard
-deviation 0.29, alpha −0.2% with standard deviation 0.6%, residual standard deviation 3.7%.
-We round to slightly wider values
+We choose large prior standard deviations to indicate prior uncertainty
 
 - Prior standard deviations: $0.5$ for $\beta_1$ and $0.01$ for $\beta_0$
 - Error standard deviation of 4% per month, $E(\sigma^2)=0.0016$
