@@ -467,11 +467,6 @@ by replacing both integrals by sums over the grid.
 
 **Trapezoid rule:** add up the areas of the trapezoids between neighbouring grid points.
 
-. . .
-
-Two numerical details: work with the log-likelihood, and subtract its
-maximum before applying the exponential function.
-
 ## The trapezoid rule
 
 ```{python}
@@ -498,6 +493,19 @@ plt.show()
 ```
 
 Nine grid points for illustration, 2,001 in the computation. The grid gives $E(\sigma^2\mid y)=0.726$, the true value for the methods below. With $\operatorname{Var}(y_i)=2\sigma^2$ this implies a daily standard deviation of about $\sqrt{2\times0.726}=1.20\%$.
+
+## Computing with logarithms
+
+- The likelihood is a product of $N$ densities. Multiplying many numbers close to zero causes numerical problems. We work with $\log p^\star(\sigma^2\mid y)$.
+
+. . .
+
+- Before applying the exponential function, we subtract a constant $L$:
+$$\exp\big(\log p^\star(\sigma^2\mid y)-L\big)=p^\star(\sigma^2\mid y)\,e^{-L}.$$
+
+. . .
+
+- $e^{-L}$ cancels in the posterior mean. We choose $L$ as the largest value of $\log p^\star$, so all exponents are zero or negative.
 
 ## Why not a grid?
 
@@ -712,6 +720,21 @@ plt.show()
 - **Student-$t$.** With $M=2000$ the standard deviation is 0.0007, a quarter of that of the prior.
 - **Approximate model.** Biased, even with $M=2000$. A single draw carries 26% of the weight in the median run.
 - **Rejection sampling.** About as accurate as importance sampling with the same density.
+
+## Importance sampling or rejection sampling
+
+Both draw from $q$ and need $q$ close to the posterior.
+
+| | Importance sampling | Rejection sampling |
+|:--|:--|:--|
+| Produces | weighted draws from $q$ | a sample from the posterior |
+| Requires | heavier tails than the posterior | a bound $p^\star\le K\,q$ for all $\theta$ |
+| Uses | every draw | only the accepted draws |
+
+. . .
+
+- Only posterior expectations needed: importance sampling.
+- Draws from the posterior needed and $K$ easy to find: rejection sampling.
 
 ## What did we learn today?
 

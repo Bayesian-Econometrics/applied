@@ -499,9 +499,23 @@ $$E(\sigma^2\mid y)=\frac{\int\sigma^2\,p^\star(\sigma^2\mid y)\,d\sigma^2}
 by replacing both integrals by sums over the grid. We use the trapezoid
 rule for these sums: it connects the values of the function at
 neighbouring grid points by straight lines and adds up the areas of the
-resulting trapezoids. Two numerical details matter. We work with the log-likelihood, and we
-subtract its maximum before applying the exponential function.
-Otherwise the computer returns zero for every value.
+resulting trapezoids.
+
+The likelihood is a product of $N$ densities. Multiplying many numbers
+close to zero causes numerical problems. We therefore work with
+$\log p^\star(\sigma^2\mid y)$, which turns the product into a sum.
+
+To compute the posterior mean we apply the exponential function again.
+Before doing so, we subtract a constant $L$:
+
+$$\exp\big(\log p^\star(\sigma^2\mid y)-L\big)=p^\star(\sigma^2\mid y)\,e^{-L}.$$
+
+This multiplies $p^\star$ at every grid point by the same factor
+$e^{-L}$. The factor appears in the numerator and the denominator of the
+posterior mean and cancels, so every choice of $L$ gives the same
+result. We choose $L$ as the largest value of $\log p^\star$ on the
+grid. Then all exponents are zero or negative, and the largest value of
+$p^\star e^{-L}$ is one.
 
 ```{python}
 #| label: grid-benchmark
@@ -655,7 +669,7 @@ In practice the steps are as follows.
 
 1. Draw $\theta^{(1)},\ldots,\theta^{(M)}$ from $q(\theta)$.
 2. Compute the logarithm of the weight of each draw, $\log p^\star(\theta^{(m)}\mid y)-\log q(\theta^{(m)})$.
-3. Subtract the largest of these values and apply the exponential function. The common factor cancels in the ratio.
+3. Subtract the largest of these values and apply the exponential function, as on the grid. The common factor cancels in the ratio.
 4. Compute the weighted average of the $h(\theta^{(m)})$.
 
 ### How to choose the importance density
@@ -777,6 +791,11 @@ The algorithm repeats the following steps until it has $M$ draws.
 3. If $u\,K\,q(\tilde\theta)<p^\star(\tilde\theta\mid y)$, accept the candidate as a draw from the posterior.
 4. Otherwise reject it and go back to step 1.
 
+In the computer we compare logarithms. Since the logarithm is
+increasing, $u\,K\,q(\tilde\theta)<p^\star(\tilde\theta\mid y)$ holds
+exactly when
+$\log u+\log K+\log q(\tilde\theta)<\log p^\star(\tilde\theta\mid y)$.
+
 - The normalising constant of the posterior need not be known. It is absorbed into the constant $K$.
 - If $q(\theta)$ equals the posterior, every candidate is accepted and we are back to direct sampling.
 - The accepted draws are independent draws from the posterior. Monte Carlo integration as in @sec-methodology applies to them.
@@ -882,6 +901,19 @@ print(f"Largest relative weight in the median run, approximate model, M=2000: {m
 - **Approximate model.** The estimates are biased, even with $M=2000$. The importance density lies to the right of the posterior, so very few draws fall where the posterior has its mass. A single draw then carries a large share of the total weight, 26% in the median run.
 - **Rejection sampling.** With the Student-$t$ density it is about as accurate as importance sampling with the same density. With $M=2000$ candidates the standard deviation is 0.0008.
 - **More draws** help when the importance density is good. They do not repair a poor one.
+
+### When to use importance sampling and when rejection sampling
+
+Both methods draw from a density $q$ and need $q$ to be close to the
+posterior. They differ in what they produce and in what they require.
+
+- **What they produce.** Importance sampling produces weighted draws from $q$. They give posterior means, variances and probabilities, but they are not a sample from the posterior. Rejection sampling produces a sample from the posterior itself. If we need draws of $\theta$, for example for a histogram or as input to a further simulation, rejection sampling gives them directly.
+- **What they require.** Importance sampling needs $q$ to have heavier tails than the posterior, so that the weights stay finite. Rejection sampling also needs a constant $K$ with $p^\star(\theta\mid y)\le K\,q(\theta)$ for all $\theta$. If $K$ is found numerically, for example on a grid, we must check that the bound holds everywhere. With many parameters, finding $K$ is itself a hard problem.
+- **What they cost.** Rejection sampling discards candidates, and the more so the further $q$ lies from the posterior. Importance sampling uses every draw.
+
+If only posterior expectations are needed, importance sampling is the
+simpler choice. If draws from the posterior are needed and a bound $K$
+is easy to find, rejection sampling gives them directly.
 
 ## Summary {#sec-discussion}
 

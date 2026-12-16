@@ -25,8 +25,8 @@ $p^\star(\theta\mid y)=p(y\mid\theta)\,p(\theta)$.
 
 ## Exercise 1. Show that rejection sampling produces draws from the posterior
 
-The lecture stated that the accepted draws of rejection sampling are a
-sample from the posterior. Prove it for a single parameter $\theta$.
+Show that the accepted draws of rejection sampling are a sample from the
+posterior, for a single parameter $\theta$.
 
 A candidate $\tilde\theta$ is drawn from $q(\theta)$, and independently
 $u$ from the uniform distribution on $(0,1)$. The candidate is accepted if
@@ -39,103 +39,88 @@ $\theta$ the role of a value $x$ in $P(X\le x)$.
 
 1. How likely is it that a candidate at a given value $\theta$ is accepted?
 2. With what density do accepted candidates appear?
-3. Show that the distribution function of the accepted candidates, $P\big(\tilde\theta\le c\mid u<p^\star(\tilde\theta\mid y)/\{K\,q(\tilde\theta)\}\big)$, is the posterior distribution function at $c$.
-4. What share of the candidates is accepted? Use your answer to explain why only 2.9% of the prior draws were accepted in the lecture.
+3. Show that the distribution function of the accepted candidates, $P\big(\tilde\theta\le c\mid u<p^\star(\tilde\theta\mid y)/\big(K\,q(\tilde\theta)\big)\big)$, is the posterior distribution function at $c$.
+4. What share of the candidates is accepted? Why is it small when $q$ is much wider than the posterior?
 5. With what density do rejected candidates appear? Where do they come from?
 
 ::: {.callout-note collapse="true"}
 ## Show the proof
 
-**The goal.** We want to show that an accepted candidate $\tilde\theta$
-has the posterior distribution. A distribution is fixed by its
-distribution function, so we compute the probability that an accepted
-candidate $\tilde\theta$ lies below some value $c$. By the definition of
-a conditional probability,
+**The goal.** We show that the distribution function of an accepted
+candidate $\tilde\theta$ is the posterior distribution function. By the
+definition of a conditional probability,
 
 $$P\left(\tilde\theta\le c\;\middle|\;u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)
 =\frac{P\left(\tilde\theta\le c,\;u<\dfrac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)}
 {P\left(u<\dfrac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)}.$$
 
-The numerator is the probability that the candidate lies below $c$ and
-is accepted. The denominator is the probability that it is accepted.
-Both depend on how often a candidate is accepted. So we first ask how
-likely it is that a given candidate is accepted.
-
-**1. A candidate at $\theta$ is accepted with probability $p^\star(\theta\mid y)/\{K\,q(\theta)\}$.**
-Fix the candidate at a value $\theta$. Since $K\,q$ lies above $p^\star$,
-the ratio $p^\star(\theta\mid y)/\{K\,q(\theta)\}$ is a number between
-zero and one. The candidate is accepted if the uniform $u$ falls below
-this number. For a uniform $u$ on $(0,1)$, $P(u<z)=z$ for every $z$
-between zero and one, because the probability is the length of the
-interval $(0,z)$. So
+**1. Acceptance of a candidate at $\theta$.** Since $K\,q\ge p^\star$, the
+ratio $p^\star(\theta\mid y)/\big(K\,q(\theta)\big)$ lies between zero and one.
+For a uniform $u$ on $(0,1)$, $P(u<z)=z$ for every $z$ between zero and
+one. So
 
 $$P\left(u<\frac{p^\star(\theta\mid y)}{K\,q(\theta)}\right)=\frac{p^\star(\theta\mid y)}{K\,q(\theta)}.$$
 
-**2. Accepted candidates have a density proportional to the posterior.**
-The candidate is drawn from $q$, so the probability that it lies in a
-small interval $[\theta,\theta+d\theta]$ is $q(\theta)\,d\theta$. By the multiplication rule, the probability
-that it lies in this interval and is accepted is the probability of
-landing there times the probability of acceptance from step 1:
+**2. Density of the accepted candidates.** The candidate lies in
+$[\theta,\theta+d\theta]$ with probability $q(\theta)\,d\theta$. By the
+multiplication rule,
 
 $$P\left(\tilde\theta\in[\theta,\theta+d\theta],\;u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)
 =q(\theta)\,d\theta\cdot\frac{p^\star(\theta\mid y)}{K\,q(\theta)}
 =\frac{p^\star(\theta\mid y)}{K}\,d\theta.$$
 
-The density $q$ cancels. Wherever the candidates come from, the accepted
-ones follow the shape of the posterior.
+The density $q$ cancels: accepted candidates follow the shape of the
+posterior.
 
-**3. The accepted candidates have the posterior distribution.** Adding
-up these intervals from $-\infty$ to $c$, and over the whole line, gives
-the numerator and the denominator of the goal,
+**3. Distribution of the accepted candidates.** Adding up these
+intervals up to $c$ and over the whole line gives
 
 $$P\left(\tilde\theta\le c,\;u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)=\frac1K\int_{-\infty}^{c}p^\star(\theta\mid y)\,d\theta,\qquad
 P\left(u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)=\frac1K\int_{-\infty}^{\infty}p^\star(\theta\mid y)\,d\theta.$$
 
-Their ratio is
+Their ratio is the posterior distribution function, and $K$ cancels:
 
 $$P\left(\tilde\theta\le c\;\middle|\;u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)
 =\frac{\int_{-\infty}^{c}p^\star(\theta\mid y)\,d\theta}{\int_{-\infty}^{\infty}p^\star(\theta\mid y)\,d\theta}.$$
 
-$K$ cancels. The denominator is the normalising constant, so the
-right-hand side is the posterior distribution function at $c$. Each
-candidate is drawn independently, so the accepted candidates are
-independent draws from the posterior.
+The candidates are independent, so the accepted ones are independent
+draws from the posterior.
 
-**4. The share of accepted candidates.** The share is the denominator of
-step 3. Since $q$ integrates to one, $K=\int K\,q(\theta)\,d\theta$, and
+**4. Share accepted.** Since $q$ integrates to one,
+$K=\int K\,q(\theta)\,d\theta$, and
 
 $$P\left(u<\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)=\frac{\int p^\star(\theta\mid y)\,d\theta}{\int K\,q(\theta)\,d\theta}.$$
 
-The share accepted is the area under $p^\star$ divided by the area under
-$K\,q$. The function $K\,q$ must lie above $p^\star$ everywhere. The prior
-of the lecture is spread over a much wider range than the posterior. To
-lie above the posterior peak, $K$ times the prior must be large there,
-and then it lies far above $p^\star$ everywhere else. The area under
-$K\,q$ is then much larger than the area under $p^\star$, and only a
-small share of the candidates is accepted.
+The share is the area under $p^\star$ divided by the area under $K\,q$.
+If $q$ is much wider than the posterior, $K$ must be large for $K\,q$ to
+cover the posterior peak, and $K\,q$ then lies far above $p^\star$
+elsewhere. The share is small.
 
-**5. The rejected candidates.** A candidate at $\theta$ is rejected with
-probability $1-p^\star(\theta\mid y)/\{K\,q(\theta)\}$. Rejected
-candidates therefore appear with density
+**5. Rejected candidates.** A candidate at $\theta$ is rejected with
+probability one minus the acceptance probability from step 1. As in step 2,
+we multiply by the probability $q(\theta)\,d\theta$ that the candidate lies
+in $[\theta,\theta+d\theta]$:
 
-$$q(\theta)\left(1-\frac{p^\star(\theta\mid y)}{K\,q(\theta)}\right)=\frac{K\,q(\theta)-p^\star(\theta\mid y)}{K}.$$
+$$P\left(\tilde\theta\in[\theta,\theta+d\theta],\;u\ge\frac{p^\star(\tilde\theta\mid y)}{K\,q(\tilde\theta)}\right)
+=q(\theta)\,d\theta\left(1-\frac{p^\star(\theta\mid y)}{K\,q(\theta)}\right)
+=\frac{K\,q(\theta)-p^\star(\theta\mid y)}{K}\,d\theta.$$
 
-This is the gap between the envelope $K\,q$ and the posterior. Rejected
-candidates come from where $q$ puts too much mass compared with the
-posterior. Where $K\,q$ touches $p^\star$, no candidate is rejected. For
-the prior in the lecture, 97% of the candidates come from this gap.
+Rejected candidates follow the shape of the gap $K\,q-p^\star$. Many are
+rejected where $K\,q$ lies far above $p^\star$, and none where $K\,q$
+touches $p^\star$. Adding the results of steps 2 and 5 gives
+$q(\theta)\,d\theta$: every candidate is either accepted or rejected.
 :::
 
 ## Exercise 2. Importance and rejection sampling by hand
 
-We return to the coin of Lecture 1. With 8 heads in 12 tosses and a
-uniform prior, the non-normalised posterior is
+A coin shows 8 heads in 12 tosses. With a uniform prior, the
+non-normalised posterior is
 
 $$p^\star(\theta\mid y)=\theta^8(1-\theta)^4,\qquad 0<\theta<1.$$
 
-We know that this is the Beta$(9,5)$ distribution with mean
-$9/14=0.643$, so we can check the results. As $q(\theta)$ we take the
-uniform prior, $q(\theta)=1$ on $(0,1)$. Four draws from $q$ are given.
+This is the Beta$(9,5)$ distribution with mean $9/14=0.643$, so we can
+check the results. As $q(\theta)$ we take the uniform prior,
+$q(\theta)=1$ on $(0,1)$. Four draws from $q$ are given.
 
 | $m$ | 1 | 2 | 3 | 4 |
 |:--|--:|--:|--:|--:|
@@ -143,15 +128,14 @@ uniform prior, $q(\theta)=1$ on $(0,1)$. Four draws from $q$ are given.
 | $u^{(m)}$ | 0.20 | 0.35 | 0.80 | 0.50 |
 
 1. **Importance sampling.** Compute the weights $w(\theta^{(m)})$, the normalised weights $\omega^{(m)}$ and the estimate of $E(\theta\mid y)$. Multiplying all weights by $10^4$ makes the numbers easier to handle. Does this change the estimate?
-2. **Rejection sampling.** The function $p^\star$ is largest at $\theta=2/3$. Use its value there as $K$. For each draw compute $p^\star(\theta^{(m)}\mid y)/\{K\,q(\theta^{(m)})\}$, decide with $u^{(m)}$ whether it is accepted, and average the accepted draws.
+2. **Rejection sampling.** The function $p^\star$ is largest at $\theta=2/3$. Use its value there as $K$. For each draw compute $p^\star(\theta^{(m)}\mid y)/\big(K\,q(\theta^{(m)})\big)$, decide with $u^{(m)}$ whether it is accepted, and average the accepted draws.
 3. Compare both estimates with 0.643.
 
 ::: {.callout-note collapse="true"}
 ## Show the calculation
 
-**1. Importance sampling.** Since $q(\theta)=1$, the weight of a draw is
-$w(\theta)=p^\star(\theta\mid y)/1=\theta^8(1-\theta)^4$. We compute the
-two factors separately and multiply by $10^4$.
+**1. Importance sampling.** Since $q(\theta)=1$, the weight is
+$w(\theta)=\theta^8(1-\theta)^4$, here multiplied by $10^4$.
 
 | $\theta^{(m)}$ | $\theta^8$ | $(1-\theta)^4$ | $10^4\cdot w(\theta^{(m)})$ |
 |--:|--:|--:|--:|
@@ -161,34 +145,26 @@ two factors separately and multiply by $10^4$.
 | 0.9 | 0.4304672 | 0.0001 | 0.430 |
 | Sum | | | 7.698 |
 
-The normalised weights divide each weight by the sum,
-$\omega^{(m)}=w(\theta^{(m)})/\sum_jw(\theta^{(j)})$.
+Normalised weights, $\omega^{(m)}=w(\theta^{(m)})/\sum_jw(\theta^{(j)})$:
 
 $$\omega^{(1)}=\frac{0.158}{7.698}=0.021,\quad
 \omega^{(2)}=\frac{2.441}{7.698}=0.317,\quad
 \omega^{(3)}=\frac{4.669}{7.698}=0.607,\quad
 \omega^{(4)}=\frac{0.430}{7.698}=0.056.$$
 
-They add up to one. The estimate is the weighted average of the draws.
+Estimate:
 
 $$\widehat\theta_{IS}=0.021\cdot0.3+0.317\cdot0.5+0.607\cdot0.7+0.056\cdot0.9=0.640.$$
 
-Multiplying all weights by $10^4$ does not change the estimate, because
-the factor appears in the numerator and in the denominator of
-$\omega^{(m)}$ and cancels. For the same reason the normalising constant
-of the posterior is not needed.
-
-The draw $\theta=0.7$ lies close to the posterior mode and gets the
-largest weight. The draw $\theta=0.3$ lies in a region of low posterior
-density and gets almost no weight.
+The factor $10^4$ cancels in $\omega^{(m)}$, so it does not change the
+estimate. For the same reason the normalising constant is not needed.
 
 **2. Rejection sampling.** The bound is
 
 $$K=p^\star(2/3\mid y)=\left(\tfrac23\right)^8\left(\tfrac13\right)^4=0.0390184\cdot0.0123457=0.000482,$$
 
-or $4.817$ after multiplying by $10^4$. Since $q(\theta)=1$, the
-acceptance probability is $p^\star(\theta\mid y)/K$. A draw is accepted
-if $u^{(m)}$ is smaller than this probability.
+or $4.817$ after multiplying by $10^4$. A draw is accepted if $u^{(m)}$
+is smaller than $p^\star(\theta^{(m)}\mid y)/K$.
 
 | $\theta^{(m)}$ | $p^\star/K$ | $u^{(m)}$ | Accepted? |
 |--:|--:|--:|:--|
@@ -199,20 +175,17 @@ if $u^{(m)}$ is smaller than this probability.
 
 The accepted draws are 0.5 and 0.7. Their average is $0.60$.
 
-**3. Comparison.** Importance sampling gives 0.640 and rejection
-sampling 0.60, against the exact 0.643. Importance sampling uses all four
-draws, each with its weight. Rejection sampling keeps only two of them
-and gives each of these the same weight. With so few draws both estimates
-are rough, and the difference between them comes from chance.
+**3. Comparison.** Importance sampling gives 0.640, rejection sampling
+0.60, against the exact 0.643. Importance sampling uses all four draws,
+rejection sampling only two. With so few draws both are rough.
 :::
 
 ## Exercise 3. The three methods in Python
 
 ### Python setup
 
-We simulate $N=500$ daily returns from the model of the lecture,
-$y_i\sim t_4(0,\sigma^2)$, with $\sigma^2=1$. The value 1 is known to us
-because we generated the data. The prior is chosen as in the lecture:
+We simulate $N=500$ daily returns from $y_i\sim t_4(0,\sigma^2)$ with
+$\sigma^2=1$, so we know the true value. The prior is
 $\sigma^2\sim IG(a_0,d_0)$ with $a_0=1.5$ and $d_0=(a_0-1)\hat\sigma^2_{ML}$,
 so that the prior mean equals the maximum likelihood estimate.
 
@@ -235,7 +208,7 @@ M = 2000
 
 ### Python 1. The posterior mean on a grid
 
-1. Write a function `log_likelihood(sigma2)` for the $t_4(0,\sigma^2)$ model, using the kernel of the lecture, $-\frac N2\log\sigma^2-\frac52\sum_i\log\left(1+\frac{y_i^2}{4\sigma^2}\right)$.
+1. Write a function `log_likelihood(sigma2)` for the $t_4(0,\sigma^2)$ model, using the kernel $-\frac N2\log\sigma^2-\frac52\sum_i\log\left(1+\frac{y_i^2}{4\sigma^2}\right)$.
 2. Find the maximum likelihood estimate as the grid point with the largest log-likelihood. Set $a_0=1.5$ and $d_0=(a_0-1)\hat\sigma^2_{ML}$, and write `log_kernel(sigma2)` as log-likelihood plus log prior.
 3. Compute $E(\sigma^2\mid y)$ and the posterior standard deviation with the trapezoid rule. Subtract the maximum of the log kernel before applying `np.exp`.
 
@@ -262,7 +235,7 @@ def log_kernel(sigma2):
     """Log of the non-normalised posterior: log-likelihood plus log prior."""
     return log_likelihood(sigma2) + prior.logpdf(sigma2)
 
-# Subtract the maximum before exp, otherwise every value underflows to zero
+# Subtract the maximum before exp; the constant cancels when we divide by the area
 kernel = np.exp(log_kernel(grid) - log_kernel(grid).max())
 # Divide by the area under the kernel (trapezoid rule) to get the posterior density
 post_grid = kernel / trapezoid(kernel, grid)
@@ -273,20 +246,10 @@ print(f"ML estimate {sigma2_ml:.4f}, d0 = {d0:.4f}")
 print(f"E(sigma2 | y) = {mean_grid:.4f}, SD(sigma2 | y) = {sd_grid:.4f}")
 ```
 
-`np.log1p(x)` computes $\log(1+x)$. The array `y[None, :]` has one row
-and `sigma2[:, None]` one column, so the division gives a table with one
-row for each value of $\sigma^2$ and one column for each observation.
-Summing over the columns gives the log-likelihood for each value of
-$\sigma^2$.
-
-The maximum likelihood estimate is **1.0015**, so $d_0=0.5008$. The grid
-gives $E(\sigma^2\mid y)=$ **0.9992** with a posterior standard deviation
-of **0.083**. This is the true value for the methods below. The value
-$\sigma^2=1$ that generated the data lies well inside the posterior.
-
-Without subtracting the maximum, `np.exp(log_kernel(grid))` returns zero
-for every grid point, because the log kernel is a large negative number.
-The common factor cancels when we divide by the integral.
+`np.log1p(x)` computes $\log(1+x)$. The ML estimate is **1.0015**, so
+$d_0=0.5008$. The grid gives $E(\sigma^2\mid y)=$ **0.9992** with a
+posterior standard deviation of **0.083**. This is the true value for the
+tasks below.
 :::
 
 ### Python 2. The prior as importance density
@@ -314,15 +277,9 @@ print(f"Estimate {est_prior:.4f}, value from the grid {mean_grid:.4f}")
 print(f"Share of draws with a weight below 1% of the largest: {np.mean(w < 0.01):.1%}")
 ```
 
-Since $p^\star(\sigma^2\mid y)=p(y\mid\sigma^2)\,p(\sigma^2)$ and
-$q(\sigma^2)=p(\sigma^2)$, the prior cancels in the weight
-$w=p^\star/q$, and the weight is the likelihood.
-
 The estimate is **0.9956**, against 0.9992 from the grid. **88%** of the
-draws have a weight below 1% of the largest weight. The prior spreads
-its draws over a wide range, but the likelihood of 500 observations is
-practically zero outside a narrow range around 1. Most draws contribute
-almost nothing to the estimate.
+draws have a weight below 1% of the largest: most prior draws lie where
+the likelihood is practically zero.
 :::
 
 ### Python 3. A Student-$t$ importance density
@@ -354,15 +311,9 @@ print(f"Largest normalised weight: {omega_q.max():.4f}")
 print(f"Share of draws with a weight below 1% of the largest: {np.mean(w_q < 0.01):.1%}")
 ```
 
-The first run gives $m=0.9956$ and $\sqrt S=0.081$, close to the grid
-values 0.9992 and 0.083. The Student-$t$ density therefore lies where the
-posterior lies and has a similar spread. Its tails are heavier than
-those of the posterior.
-
-The estimate is **0.9981**. The largest normalised weight is **0.0006**,
-close to $1/2000=0.0005$, the value if all weights were equal. Only 0.8%
-of the draws have a weight below 1% of the largest. Almost every draw
-contributes, in contrast to the 88% of almost useless draws in Python 2.
+$m=0.9956$ and $\sqrt S=0.081$ are close to the grid values 0.9992 and
+0.083. The estimate is **0.9981**. The largest normalised weight,
+**0.0006**, is close to $1/2000$, so almost every draw contributes.
 :::
 
 ### Python 4. Rejection sampling
@@ -386,35 +337,24 @@ u = rng.uniform(size=len(candidates))   # one uniform number per candidate
 # Accept if u K q < p*, written in logarithms
 accept = np.log(u) + log_K + q.logpdf(candidates) < log_kernel(candidates)
 accepted = candidates[accept]
-# The accepted draws are independent, so the NSE of Lecture 3 applies
+# The accepted draws are independent, so the usual NSE applies
 nse = accepted.std(ddof=1) / np.sqrt(len(accepted))
 print(f"Accepted {accept.sum()} of {len(candidates)} candidates ({accept.mean():.1%})")
 print(f"Mean of the accepted draws {accepted.mean():.4f} (NSE {nse:.4f}), "
       f"value from the grid {mean_grid:.4f}")
 ```
 
-The rule $u\,K\,q<p^\star$ is written in logarithms, because $p^\star$
-itself is too small for the computer. The logarithm keeps the order of
-both sides, so the decision is the same.
-
-$K$ is taken from the grid. The condition $p^\star\le K\,q$ must hold
-for all $\sigma^2$, so it should be checked that the grid covers the
-range where the ratio is largest.
-
-**86%** of the candidates are accepted, 1,714 of 2,000. Their mean is
-**1.0000** with a numerical standard error of 0.002, so it lies within
-one NSE of the grid value 0.9992. Because the accepted draws are
-ordinary draws from the posterior, the NSE of Monte Carlo integration
-applies to them.
+**86%** of the candidates are accepted, 1,714 of 2,000.
+Their mean is **1.0000** with a numerical standard error of 0.002,
+within one NSE of the grid value 0.9992.
 :::
 
 ## Additional exercise
 
 ### Draw from the posterior with the inverse distribution function
 
-The lecture showed that $\theta=F^{-1}(u)$ with $u\sim U(0,1)$ has
-distribution function $F$. For a single parameter we can compute $F$ on
-the grid.
+If $u\sim U(0,1)$, then $\theta=F^{-1}(u)$ has distribution function
+$F$. For a single parameter we can compute $F$ on the grid.
 
 1. Compute the posterior distribution function on the grid by cumulating the trapezoids of `post_grid`. Make sure it ends at one.
 2. Draw 10,000 values $u$ and solve $u=F(\sigma^2)$ with `np.interp(u, F, grid)`.
@@ -444,16 +384,7 @@ ax.set(xlabel=r"$\sigma^2$", ylabel="Density", xlim=(0.7, 1.35))
 plt.show()
 ```
 
-`F` is the area under the posterior density from the left end of the
-grid up to each grid point. `np.interp(u, F, grid)` reads this function
-backwards: for a value $u$ it finds the $\sigma^2$ at which the area
-reaches $u$.
-
-The draws have mean **1.0011** and standard deviation **0.083**,
-against 0.9992 and 0.083 on the grid. The histogram follows the
-posterior density.
-
-This method gives direct draws from a posterior we could not draw from
-before. It needs the distribution function on a grid, so like the grid
-itself it works only with one or two parameters.
+The draws have mean **1.0011** and standard deviation **0.083**, against
+0.9992 and 0.083 on the grid. The method needs $F$ on a grid, so it works
+only with one or two parameters.
 :::
