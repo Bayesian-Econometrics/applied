@@ -27,9 +27,6 @@ def notebook(lecture: str, title: str, body: str, solutions: bool) -> dict:
         "Run the cells in order to see the worked solutions and figures."
         if solutions else "Write your answers in the blank cells. Run the supplied setup before Python 1."
     ))
-    if lecture == "04":
-        add("markdown", "Save [wage1.csv](https://vincentarelbundock.github.io/Rdatasets/csv/"
-            "wooldridge/wage1.csv) beside this notebook before running the setup.")
     if lecture == "05":
         add("markdown", "Save [mroz.csv](https://vincentarelbundock.github.io/Rdatasets/csv/"
             "wooldridge/mroz.csv) beside this notebook. Use the course environment with PyMC and ArviZ.")

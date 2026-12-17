@@ -673,7 +673,7 @@ plt.show()
 4. Check the output with trace plots, running means, several chains, autocorrelations and Geweke's test.
 :::
 
-**Exercise** — [Program the wage sampler from scratch](../exercise-sessions/04-gibbs-sampling.qmd) · [Notebook](../downloads/week-04-student.ipynb) · [Wages](../data/wage1.csv)
+**Exercise** — [Programming a Gibbs sampler](../exercise-sessions/04-gibbs-sampling.qmd) · [Notebook](../downloads/week-04-student.ipynb)
 
 **Lecture 5** — What if we cannot draw a full conditional directly?
 

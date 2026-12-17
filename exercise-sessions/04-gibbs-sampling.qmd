@@ -5,12 +5,11 @@ subtitle: "Python exercise session"
 
 [Chapter text](../lecture-notes/04-gibbs-sampling.qmd) · [Fixed course schedule](../course-information.qmd#weekly-plan)
 
-[Student notebook](../downloads/week-04-student.ipynb){download="week-04-student.ipynb"} · Solution notebook (available after the session) · [Wage data](../data/wage1.csv){download="wage1.csv"}
+[Download student notebook](../downloads/week-04-student.ipynb){download="week-04-student.ipynb"} · [Download solution notebook](../downloads/week-04-solution.ipynb){download="week-04-solution.ipynb"}
 
-Save `wage1.csv` beside the notebook and open it in Jupyter. Run the
-setup before Python 1. Try each problem before revealing the solution.
+Open the notebook in Jupyter. Try each problem before revealing the solution.
 
-## Recap on distributions
+## Exercise 1. Recap on distributions
 
 This recap clarifies what it means to draw from a distribution, and when
 we can and cannot do it. The table lists distributions we can draw from
@@ -174,7 +173,7 @@ print(f"Mean of the draws {draws.mean():.3f}, posterior mean on the grid {grid_m
 4. $100^{10}=10^{20}$ grid points, far too many. Without $F$ the recipe of R3 is not available. This is what "we cannot draw from the posterior" means: no generator exists, and computing $F^{-1}$ is too costly. Importance sampling, rejection sampling and the Gibbs sampler avoid computing $F$.
 :::
 
-## Exercise 1. The Gibbs sampler keeps the posterior
+## Exercise 2. The Gibbs sampler keeps the posterior
 
 Consider a Gibbs sampler with the two blocks $\beta$ and $\sigma^2$. From
 the current pair $(\beta,\sigma^2)$, one sweep draws $\beta'$ from
@@ -225,7 +224,7 @@ $$
 5. The argument assumes that the old pair already comes from the posterior. Reaching the posterior from an arbitrary starting value needs a further condition, for example that the conditional densities are positive everywhere.
 :::
 
-## Exercise 2. Autocorrelation of Gibbs draws
+## Exercise 3. Autocorrelation of Gibbs draws
 
 Let $(\theta_1,\theta_2)$ be bivariate Normal with means zero, variances
 one and correlation $\rho$, so that
@@ -242,117 +241,56 @@ $s$ is $r_s=\rho^{2s}$.
 ::: {.callout-note collapse="true"}
 ## Show the derivation
 
-1. Write each draw as its conditional mean plus noise, $\theta_1^{(m)}=\rho\theta_2^{(m-1)}+v_m$ and $\theta_2^{(m)}=\rho\theta_1^{(m)}+w_m$, with independent $v_m,w_m\sim N(0,1-\rho^2)$. Substituting the first equation into the second gives $\theta_2^{(m)}=\rho\big(\rho\theta_2^{(m-1)}+v_m\big)+w_m=\rho^2\theta_2^{(m-1)}+e_m$ with $e_m=\rho v_m+w_m$. It contains only the new random numbers of sweep $m$ and is independent of all earlier draws.
-2. $\theta_2^{(m+s)}=\rho^{2s}\theta_2^{(m)}+\sum_{j=1}^{s}\rho^{2(s-j)}e_{m+j}$.
-3. The noise terms come from later sweeps and are independent of $\theta_2^{(m)}$, so $\operatorname{Cov}\big(\theta_2^{(m+s)},\theta_2^{(m)}\big)=\rho^{2s}\operatorname{Var}\big(\theta_2^{(m)}\big)=\rho^{2s}$. Dividing by the variance one gives $r_s=\rho^{2s}$.
-:::
+**Step 1: each draw as conditional mean plus noise.** Since
+$\theta_1\mid\theta_2\sim N(\rho\theta_2,1-\rho^2)$, we can write
+$\theta_1^{(m)}=\rho\theta_2^{(m-1)}+v_m$ with $v_m\sim N(0,1-\rho^2)$. The
+noise $v_m$ is a new random number of sweep $m$, independent of
+$\theta_2^{(m-1)}$ and of all earlier draws. In the same way
+$\theta_2^{(m)}=\rho\theta_1^{(m)}+w_m$ with $w_m\sim N(0,1-\rho^2)$,
+independent of $v_m$ and of all earlier draws.
 
-## How much higher are wages with another year of schooling?
+**Step 2: one equation for $\theta_2$.** Substituting the first equation
+into the second,
 
-Compare workers with the same potential experience. We will estimate the
-percentage difference in their median hourly wages associated with one
-additional year of education. How likely is a difference above 8%?
+$$\theta_2^{(m)}=\rho\big(\rho\theta_2^{(m-1)}+v_m\big)+w_m
+=\rho^2\theta_2^{(m-1)}+e_m,\qquad e_m=\rho v_m+w_m.$$
 
-The aim is to build the sampler yourself. First derive its two distributions. Then work through one sweep with supplied random numbers. Use that result to check your Python functions before you analyse the wage data.
+$e_m$ contains only the new random numbers of sweep $m$, so it is
+independent of $\theta_2^{(m-1)}$ and of all earlier draws. Its variance is
+$\rho^2(1-\rho^2)+(1-\rho^2)=1-\rho^4$. If $\theta_2^{(m-1)}\sim N(0,1)$,
+then $\operatorname{Var}(\theta_2^{(m)})=\rho^4+1-\rho^4=1$, so every later
+draw also has variance one.
 
-**Opening question.** In Lecture 3 we could start a regression draw by sampling the variance from its marginal posterior. Now we only have two conditional distributions. If we choose a starting variance, which block can we draw first?
-
-## Exercise 3. Derive both full conditionals
-
-For $n$ observations let $y$ be the outcome vector, $X$ the $n\times k$ matrix of regressors and $\beta$ the $k$ coefficients. Use the Normal regression model and independent priors
-
-$$
-y\mid\beta,\sigma^2,X\sim N(X\beta,\sigma^2 I_n),\qquad
-\beta\sim N(b_0,V_0),\qquad
-\sigma^2\sim IG(a_0,d_0).
-$$
-
-The prior mean of the coefficient vector is $b_0$ and its precision is $P_0=V_0^{-1}$. The variance prior has shape $a_0$ and scale $d_0$. An $IG(a,d)$ density is proportional to $(\sigma^2)^{-(a+1)}\exp(-d/\sigma^2)$.
-
-### 1a. Given the variance, which coefficients are plausible?
-
-1. Write the joint posterior as likelihood times priors. Which factors can you ignore when varying $\beta$ alone?
-2. Expand both quadratic forms. Find the matrix $A$ and vector $c$ in the expression $\beta^\top A\beta-2\beta^\top c$.
-3. Match the coefficients with $(\beta-b)^\top A(\beta-b)$. Find the conditional mean $b$ and covariance $V$.
-
-::: {.callout-note collapse="true"}
-## Show the coefficient update
-
-Write $\mathrm{RSS}(\beta)=(y-X\beta)^\top(y-X\beta)$. The three factors are
+**Step 3: $s$ sweeps later.** Apply the equation of step 2 repeatedly:
 
 $$
 \begin{aligned}
-p(\beta,\sigma^2\mid y,X)&\propto
-(\sigma^2)^{-n/2}\exp[-\mathrm{RSS}(\beta)/(2\sigma^2)]\\
-&\quad\times\exp[-(\beta-b_0)^\top P_0(\beta-b_0)/2]\\
-&\quad\times(\sigma^2)^{-(a_0+1)}\exp(-d_0/\sigma^2).
+\theta_2^{(m+1)}&=\rho^2\theta_2^{(m)}+e_{m+1},\\
+\theta_2^{(m+2)}&=\rho^2\theta_2^{(m+1)}+e_{m+2}=\rho^4\theta_2^{(m)}+\rho^2e_{m+1}+e_{m+2},\\
+&\;\;\vdots\\
+\theta_2^{(m+s)}&=\rho^{2s}\theta_2^{(m)}+\sum_{j=1}^{s}\rho^{2(s-j)}e_{m+j}.
 \end{aligned}
 $$
 
-With the variance fixed, the last line and the likelihood’s variance prefactor are constant in $\beta$. In the remaining exponent, take out $-1/2$. Expand the two squares.
+**Step 4: the covariance.** The covariance is linear in each argument, so
 
-$$
-\begin{aligned}
-\mathrm{RSS}(\beta)/\sigma^2
-&=(y^\top y-2\beta^\top X^\top y+\beta^\top X^\top X\beta)/\sigma^2,\\
-(\beta-b_0)^\top P_0(\beta-b_0)
-&=\beta^\top P_0\beta-2\beta^\top P_0 b_0+b_0^\top P_0 b_0.
-\end{aligned}
-$$
+$$\operatorname{Cov}\big(\theta_2^{(m+s)},\theta_2^{(m)}\big)
+=\rho^{2s}\operatorname{Var}\big(\theta_2^{(m)}\big)
++\sum_{j=1}^{s}\rho^{2(s-j)}\operatorname{Cov}\big(e_{m+j},\theta_2^{(m)}\big).$$
 
-The terms $y^\top y/\sigma^2$ and $b_0^\top P_0b_0$ do not depend on $\beta$. Group the remaining terms by degree.
+Each $e_{m+j}$ with $j\ge1$ comes from a later sweep and is independent of
+$\theta_2^{(m)}$, so all covariances in the sum are zero. With
+$\operatorname{Var}(\theta_2^{(m)})=1$, the covariance is $\rho^{2s}$.
 
-$$
-\beta^\top\underbrace{(P_0+X^\top X/\sigma^2)}_{A}\beta
--2\beta^\top\underbrace{(P_0b_0+X^\top y/\sigma^2)}_{c}.
-$$
+**Step 5: the autocorrelation.** Both draws have variance one (step 2), so
 
-To find the centre $b$, compare with the quadratic in a Normal density.
-
-$$
-(\beta-b)^\top A(\beta-b)=
-\beta^\top A\beta-2\beta^\top Ab+b^\top Ab.
-$$
-
-Matching the linear terms gives $Ab=c$. The last term is constant in $\beta$. The precision is $A$, so
-
-$$V=A^{-1},\qquad b=Vc,\qquad \beta\mid\sigma^2,y,X\sim N(b,V).$$
-
-Only the data precision changes with the current variance. This is where our independent prior enters the calculation.
-:::
-
-### 1b. Given the new coefficients, how large is the error variance?
-
-1. Hold $\beta$ fixed and return to the three factors. Which two depend on $\sigma^2$?
-2. Identify the shape $a$ and scale $d$ of the variance conditional.
-3. Why is the increase in shape $n/2$ even though we have $k$ coefficients?
-
-::: {.callout-note collapse="true"}
-## Show the variance update
-
-The coefficient prior drops out because it is independent of $\sigma^2$. The new coefficient draw determines the residual sum of squares. The likelihood and variance prior give
-
-$$
-\begin{aligned}
-p(\sigma^2\mid\beta,y,X)
-&\propto(\sigma^2)^{-n/2}(\sigma^2)^{-(a_0+1)}
-\exp\left[-\frac{\mathrm{RSS}(\beta)}{2\sigma^2}-\frac{d_0}{\sigma^2}\right]\\
-&=(\sigma^2)^{-(a_0+n/2+1)}
-\exp\left[-\frac{d_0+\mathrm{RSS}(\beta)/2}{\sigma^2}\right].
-\end{aligned}
-$$
-
-Compare with the $IG(a,d)$ density above. The power is $-(a+1)$ and the coefficient of $-1/\sigma^2$ is $d$.
-
-$$a=a_0+n/2,\qquad d=d_0+\mathrm{RSS}(\beta)/2.$$
-
-Each of the $n$ Normal observations supplies a factor $(\sigma^2)^{-1/2}$. The coefficients are fixed during this update. A scaled Normal prior would contribute an additional $(\sigma^2)^{-k/2}$ and a quadratic penalty divided by $\sigma^2$.
+$$r_s=\frac{\operatorname{Cov}\big(\theta_2^{(m+s)},\theta_2^{(m)}\big)}
+{\sqrt{\operatorname{Var}\big(\theta_2^{(m+s)}\big)\operatorname{Var}\big(\theta_2^{(m)}\big)}}=\rho^{2s}.$$
 :::
 
 ## Exercise 4. Complete one sweep by hand
 
-Use the four observations from Lecture 2, Exercise 2, now with an independent
-coefficient prior. Set $b_0=(0,1)^\top$, $V_0=I_2$, $a_0=3$, $d_0=2$ and $\sigma^{2(0)}=4$.
+Use four observations and an independent coefficient prior. Set $b_0=(0,1)^\top$, $V_0=I_2$, $a_0=3$, $d_0=2$ and $\sigma^{2(0)}=4$.
 
 $$X=\begin{pmatrix}1&-1\\1&-1\\1&1\\1&1\end{pmatrix},
 \quad y=(-2,-1,1,2)^\top,\quad X^\top X=4I_2,\quad X^\top y=(0,6)^\top.$$
@@ -387,310 +325,115 @@ $$\beta^{(1)}=b+\frac{1}{\sqrt2}z
 
 $$a=3+4/2=5,\quad d=2+1/2=2.5,\quad \sigma^{2(1)}=2.5/5=0.5.$$
 
-Store the row $(0,1.5,0.5)$. The last entry is the variance used to start the second sweep. The supplied $G=5$ is a realisation for this exercise. In Python draw a fresh random value each time.
+Store the row $(0,1.5,0.5)$. The last entry is the variance used to start the second sweep. The supplied $G=5$ is a realisation for this exercise.
 
 **Check the mistake.** Using slope 1.25 instead gives residuals $(-0.75,0.25,-0.25,0.75)^\top$. Their squared sum is 1.25. The shape stays 5 but the scale becomes $2+1.25/2=2.625$. With the same $G$, the next variance would be 0.525. That update conditions on a different coefficient vector from the one stored in the row.
 :::
 
-## Exercise 5. Sample the regression coefficients and variance in Python
+## Exercise 5. Gibbs sampling and Monte Carlo integration
 
-### Python setup
+This exercise is Exercise 3 of Koop (2003, Chapter 4). A model yields the
+bivariate Normal posterior
 
-Use the [Wooldridge wage1 sample](https://vincentarelbundock.github.io/Rdatasets/doc/wooldridge/wage1.html)
-from the 1976 US Current Population Survey. The four regression columns are
-an intercept, years of education relative to 12, potential experience in
-decades relative to 10 years, and its square. The outcome is log hourly earnings.
+$$\begin{pmatrix}\theta_1\\\theta_2\end{pmatrix}\Bigm| y\sim
+N\left(\begin{pmatrix}0\\0\end{pmatrix},\begin{pmatrix}1&\rho\\\rho&1\end{pmatrix}\right),$$
 
-For worker $i$, let $s_i$ be years of schooling minus 12 and $x_i$ be potential experience in decades relative to 10 years. We estimate
+where $|\rho|<1$ is the known posterior correlation between $\theta_1$ and
+$\theta_2$. Start the Gibbs sampler at $\theta_2^{(0)}=8$, discard 1,000
+sweeps as burn-in and keep the next 10,000.
 
-$$\log w_i=\beta_0+\beta_s s_i+\beta_x x_i+\beta_{xx}x_i^2+\varepsilon_i.$$
-
-Use independent Normal errors with common variance. The prior means are $(1.5,0,0,0)$ and prior standard deviations $(1,0.10,0.5,0.2)$. The code squares these to form the diagonal of $V_0$. The variance prior is $IG(3,0.5)$. These are the lecture’s illustrative choices.
+1. Write a program that uses Monte Carlo integration to calculate the posterior means and standard deviations of $\theta_1$ and $\theta_2$.
+2. Write a program that uses Gibbs sampling to calculate the same quantities. Work out the conditional posteriors $\theta_1\mid\theta_2,y$ and $\theta_2\mid\theta_1,y$ first.
+3. Set $\rho=0$. How many draws does each method need to estimate the posterior means to two decimal places, that is, with a numerical standard error below 0.005?
+4. Repeat part 3 for $\rho=0.5$, $0.9$, $0.95$, $0.99$ and $0.999$. How does the correlation affect the Gibbs sampler?
+5. Add the numerical standard error with $L=20$ lags and Geweke's test (first 10% against last 50% of the kept draws) to the Gibbs sampler. Run it for all values of $\rho$. Does the numerical standard error give a correct view of the accuracy? Does Geweke's test indicate when the sampler has not converged?
 
 ```{python}
-from pathlib import Path
-
-import matplotlib.pyplot as plt
 import numpy as np
 
-BLUE, BROWN = "#527a99", "#aa8066"
 SEED = 2026
-N_ITER, WARMUP = 5000, 1000
-STARTS = (0.04, 1.0)
-b0 = np.array([1.5, 0.0, 0.0, 0.0])
-V0 = np.diag(np.array([1.0, 0.10, 0.5, 0.2]) ** 2)
-a0, d0 = 3.0, 0.5
-
-folders = (Path("data"), Path("../data"), Path("."))
-csv_path = next(folder / "wage1.csv" for folder in folders if (folder / "wage1.csv").is_file())
-wages = np.genfromtxt(csv_path, delimiter=",", names=True)
-y = np.log(wages["wage"])
-school = wages["educ"] - 12
-experience = (wages["exper"] - 10) / 10
-X = np.column_stack([np.ones(len(y)), school, experience, experience**2])
-n, k = X.shape
-print(X.shape, y.shape)
-print(X[0])
+RHOS = (0.0, 0.5, 0.9, 0.95, 0.99, 0.999)
+BURN_IN, KEPT, START = 1_000, 10_000, 8.0
+rng = np.random.default_rng(SEED)
 ```
 
-The first line of `X` describes one worker. Identify their years of
-schooling and potential experience from `X[0]` before proceeding.
-
-### Python 1. Implement and test the conditional distributions
-
-Use `v` for $\sigma^2$. Calculate parameters first, without generating random numbers. This lets you check the formulas separately from the simulation.
-
-First write a function `coefficient_parameters(xx, xy, P0, b0, v)`
-returning `b, V`. Here `xx` means $X^\top X$ and `xy` means $X^\top y$.
-Use `np.linalg.inv` and `@`. Then write
-`variance_parameters(X, y, beta, a0, d0)` returning `a, d`.
-Test both on Exercise 4 using its supplied draws.
-
-**Check before looking at the solution.** Your functions should give $b=(0,1.25)^\top$ and $V=I_2/2$. After the supplied draw the variance parameters should be $(5,2.5)$.
-
 ::: {.callout-note collapse="true"}
-## Show the functions and hand check
+## Show the programs
 
 ```{python}
-def coefficient_parameters(
-    xx: np.ndarray, xy: np.ndarray, P0: np.ndarray, b0: np.ndarray, v: float,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Return conditional coefficient mean and covariance."""
-    V = np.linalg.inv(P0 + xx / v)
-    b = V @ (P0 @ b0 + xy / v)
-    return b, V
+def monte_carlo(rho, draws, rng):
+    """Independent draws from the bivariate Normal posterior."""
+    return rng.multivariate_normal([0.0, 0.0], [[1.0, rho], [rho, 1.0]], size=draws)
 
-def variance_parameters(
-    X: np.ndarray, y: np.ndarray, beta: np.ndarray, a0: float, d0: float,
-) -> tuple[float, float]:
-    """Return conditional Inverse-Gamma shape and scale."""
-    residual = y - X @ beta
-    return a0 + len(y) / 2, d0 + residual @ residual / 2
-
-X_small = np.array([[1., -1.], [1., -1.], [1., 1.], [1., 1.]])
-y_small = np.array([-2., -1., 1., 2.])
-b, V = coefficient_parameters(
-    X_small.T @ X_small, X_small.T @ y_small, np.eye(2), np.array([0., 1.]), 4.
-)
-beta_small = b + np.sqrt(np.diag(V)) * np.array([0., 1 / np.sqrt(8)])
-a, d = variance_parameters(X_small, y_small, beta_small, 3., 2.)
-print(b, V, beta_small, a, d, d / 5)
-assert np.allclose(beta_small, [0, 1.5]) and np.allclose([a, d], [5, 2.5])
-assert np.allclose(b, [0, 1.25]) and np.allclose(V, np.eye(2) / 2)
-```
-
-The elementwise square root works here because $V$ is diagonal. For
-the wage data the coefficients can be correlated. Draw the vector jointly.
-:::
-
-### Python 2. Build the chain
-
-Write `gibbs_regression(X, y, b0, V0, a0, d0, start, iterations, seed)`.
-
-Each call returns one matrix. Row $m$ contains the $k$ coefficients followed by the variance for sweep $m$.
-
-**How to simulate the variance.** In Exercise 4 we divided $d$ by a unit-rate Gamma draw $G$. Equivalently, $G/d$ has Gamma rate $d$ and scale $1/d$. Its reciprocal is the required variance. NumPy uses the scale convention.
-
-1. Set `v = start`. Compute $P_0$, $X^\top X$ and $X^\top y$ once. Allocate `np.empty((iterations, k + 1))`
-2. In the loop, obtain `b, V` and use `rng.multivariate_normal(b, V)`
-3. Pass the **new** coefficients to your second function. Use `1 / rng.gamma(a, scale=1 / d)` since NumPy takes a scale and the precision has rate $d$
-4. Store the coefficients and variance in one row. Return the array after the loop
-
-Before running the loop, decide which value must carry over to the next iteration. What would happen if `v = start` were inside the loop?
-
-::: {.callout-note collapse="true"}
-## Show the sampler
-
-```{python}
-def gibbs_regression(
-    X: np.ndarray, y: np.ndarray, b0: np.ndarray, V0: np.ndarray,
-    a0: float, d0: float, start: float, iterations: int, seed: int,
-) -> np.ndarray:
-    """Return one row of coefficients and variance per complete sweep."""
-    rng = np.random.default_rng(seed)
-    k = X.shape[1]
-    P0 = np.linalg.inv(V0)
-    xx, xy = X.T @ X, X.T @ y
-    draws = np.empty((iterations, k + 1))
-    v = start
-    for step in range(iterations):
-        b, V = coefficient_parameters(xx, xy, P0, b0, v)
-        beta = rng.multivariate_normal(b, V)
-        a, d = variance_parameters(X, y, beta, a0, d0)
-        v = 1 / rng.gamma(a, scale=1 / d)
-        draws[step, :k] = beta
-        draws[step, k] = v
+def gibbs(rho, sweeps, start, rng):
+    """Gibbs draws; each conditional is N(rho * other, 1 - rho^2)."""
+    draws = np.empty((sweeps, 2))
+    theta2, sd = start, np.sqrt(1 - rho**2)
+    # theta2 carries over to the next sweep; theta1 is drawn new each sweep
+    for m in range(sweeps):
+        theta1 = rng.normal(rho * theta2, sd)
+        theta2 = rng.normal(rho * theta1, sd)
+        draws[m] = theta1, theta2
     return draws
+
+mc = monte_carlo(0.5, KEPT, rng)
+gb = gibbs(0.5, BURN_IN + KEPT, START, rng)[BURN_IN:]
+print("Monte Carlo, rho = 0.5: means", mc.mean(axis=0).round(3), "SDs", mc.std(axis=0, ddof=1).round(3))
+print("Gibbs,       rho = 0.5: means", gb.mean(axis=0).round(3), "SDs", gb.std(axis=0, ddof=1).round(3))
 ```
 
-The first call only needs a variance. The starting value is outside the
-stored sample. Each row records a complete sweep.
-
-Resetting `v` inside the loop would draw every coefficient vector from the conditional at the same chosen variance. The chain would fail to average over uncertainty about that variance.
+The conditional posteriors are
+$\theta_1\mid\theta_2,y\sim N(\rho\theta_2,1-\rho^2)$ and
+$\theta_2\mid\theta_1,y\sim N(\rho\theta_1,1-\rho^2)$. Both programs give
+means close to 0 and standard deviations close to 1.
 :::
 
-### Python 3. Compare chains before pooling
-
-Run this supplied cell with your function. Compare the variance paths
-starting at 0.04 and 1.0, then inspect the schooling coefficient after
-warm-up. Each chain should supply 4,000 retained rows.
-
-- Where do the paths start? Do the starting values leave a persistent difference?
-- Why inspect the schooling coefficient separately?
-- What does `kept[:, :, 1]` select? Check that a row contains four coefficients and one variance.
-
-```{python}
-chains = np.stack([
-    gibbs_regression(X, y, b0, V0, a0, d0, start, N_ITER, SEED + i)
-    for i, start in enumerate(STARTS)
-])
-kept = chains[:, WARMUP:, :]
-school_draws = kept[:, :, 1]
-print(kept.shape)
-fig, ax = plt.subplots(figsize=(9, 4.5))
-for chain, start, color in zip(chains, STARTS, [BLUE, BROWN]):
-    ax.plot(np.arange(21), np.r_[start, chain[:20, k]], color=color, marker=".")
-    ax.text(0.55, start, f"Start at {start:g}", color=color, va="center")
-ax.set(xlabel="Sweep", ylabel="Residual variance")
-ax.grid(axis="y", alpha=0.3)
-ax.spines[["top", "right"]].set_visible(False)
-fig.tight_layout()
-plt.show()
-```
-
-```{python}
-fig, ax = plt.subplots(figsize=(9, 4.5))
-for chain, start, color in zip(chains, STARTS, [BLUE, BROWN]):
-    ax.plot(chain[WARMUP:WARMUP + 150, 1], color=color, alpha=0.8, label=f"Start at {start:g}")
-ax.set(xlabel="Sweep after warm-up", ylabel="Schooling coefficient")
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
-ax.grid(axis="y", alpha=0.3)
-ax.spines[["top", "right"]].set_visible(False)
-fig.tight_layout()
-plt.show()
-```
-
 ::: {.callout-note collapse="true"}
-## Show the trace interpretation
+## Show the number of draws
 
-The retained shape is $(2,4000,5)$. The variance paths quickly move near 0.2. The schooling coefficients fluctuate around 0.09 without a persistent gap in the displayed segment. Column 1 is the schooling coefficient because column 0 is the intercept.
+With independent draws the numerical standard error of a mean is
+$1/\sqrt S$, which is below 0.005 for $S\ge40{,}000$. The Gibbs draws have
+autocorrelations $\rho^{2s}$ (Exercise 3), so they need the inefficiency
+factor $(1+\rho^2)/(1-\rho^2)$ times as many draws.
 
-The traces are a first check. Inspect longer runs and other parameters before relying on the estimates. Similar variance paths alone would not ensure that both chains have explored the same coefficient values.
+```{python}
+# Independent draws need 40,000 draws for an NSE below 0.005 (1 / 0.005**2)
+for rho in RHOS:
+    factor = (1 + rho**2) / (1 - rho**2)
+    print(f"rho = {rho:5}: Monte Carlo 40,000, Gibbs {40_000 * factor:>12,.0f}")
+```
+
+For $\rho=0$ both methods need 40,000 draws. The stronger the correlation,
+the more draws the Gibbs sampler needs: about 20 times as many for
+$\rho=0.95$ and about 1,000 times as many for $\rho=0.999$.
 :::
 
-### Python 4. Interpret the posterior
-
-The fitted log wages differ by $\beta_s$ at the same experience. Exponentiating gives a ratio of conditional medians $\exp(\beta_s)$. The percentage difference is $g(\beta_s)=100(\exp(\beta_s)-1)$.
-
-For numerical accuracy divide each retained chain into 40 batches of 100 consecutive sweeps. For $J=80$ approximately independent batch means $\bar g_j$, estimate the Monte Carlo standard error as $\operatorname{sd}(\bar g_1,\ldots,\bar g_J)/\sqrt J$. Apply this separately to the coefficient and to the indicator that the wage difference exceeds 8%.
-
-1. Compare coefficient means across chains. Calculate the posterior SD and MCSE of the mean. Use `school_draws.reshape(2, 40, 100).mean(axis=2)` for the batch means.
-2. Use `100 * np.expm1(school_draws)` to transform each draw. Report the median and central 95% interval.
-3. Average `premium > 8`. Calculate the MCSE of this probability using the same batches. Why can a probability above 95% coexist with an interval containing 8%?
-
 ::: {.callout-note collapse="true"}
-## Show the posterior summaries
+## Show the diagnostics
 
 ```{python}
-batch_means = school_draws.reshape(len(STARTS), -1, 100).mean(axis=2)
-mcse = batch_means.std(ddof=1) / np.sqrt(batch_means.size)
-print("Chain means:", school_draws.mean(axis=1).round(5))
-print(f"Posterior SD: {school_draws.std(ddof=1):.5f}, batch MCSE: {mcse:.5f}")
-premium = 100 * np.expm1(school_draws)
-print("Premium in %, 2.5 / 50 / 97.5 percentiles:", np.percentile(premium, [2.5, 50, 97.5]).round(2))
-print(f"Probability above 8%: {(premium > 8).mean():.3f}")
-above = premium > 8
-batch_prob = above.reshape(len(STARTS), -1, 100).mean(axis=2)
-print(f"MCSE of probability: {batch_prob.std(ddof=1) / np.sqrt(batch_prob.size):.4f}")
+def inefficiency(x, L=20):
+    """Inefficiency factor 1 + 2 * sum of the first L empirical autocorrelations."""
+    x = x - x.mean()
+    return 1 + 2 * sum(x[:-s] @ x[s:] / (x @ x) for s in range(1, L + 1))
+
+def nse(x):
+    """Numerical standard error of the mean of dependent draws."""
+    return np.sqrt(x.var(ddof=1) / len(x) * inefficiency(x))
+
+def geweke(x):
+    """Geweke's Z: mean of the first 10% against mean of the last 50% of the draws."""
+    first, last = x[: len(x) // 10], x[-len(x) // 2 :]
+    return (first.mean() - last.mean()) / np.sqrt(nse(first) ** 2 + nse(last) ** 2)
+
+for rho in RHOS:
+    theta1 = gibbs(rho, BURN_IN + KEPT, START, rng)[BURN_IN:, 0]
+    # Exact NSE from the inefficiency factor (1 + rho^2) / (1 - rho^2)
+    exact = np.sqrt((1 + rho**2) / (1 - rho**2) / KEPT)
+    print(f"rho = {rho:5}: mean {theta1.mean():6.3f}, NSE {nse(theta1):.4f}, "
+          f"exact NSE {exact:.4f}, Geweke {geweke(theta1):6.2f}")
 ```
 
-Both means are about 0.090. The posterior SD is about 0.0074 and the
-batch estimate of numerical error is about 0.00008. This approximation
-requires batches long enough that their means have little dependence.
-
-The estimated median difference is 9.4%, with a central interval from
-about 7.8% to 11.0%. The difference exceeds 8% in 7,657 of 8,000 draws.
-The resulting probability estimate is 95.7%. Its Monte Carlo standard error
-is 0.0022, or 0.22 percentage points. We estimate this error from batches
-of indicators because we are estimating a probability.
-
-Why does the interval still include 8%? About 4.3% of the draws fall below
-8%, and the central interval excludes only the lowest 2.5% at that end.
-:::
-
-## Discussion
-
-What does the estimated difference tell a student deciding whether to
-stay in school? Name one omitted factor that could explain some of the
-association. Would doubling the chain length resolve that issue?
-
-Explain why a longer chain can lower the numerical standard error even
-when the credible interval barely changes. Which feature of a trace
-would make you reluctant to report either number?
-
-::: {.callout-note collapse="true"}
-## Show a possible interpretation
-
-Among workers with the same potential experience, the estimated median wage difference is about 9.4%. Family background could affect schooling and wages. A longer simulation cannot identify the effect of changing one individual’s education.
-
-More sweeps can reduce the Monte Carlo error of a posterior mean. With the same data and prior, the target interval is unchanged. Persistent drift or separated chains would make us investigate the computation before reporting results.
-:::
-
-## Further practice — Check against a known posterior mean
-
-Use the four observations from Exercise 4 and change the prior centre to
-$(0,1.5)^\top$, the least squares estimate. Show that the conditional
-mean equals this vector for every variance. What should the simulated
-marginal mean approach?
-
-::: {.callout-note collapse="true"}
-## Show the benchmark
-
-Since $X^\top y=X^\top X b_0$, the conditional mean is
-$(P_0+X^\top X/\sigma^2)^{-1}(P_0+X^\top X/\sigma^2)b_0=b_0$.
-Averaging over the unknown variance leaves this centre unchanged.
-
-```{python}
-reference = np.array([0., 1.5])
-test_chain = gibbs_regression(X_small, y_small, reference, np.eye(2), 3., 2., 4., N_ITER, SEED)
-print("Simulated means:", test_chain[WARMUP:, :2].mean(axis=0).round(3))
-print("Exact means:", reference)
-```
-
-Small discrepancies are expected. This check tests the centre only.
-It cannot establish that the posterior spread is correct.
-:::
-
-## Further practice — Student-t errors by Gibbs sampling
-
-Use Lecture 3's growth rates $(1,2,2,9)$, prior $\mu\sim N(0,4)$ and
-Student-$t$ errors with four degrees of freedom and unit scale.
-Start at $\mu=2$.
-
-1. Find the expected precision for each quarter using $5/[4+(y_i-\mu)^2]$
-2. Implement the two conditional draws in the chapter's data augmentation example
-3. Compare the posterior mean with Lecture 3's importance sampling estimate
-
-::: {.callout-note collapse="true"}
-## Show the augmented sampler
-
-The expected precisions are $1,1.25,1.25,5/53$. NumPy takes the reciprocal
-of the Gamma rate as its scale. Use draws of the precisions in the mean update.
-
-```{python}
-robust_rng = np.random.default_rng(404)
-growth = np.array([1., 2., 2., 9.])
-mu = 2.
-means_t = np.empty(12_000)
-for sweep in range(len(means_t)):
-    rates = (4 + (growth - mu)**2) / 2
-    precision = robust_rng.gamma(shape=2.5, scale=1 / rates)
-    variance = 1 / (0.25 + precision.sum())
-    mu = robust_rng.normal(variance * (precision @ growth), np.sqrt(variance))
-    means_t[sweep] = mu
-print("Posterior mean:", means_t[2_000:].mean())
-```
-
-The average is about **1.75 percentage points**. Here we average dependent
-draws equally. In Lecture 3 we gave independent prior draws unequal weights.
+- **Numerical standard error.** Up to $\rho=0.95$ the NSE with $L=20$ is close to the exact value. For $\rho=0.99$ it is 0.060 against 0.100, and for $\rho=0.999$ it is 0.067 against 0.316. The autocorrelations beyond lag 20 are still large ($0.9801^{20}\approx0.67$ for $\rho=0.99$), and the sum ignores them. The NSE then makes the estimate look far more precise than it is: the mean for $\rho=0.999$ is 0.38 instead of 0.
+- **Geweke's test.** It rejects for $\rho=0.99$ ($Z=3.63$) and $\rho=0.999$ ($Z=14.45$), where the chain has not forgotten the start at 8. It also rejects for $\rho=0$ ($Z=-2.11$), where the draws are independent: each test rejects with probability 5% even after convergence. A single test is therefore no proof either way.
 :::
