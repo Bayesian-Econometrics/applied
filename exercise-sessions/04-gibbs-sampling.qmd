@@ -295,35 +295,35 @@ Use four observations and an independent coefficient prior. Set $b_0=(0,1)^\top$
 $$X=\begin{pmatrix}1&-1\\1&-1\\1&1\\1&1\end{pmatrix},
 \quad y=(-2,-1,1,2)^\top,\quad X^\top X=4I_2,\quad X^\top y=(0,6)^\top.$$
 
-1. Calculate $b$ and $V$ given $\sigma^{2(0)}$. The covariance is diagonal here
+1. Calculate $V_1$ and $b_1$ given $\sigma^{2(0)}$. The covariance matrix $V_1$ is diagonal here.
 2. Use the supplied standard Normal draws $z=(0,1/\sqrt{8})^\top$.
-   Add each draw times its **conditional standard deviation** to the corresponding mean
-3. Compute the residuals with the new coefficient vector. Find the shape $a$ and scale $d$ for the variance
-4. If $G\sim\mathrm{Gamma}(a,\text{rate}=1)$, then $d/G\sim IG(a,d)$. Use the supplied draw $G=5$. What variance starts sweep two?
+   Add each draw times its conditional standard deviation to the corresponding element of $b_1$.
+3. Compute the residuals with the new coefficient vector. Find $a_1$ and $d_1$.
+4. If $G\sim\mathrm{Gamma}(a_1,1)$, then $d_1/G\sim IG(a_1,d_1)$. Use the supplied draw $G=5$. What variance starts sweep two?
 5. A classmate uses the conditional mean instead of the coefficient draw to compute residuals. Which number in the variance update changes?
 
 ::: {.callout-note collapse="true"}
 ## Show one sweep
 
-**Coefficient distribution.** Since $P_0=I_2$, the two terms in the precision are equally large at the starting variance.
+**Coefficient distribution.** The prior precision $V_0^{-1}=I_2$ and the data term $X^\top X/\sigma^{2(0)}=4I_2/4=I_2$ are equally large.
 
 $$
 \begin{aligned}
-A&=I_2+4I_2/4=2I_2,\qquad V=I_2/2,\\
-c&=(0,1)^\top+(0,6)^\top/4=(0,2.5)^\top,\\
-b&=Vc=(0,1.25)^\top.
+V_1&=\left(V_0^{-1}+\frac{X^\top X}{\sigma^{2(0)}}\right)^{-1}=(I_2+I_2)^{-1}=\tfrac12I_2,\\
+b_1&=V_1\left(V_0^{-1}b_0+\frac{X^\top y}{\sigma^{2(0)}}\right)
+=\tfrac12\begin{pmatrix}0\\1+6/4\end{pmatrix}=\begin{pmatrix}0\\1.25\end{pmatrix}.
 \end{aligned}
 $$
 
 **Coefficient draw.** The two conditional standard deviations are $1/\sqrt2$. Use these to convert the supplied standard Normal draws to coefficient draws.
 
-$$\beta^{(1)}=b+\frac{1}{\sqrt2}z
+$$\beta^{(1)}=b_1+\frac{1}{\sqrt2}z
 =\begin{pmatrix}0\\1.25+1/4\end{pmatrix}
 =\begin{pmatrix}0\\1.5\end{pmatrix}.$$
 
 **Variance draw.** The fitted values are $(-1.5,-1.5,1.5,1.5)^\top$. Subtract them from $y$ to obtain $(-0.5,0.5,-0.5,0.5)^\top$. The four squared residuals sum to 1.
 
-$$a=3+4/2=5,\quad d=2+1/2=2.5,\quad \sigma^{2(1)}=2.5/5=0.5.$$
+$$a_1=3+4/2=5,\quad d_1=2+1/2=2.5,\quad \sigma^{2(1)}=d_1/G=2.5/5=0.5.$$
 
 Store the row $(0,1.5,0.5)$. The last entry is the variance used to start the second sweep. The supplied $G=5$ is a realisation for this exercise.
 

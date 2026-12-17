@@ -1,0 +1,323 @@
+---
+title: "Metropolis-Hastings sampling"
+subtitle: "Lecture 5"
+format:
+  html:
+    include-in-header:
+      text: |
+        <style>
+        .cell-output-display img, .cell figure img, figure img {
+          width: 100%; max-width: 100%; height: auto;
+        }
+        </style>
+---
+
+**Chapter text** · [Presentation slides](../lecture-slides/05-metropolis-hastings-nuts.qmd) · [Exercise session](../exercise-sessions/05-metropolis-hastings-nuts.qmd)
+
+::: {.callout-tip icon=false}
+## Key takeaways {.unnumbered}
+
+**If we cannot draw from a conditional posterior, we can propose a value and accept or reject it.**
+
+- **Metropolis-Hastings.** A candidate is drawn from a density we choose and accepted with a probability that corrects for this choice. If it is rejected, the chain stays at its current value.
+- **Candidate densities.** The candidate either ignores the current value (independence chain) or moves around it (random walk).
+- **Step size.** Very small and very large random-walk steps both give strongly dependent draws.
+:::
+
+```{python}
+#| label: setup-mh
+#| include: false
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+
+plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 13,
+                     "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.grid": False})
+BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
+DATA = next(p for p in (Path("data"), Path("../data")) if p.exists())
+SEED = 2026
+```
+
+The Gibbs sampler draws each block of parameters from its conditional
+posterior. This requires that each conditional posterior is a
+distribution we can draw from, such as the Normal or the Inverse-Gamma.
+In many models at least one conditional posterior has no known form. The
+**Metropolis-Hastings (MH) algorithm** handles this case. It draws a
+candidate value from a density that we choose and then decides at random
+whether to accept the candidate or to keep the current value. Like the
+Gibbs sampler, it generates a Markov chain whose draws approach the
+posterior, and we average over the draws after a burn-in.
+
+## A model without a known conditional posterior {#sec-motivation}
+
+We follow an example of Koop (Lecture 2 of his course). Consider the
+AR(1) model
+
+$$y_t=\beta y_{t-1}+\varepsilon_t,\qquad \varepsilon_t\sim N(0,h^{-1}),\qquad t=2,\ldots,T,$$
+
+where $h=1/\sigma^2$ is the error precision. We know that $y_t$ is
+persistent but stationary, so $\beta$ lies between 0 and 1. A Beta prior
+expresses this,
+
+$$p(\beta)\propto\beta^{c_0-1}(1-\beta)^{d_0-1},\qquad 0<\beta<1.$$
+
+For the error precision we use the noninformative prior
+$p(h)\propto1/h$. Conditioning on the first observation, the likelihood
+is
+
+$$p(y\mid\beta,h)\propto h^{(T-1)/2}\exp\left(-\frac h2\sum_{t=2}^T(y_t-\beta y_{t-1})^2\right).$$
+
+**The error precision given $\beta$.** The factors that contain $h$ are
+the likelihood and $p(h)$:
+
+$$p(h\mid\beta,y)\propto h^{(T-1)/2-1}\exp\left(-h\,\frac{\sum_{t=2}^T(y_t-\beta y_{t-1})^2}{2}\right).$$
+
+This is the kernel of a Gamma distribution with shape $(T-1)/2$ and rate
+$\frac12\sum_{t=2}^T(y_t-\beta y_{t-1})^2$, so we can draw $h$ given
+$\beta$ directly.
+
+**The coefficient given $h$.** The factors that contain $\beta$ are the
+likelihood and the Beta prior:
+
+$$p(\beta\mid h,y)\propto\exp\left(-\frac h2\sum_{t=2}^T(y_t-\beta y_{t-1})^2\right)\beta^{c_0-1}(1-\beta)^{d_0-1},\qquad 0<\beta<1.$$
+
+The first factor is a Normal kernel in $\beta$, the second a Beta
+kernel. Their product is neither, and it is not the kernel of any other
+known distribution. We can evaluate it at any $\beta$, but we cannot draw
+from it directly. The Gibbs sampler alone is therefore not possible.
+
+## The Metropolis-Hastings algorithm {#sec-mh}
+
+Write $\theta$ for the parameters and $p(\theta\mid y)$ for the target,
+the posterior or a conditional posterior. We choose a **candidate
+density** $q(\theta^\ast\mid\theta^{(m-1)})$ that may depend on the
+current value. Start from $\theta^{(0)}$ and repeat for $m=1,\ldots,M$:
+
+1. Draw a candidate $\theta^\ast$ from $q(\theta^\ast\mid\theta^{(m-1)})$.
+2. Compute the acceptance probability
+$$\alpha\big(\theta^{(m-1)},\theta^\ast\big)=\min\left(\frac{p(\theta^\ast\mid y)\,q(\theta^{(m-1)}\mid\theta^\ast)}{p(\theta^{(m-1)}\mid y)\,q(\theta^\ast\mid\theta^{(m-1)})},\;1\right).$$
+3. With probability $\alpha$ set $\theta^{(m)}=\theta^\ast$. Otherwise set $\theta^{(m)}=\theta^{(m-1)}$.
+
+As for the Gibbs sampler, we discard the first $M_0$ draws as burn-in and
+average over the remaining ones (Koop, Lecture 2).
+
+- **The normalising constant cancels.** The posterior appears in the numerator and in the denominator, so we only need $p(y\mid\theta)\,p(\theta)$ (Wien, Part IIb).
+- **The ratio of the candidate densities corrects for our choice of $q$.** If $q$ proposes some values more often than others, the ratio lowers the acceptance probability of those values.
+- **A rejection repeats the current value.** The repeated value is a draw of the chain and enters the averages. Dropping it would give too little weight to the values where the chain stays longest.
+- **Logarithms.** As for rejection sampling, we compare logarithms: we accept if $\log u<\log p(\theta^\ast\mid y)+\log q(\theta^{(m-1)}\mid\theta^\ast)-\log p(\theta^{(m-1)}\mid y)-\log q(\theta^\ast\mid\theta^{(m-1)})$ for a uniform draw $u$.
+
+With this acceptance probability, the posterior is the distribution the
+chain keeps: once $\theta^{(m-1)}$ is a draw from the posterior, so is
+$\theta^{(m)}$. This holds for practically any candidate density (Wien,
+Part IIb). How fast the chain approaches the posterior, and how
+dependent its draws are, depends on the choice of $q$.
+
+## Two candidate densities {#sec-candidates}
+
+### Independence chain
+
+The candidate density does not depend on the current value,
+$q(\theta^\ast\mid\theta^{(m-1)})=q(\theta^\ast)$. The acceptance
+probability becomes
+
+$$\alpha=\min\left(\frac{p(\theta^\ast\mid y)/q(\theta^\ast)}{p(\theta^{(m-1)}\mid y)/q(\theta^{(m-1)})},\;1\right),$$
+
+the ratio of the importance weights $w(\theta)=p(\theta\mid y)/q(\theta)$
+of the candidate and of the current value (Bauwens, p. 75). A candidate
+with a larger weight than the current value is always accepted. The
+independence chain works well if $q$ is close to the posterior, with
+somewhat heavier tails, as for rejection sampling (UPM, class 3).
+
+Bauwens (p. 79) shows what happens when the tails of $q$ are too thin.
+Let the target be $N(0,1)$ and the candidate $N(0,1/3)$, which is more
+concentrated. Then
+
+$$w(\theta)=\frac{\exp(-\theta^2/2)}{\sqrt3\exp(-3\theta^2/2)}\propto\exp(\theta^2),$$
+
+and a move from $\theta=2$ to $\theta^\ast=0$ is accepted with
+probability $w(0)/w(2)=e^{-4}\approx0.018$. Values in the tails are rarely
+proposed, so once the chain is there it stays for many draws. This
+repetition gives the tails the weight that the target requires.
+
+### Random walk
+
+The candidate is the current value plus a random step,
+$\theta^\ast=\theta^{(m-1)}+w$ with $w\sim N(0,\Sigma)$. The candidate
+density is symmetric, $q(\theta^\ast\mid\theta^{(m-1)})=q(\theta^{(m-1)}\mid\theta^\ast)$,
+so it cancels:
+
+$$\alpha=\min\left(\frac{p(\theta^\ast\mid y)}{p(\theta^{(m-1)}\mid y)},\;1\right).$$
+
+A candidate with a higher posterior density is always accepted. A
+candidate with a lower density is accepted with probability equal to the
+ratio of the two densities (Wien, Part IIb). The random walk is useful
+when no good approximation to the posterior is available (Koop, Lecture
+2).
+
+## Choosing the step size {#sec-tuning}
+
+The covariance matrix $\Sigma$ of the random-walk step has to be chosen
+with care (Wien, Part IIb):
+
+- **Small steps.** The candidate is close to the current value and has almost the same density, so nearly every candidate is accepted. But each draw moves only a little, the draws are strongly dependent, and the inefficiency factor is large.
+- **Large steps.** Many candidates land in the tails, where the density is low, so most are rejected. The chain repeats its current value for many draws, and the inefficiency factor is again large.
+
+A rule of thumb is to choose $\Sigma=c\,\Omega$, where $\Omega$ is an
+estimate of the posterior covariance matrix, and to tune the scalar $c$
+until between 20% and 40% of the candidates are accepted (Koop, Lecture
+2; Wien, Part IIb). For a $d$-dimensional Normal posterior, Roberts and
+Rosenthal show that $c=2.38^2/d$ is asymptotically optimal, with an
+acceptance rate of 0.234 (Wien, Part IIb).
+
+## Gibbs sampling and Metropolis-Hastings {#sec-gibbs-mh}
+
+The Gibbs sampler is a special case of MH. For a block $\theta_g$, take
+its conditional posterior as the candidate density. Then the candidate
+and the target are the same density, the ratio in $\alpha$ is one, and
+every candidate is accepted (Koop, Lecture 2).
+
+The two methods can also be combined. In a Gibbs sampler, a block whose
+conditional posterior has no known form is drawn by one MH step instead
+of a direct draw. This is called **Metropolis-within-Gibbs** (UPM, class
+3; Koop, Lecture 2). In the AR(1) model, each sweep
+
+1. draws $h^{(m)}$ from its Gamma conditional given $\beta^{(m-1)}$;
+2. proposes $\beta^\ast$ and accepts it with the MH probability for the target $p(\beta\mid h^{(m)},y)$, otherwise keeps $\beta^{(m-1)}$.
+
+## Application: the persistence of US inflation {#sec-application}
+
+We apply the AR(1) model to US inflation. The data are quarterly averages
+of the monthly consumer price index from the [FRED snapshot](../data/SOURCES.md).
+Inflation is the annualised quarterly change,
+$400\,(\log P_t-\log P_{t-1})$, from 1960 to 2019. We end before 2020,
+because the pandemic quarters would dominate the estimate. The model has
+no intercept, so we subtract the sample mean. The coefficient $\beta$
+measures how much of an inflation surprise is still present one quarter
+later.
+
+**Prior.** $\beta\sim B(3,2)$ has mean 0.6 and expresses persistence. For
+$h$ we use $p(h)\propto1/h$.
+
+**Samplers.** All samplers draw $h$ from its Gamma conditional and
+$\beta$ by one MH step, start at $\beta^{(0)}=0.5$, discard 1,000 sweeps
+as burn-in and keep the next 10,000.
+
+1. **Independence chain** with $q=U(0,1)$, as in Koop's example. The candidate density is constant, so it cancels in $\alpha$.
+2. **Random walk** with step standard deviations 0.005, 0.1 and 1. The value 0.1 follows the rule of thumb: with $d=1$, $c=2.38^2$, and the posterior standard deviation of $\beta$ from the independence chain is about 0.04, so $\sqrt{c}\times0.04\approx0.1$. The other two values are much smaller and much larger. Candidates outside $(0,1)$ have prior density zero and are always rejected.
+
+```{python}
+#| label: inflation-data
+#| code-fold: true
+macro = pd.read_parquet(DATA / "fred_macro_monthly.parquet")
+price = macro["cpi"].resample("QS").mean()
+inflation = (400 * np.log(price).diff()).loc["1960":"2019"].dropna()
+y = (inflation - inflation.mean()).to_numpy()
+y_lag, y_now = y[:-1], y[1:]
+T = len(y)
+C0, D0 = 3.0, 2.0
+BURN_IN, KEPT = 1_000, 10_000
+```
+
+```{python}
+#| label: mh-samplers
+#| code-fold: true
+def log_target(beta, h):
+    """Log of p(beta | h, y) up to a constant; minus infinity outside (0, 1)."""
+    if not 0 < beta < 1:
+        return -np.inf
+    e = y_now - beta * y_lag
+    return -0.5 * h * e @ e + stats.beta.logpdf(beta, C0, D0)
+
+def mh_within_gibbs(step, rng):
+    """Gibbs draw of h, then one MH step for beta. step=None: independence chain U(0, 1)."""
+    beta = 0.5
+    draws, accepted = np.empty(BURN_IN + KEPT), 0
+    for m in range(BURN_IN + KEPT):
+        e = y_now - beta * y_lag
+        h = rng.gamma((T - 1) / 2, 1 / (e @ e / 2))
+        candidate = rng.uniform() if step is None else beta + step * rng.standard_normal()
+        if np.log(rng.uniform()) < log_target(candidate, h) - log_target(beta, h):
+            beta = candidate
+            accepted += m >= BURN_IN
+        draws[m] = beta
+    return draws, accepted / KEPT
+
+def inefficiency(x, L=20):
+    """1 + 2 * sum of the first L empirical autocorrelations."""
+    x = x - x.mean()
+    return 1 + 2 * sum(x[:-s] @ x[s:] / (x @ x) for s in range(1, L + 1))
+
+rng = np.random.default_rng(SEED)
+samplers = {"Independence, U(0,1)": None, "Random walk, 0.005": 0.005,
+            "Random walk, 0.1": 0.1, "Random walk, 1": 1.0}
+runs = {name: mh_within_gibbs(step, rng) for name, step in samplers.items()}
+rows = []
+for name, (draws, rate) in runs.items():
+    kept = draws[BURN_IN:]
+    factor = inefficiency(kept)
+    centred = kept - kept.mean()
+    r20 = centred[:-20] @ centred[20:] / (centred @ centred)
+    rows.append([name, f"{rate:.3f}", f"{kept.mean():.3f}", f"{kept.std(ddof=1):.3f}",
+                 f"{r20:.2f}", f"{factor:.1f}", f"{np.sqrt(kept.var(ddof=1) / KEPT * factor):.4f}"])
+pd.DataFrame(rows, columns=["Sampler", "Acceptance rate", "Posterior mean", "Posterior SD",
+                            "Autocorrelation at lag 20", "Inefficiency (L = 20)", "NSE"]).set_index("Sampler")
+```
+
+```{python}
+#| label: fig-rw-small
+#| fig-cap: "Random walk with step standard deviation 0.005: the first 500 draws of $\\beta$."
+#| code-fold: true
+fig, ax = plt.subplots()
+ax.plot(runs["Random walk, 0.005"][0][:500], color=BLUE, lw=1)
+ax.set(xlabel="Sweep", ylabel=r"$\beta$", ylim=(0.4, 1.0))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: fig-rw-medium
+#| fig-cap: "Random walk with step standard deviation 0.1: the first 500 draws of $\\beta$."
+#| code-fold: true
+fig, ax = plt.subplots()
+ax.plot(runs["Random walk, 0.1"][0][:500], color=BLUE, lw=1)
+ax.set(xlabel="Sweep", ylabel=r"$\beta$", ylim=(0.4, 1.0))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: fig-rw-large
+#| fig-cap: "Random walk with step standard deviation 1: the first 500 draws of $\\beta$."
+#| code-fold: true
+fig, ax = plt.subplots()
+ax.plot(runs["Random walk, 1"][0][:500], color=BLUE, lw=1)
+ax.set(xlabel="Sweep", ylabel=r"$\beta$", ylim=(0.4, 1.0))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+- **Same posterior.** All four samplers give a posterior mean of about 0.76 and a posterior standard deviation of about 0.04. They differ in how many draws they need.
+- **Independence chain.** Only 13% of the candidates are accepted, because $U(0,1)$ proposes many values far from 0.76. After a rejection the chain repeats its value, and the inefficiency factor is 12.
+- **Small steps (0.005).** 96% of the candidates are accepted, but each move is tiny (@fig-rw-small). In the first 500 sweeps the chain does not even reach the centre of the posterior at 0.76. The autocorrelation is still 0.87 at lag 20, so the sum over the first 20 lags misses most of the dependence. Its inefficiency factor and NSE are far too small.
+- **Steps from the rule of thumb (0.1).** 45% of the candidates are accepted, the chain moves through the posterior quickly (@fig-rw-medium), and the inefficiency factor of 4 is the smallest of the four samplers.
+- **Large steps (1).** Only 5% of the candidates are accepted, most of them lie outside $(0,1)$ or in the tails. The chain stays at the same value for many sweeps (@fig-rw-large). The inefficiency factor is 20, and with an autocorrelation of 0.18 at lag 20 it is also somewhat too small.
+- **Answer.** With $\beta\approx0.76$, about three quarters of an inflation surprise are still present one quarter later, and $0.76^4\approx0.33$ after one year.
+
+## Summary {#sec-summary}
+
+- If a conditional posterior has no known form, the Gibbs sampler cannot draw from it directly.
+- Metropolis-Hastings draws a candidate from a density we choose and accepts it with probability $\min\big(p(\theta^\ast\mid y)q(\theta^{(m-1)}\mid\theta^\ast)/[p(\theta^{(m-1)}\mid y)q(\theta^\ast\mid\theta^{(m-1)})],1\big)$. A rejection repeats the current value.
+- The independence chain needs a candidate density close to the posterior with heavier tails. The random walk needs a step size that is neither too small nor too large; a rule of thumb is an acceptance rate between 20% and 40%.
+- The Gibbs sampler is a special case of MH, and MH steps can replace direct draws within a Gibbs sampler.
+
+**Reading**
+
+- Koop, Lecture 2 of his course, on the MH algorithm and the AR(1) example
+- Koop (2003), *Bayesian Econometrics*, Section 5.5, on independence chain and random walk chain MH
+- Chib and Greenberg (1995), "Understanding the Metropolis-Hastings Algorithm", *The American Statistician* 49(4), 327–335
