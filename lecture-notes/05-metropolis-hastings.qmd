@@ -19,7 +19,7 @@ format:
 
 **If we cannot draw from a conditional posterior, we can propose a value and accept or reject it.**
 
-- **Metropolis-Hastings.** We draw a candidate from a density we choose and accept it with a probability that corrects for this choice. Otherwise the current value is the next draw.
+- **Metropolis-Hastings.** We draw a candidate from a density we choose. We accept it with a probability that is set so that the draws follow the posterior, not the density we drew from. Otherwise the current value is the next draw.
 - **Candidate density.** The candidate can be drawn independently of the current value or as the current value plus a random step. Whatever we choose, the draws come from the same posterior. A poor choice makes them more dependent, so that we need more of them.
 - **Metropolis-within-Gibbs.** We draw the blocks with a known conditional posterior directly and use a Metropolis-Hastings step for the others.
 :::
