@@ -547,6 +547,23 @@ In the inflation model, each sweep
 1. draws $\sigma^{2(m)}$ from $IG(a_1,d_1)$ given $\beta^{(m-1)}$;
 2. proposes $\beta^\ast$ and accepts it with the MH probability for the target $p(\beta\mid\sigma^{2(m)},y)$, otherwise keeps $\beta^{(m-1)}$.
 
+## Extensions: Hamiltonian Monte Carlo and NUTS
+
+With many parameters, the random walk moves slowly through the posterior.
+**Hamiltonian Monte Carlo** (HMC) is a Metropolis algorithm that reduces
+this behaviour (Gelman et al. 2013, Section 12.4).
+
+. . .
+
+- **It uses the slope of the log posterior:** the first derivatives of the log posterior with respect to all parameters.
+- **The candidate is the end point of a path.** Each iteration draws a random direction and speed and takes a fixed number of small steps. After each step, the direction is adjusted by the slope, so the path bends towards regions of higher density.
+- The end point is accepted or rejected as in the Metropolis-Hastings algorithm.
+
+. . .
+
+The **no-U-turn sampler** (NUTS) of Hoffman and Gelman (2014) chooses the
+number of steps itself: the path continues until it starts to turn back.
+
 ## Application: the persistence of US inflation
 
 - Quarterly averages of the monthly consumer price index.

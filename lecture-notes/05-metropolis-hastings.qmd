@@ -546,6 +546,22 @@ inflation model, each sweep
 1. draws $\sigma^{2(m)}$ from $IG(a_1,d_1)$ given $\beta^{(m-1)}$;
 2. proposes $\beta^\ast$ and accepts it with the MH probability for the target $p(\beta\mid\sigma^{2(m)},y)$, otherwise keeps $\beta^{(m-1)}$.
 
+## Extensions: Hamiltonian Monte Carlo and the no-U-turn sampler {#sec-extensions}
+
+The random walk proposes steps in random directions. With many parameters,
+the chain then moves slowly through the posterior. **Hamiltonian Monte
+Carlo** (HMC) is a Metropolis algorithm that reduces this behaviour (Gelman
+et al. 2013, Section 12.4). It differs from the random walk in two ways.
+
+- **It uses the slope of the log posterior.** In addition to the kernel of the posterior, HMC needs the first derivatives of the log posterior with respect to all parameters.
+- **The candidate is the end point of a path.** Each iteration draws a random direction and speed and then takes a fixed number of small steps. After each step, the direction is adjusted by the slope of the log posterior, so the path bends towards regions of higher density. The end point is the candidate, and it is accepted or rejected as in the Metropolis-Hastings algorithm.
+
+The candidate can lie far from the current value and still be accepted
+often. HMC has to be tuned in the number of steps and their length. The
+**no-U-turn sampler** (NUTS) of Hoffman and Gelman (2014) removes the first
+choice: in each iteration the path continues until it starts to turn back.
+The step length is set during the burn-in and then held fixed.
+
 ## Application: the persistence of US inflation {#sec-application}
 
 We return to the question of @sec-motivation: how long does a deviation
@@ -734,3 +750,5 @@ it is still present.
 - Hastings (1970), "Monte Carlo Sampling Methods Using Markov Chains and Their Applications", *Biometrika* 57(1), 97–109
 - Robert and Casella (2004), *Monte Carlo Statistical Methods*, 2nd ed., Chapter 7, on the Metropolis-Hastings algorithm and its convergence
 - Chib and Greenberg (1995), "Understanding the Metropolis-Hastings Algorithm", *The American Statistician* 49(4), 327–335
+- Gelman, Carlin, Stern, Dunson, Vehtari and Rubin (2013), *Bayesian Data Analysis*, 3rd ed., Section 12.4, on Hamiltonian Monte Carlo
+- Hoffman and Gelman (2014), "The No-U-Turn Sampler: Adaptively Setting Path Lengths in Hamiltonian Monte Carlo", *Journal of Machine Learning Research* 15, 1593–1623

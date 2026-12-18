@@ -63,7 +63,7 @@ analysis. Python is essential for the exercise sessions.
 2. Linear regression
 3. Monte Carlo and importance sampling
 4. Gibbs sampling
-5. Metropolis-Hastings and NUTS
+5. Metropolis-Hastings
 :::
 
 ::: {.column width="33%"}
