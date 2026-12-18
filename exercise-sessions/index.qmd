@@ -62,7 +62,7 @@ Without installation, the notebooks for Lectures 1 to 4 also run in the browser 
 
 - [Exercise Session 4 — Programming a Gibbs sampler](04-gibbs-sampling.qmd)
 
-- [Exercise Session 5 — HMC versus MH](05-metropolis-hastings-nuts.qmd)
+- [Exercise Session 5 — Metropolis-Hastings](05-metropolis-hastings.qmd)
 
 - Exercise Session 6 — Prior tuning
 

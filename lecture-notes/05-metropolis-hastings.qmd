@@ -1,0 +1,736 @@
+---
+title: "Metropolis-Hastings sampling"
+subtitle: "Lecture 5"
+format:
+  html:
+    include-in-header:
+      text: |
+        <style>
+        .cell-output-display img, .cell figure img, figure img {
+          width: 100%; max-width: 100%; height: auto;
+        }
+        </style>
+---
+
+**Chapter text** · [Presentation slides](../lecture-slides/05-metropolis-hastings.qmd) · [Exercise session](../exercise-sessions/05-metropolis-hastings.qmd)
+
+::: {.callout-tip icon=false}
+## Key takeaways {.unnumbered}
+
+**If we cannot draw from a conditional posterior, we can propose a value and accept or reject it.**
+
+- **Metropolis-Hastings.** We draw a candidate from a density we choose and accept it with a probability that corrects for this choice. If it is rejected, the chain repeats its current value.
+- **Candidate density.** Two common choices draw the candidate independently of the current value or as the current value plus a random step. The choice does not change the posterior, only how dependent the draws are.
+- **Metropolis-within-Gibbs.** We draw the blocks with a known conditional posterior directly and use a Metropolis-Hastings step for the others.
+:::
+
+```{python}
+#| label: setup-mh
+#| include: false
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+
+plt.rcParams.update({"figure.figsize": (9, 5.4), "font.size": 13,
+                     "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.grid": False})
+BLUE, BROWN, GREY = "#527a99", "#aa8066", "#777777"
+DATA = next(p for p in (Path("data"), Path("../data")) if p.exists())
+SEED = 2026
+```
+
+The Gibbs sampler draws each block of parameters from its conditional
+posterior. This requires that each conditional posterior is a
+distribution we can draw from, such as the Normal or the Inverse-Gamma.
+In many models at least one conditional posterior has no known form. The
+**Metropolis-Hastings (MH) algorithm** handles this case. It draws a
+candidate value from a density that we choose and then decides at random
+whether to accept the candidate or to keep the current value. Like the
+Gibbs sampler, it generates a Markov chain whose draws approach the
+posterior, and we average over the draws after a burn-in.
+
+## A prior without a known conditional posterior {#sec-motivation}
+
+How long does a deviation of US inflation from its mean last? Let $y_t$
+be demeaned quarterly inflation, in percent at an annual rate, and
+consider the AR(1) model
+$y_t=\beta y_{t-1}+\varepsilon_t$ for $t=2,\ldots,T$. Stacking the
+observations gives the regression
+
+$$y=X\beta+\varepsilon,\qquad\varepsilon\mid\sigma^2\sim N(0_n,\sigma^2I_n),$$
+
+with $y=(y_2,\ldots,y_T)^\top$, $X=(y_1,\ldots,y_{T-1})^\top$ and $n=T-1$.
+The coefficient $\beta$ is the share of a deviation from mean inflation
+that is still present one quarter later.
+
+A Normal prior for $\beta$ has a drawback in this model. Deviations of inflation
+last for several quarters, but they do not grow without limit, so
+$\beta$ lies between 0 and 1. A Normal prior gives positive probability
+to $\beta<0$ and to $\beta>1$. A **Beta prior** avoids this. For
+$\sigma^2$ we use an Inverse-Gamma prior and specify
+
+$$p(\beta,\sigma^2)=p(\beta)\,p(\sigma^2),\qquad\beta\sim\text{Beta}(c_0,e_0),\qquad\sigma^2\sim IG(a_0,d_0).$$
+
+Here $c_0$ and $e_0$ are the two shape parameters of the Beta
+distribution, with density
+$p(\beta)\propto\beta^{c_0-1}(1-\beta)^{e_0-1}$ for $0<\beta<1$. The joint
+posterior is proportional to likelihood times prior,
+
+$$
+\begin{aligned}
+p(\beta,\sigma^2\mid y)\propto{}&\underbrace{(\sigma^2)^{-n/2}
+\exp\left[-\frac{(y-X\beta)^\top(y-X\beta)}{2\sigma^2}\right]}_{\text{likelihood }p(y\mid\beta,\sigma^2)}\\
+&\times\underbrace{\beta^{c_0-1}(1-\beta)^{e_0-1}}_{\text{prior }p(\beta)}\\
+&\times\underbrace{(\sigma^2)^{-(a_0+1)}\exp\left(-\frac{d_0}{\sigma^2}\right)}_{\text{prior }p(\sigma^2)},\qquad 0<\beta<1.
+\end{aligned}
+$$
+
+This is not the kernel of a known joint distribution, and we cannot draw
+from it directly.
+
+As for the Gibbs sampler, we look at the two **blocks** $\beta$ and
+$\sigma^2$ one at a time. The conditional posterior of one block given
+the other is proportional to the joint posterior: we keep the factors
+that contain the block and treat the other block as a known number. For
+$\sigma^2$ given $\beta$ this gives a known distribution. For $\beta$
+given $\sigma^2$ it does [not]{.underline}.
+
+### The error variance $\sigma^2$ given the coefficient $\beta$
+
+The factors that contain $\sigma^2$ are the likelihood and the prior of
+$\sigma^2$:
+
+$$
+\begin{aligned}
+p(\sigma^2\mid\beta,y)&\propto\underbrace{(\sigma^2)^{-n/2}\exp\left(-\frac{(y-X\beta)^\top(y-X\beta)}{2\sigma^2}\right)}_{\text{likelihood}}\\
+&\qquad\times\underbrace{(\sigma^2)^{-(a_0+1)}\exp\left(-\frac{d_0}{\sigma^2}\right)}_{\text{prior }p(\sigma^2)}\\
+&=(\sigma^2)^{-(a_0+n/2+1)}\exp\left(-\frac{d_0+(y-X\beta)^\top(y-X\beta)/2}{\sigma^2}\right).
+\end{aligned}
+$$
+
+This is the kernel of an Inverse-Gamma distribution,
+
+$$\sigma^2\mid\beta,y\sim IG\left(a_1,d_1\right),\qquad
+a_1=a_0+\frac n2,\qquad d_1=d_0+\frac12(y-X\beta)^\top(y-X\beta).$$
+
+The scale $d_1$ depends on $\beta$ through $(y-X\beta)^\top(y-X\beta)$.
+The prior of $\beta$ does not contain $\sigma^2$, so this conditional
+posterior is the same as under the Normal prior.
+
+### The coefficient $\beta$ given the error variance $\sigma^2$
+
+The factors that contain $\beta$ are the exponential of the likelihood
+and the prior of $\beta$:
+
+$$p(\beta\mid\sigma^2,y)\propto\exp\left[-\frac{(y-X\beta)^\top(y-X\beta)}{2\sigma^2}\right]
+\beta^{c_0-1}(1-\beta)^{e_0-1},\qquad 0<\beta<1.$$
+
+The sum of squares can be written in terms of the OLS estimate
+$\hat\beta=(X^\top X)^{-1}X^\top y$,
+
+$$(y-X\beta)^\top(y-X\beta)=(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)+c,$$
+
+where $c$ does not contain $\beta$. The conditional posterior is therefore
+
+$$p(\beta\mid\sigma^2,y)\propto\underbrace{\exp\left[-\frac{(\beta-\hat\beta)^\top X^\top X(\beta-\hat\beta)}{2\sigma^2}\right]}_{\text{kernel of }N\left(\hat\beta,\;\sigma^2(X^\top X)^{-1}\right)}
+\times\underbrace{\beta^{c_0-1}(1-\beta)^{e_0-1}}_{\text{kernel of Beta}(c_0,e_0)},\qquad 0<\beta<1.$$
+
+With a Normal prior, both factors are exponentials of quadratic functions
+of $\beta$, and their product is again a Normal kernel. The product of a
+Normal kernel and a Beta kernel is not the kernel of a Normal, a Beta or
+any other known distribution.
+
+We can evaluate $p(\beta\mid\sigma^2,y)$ up to a constant at any value of
+$\beta$, by computing the two factors and multiplying them. But we cannot
+draw from it directly, so the Gibbs sampler cannot carry out its draw of
+$\beta$.
+
+Here $\beta$ is a single parameter, so we could draw it with rejection
+sampling. Rejection sampling needs a constant $K$ such that $K$ times
+the candidate density is at least as large as the kernel for all $\beta$.
+The kernel depends on $\sigma^2$, which takes a new value in every sweep,
+so $K$ would have to be found again in every sweep. For a block with
+many parameters, finding $K$ is itself a hard problem. We need a method
+that only evaluates the kernel.
+
+## The Metropolis-Hastings algorithm {#sec-mh}
+
+The **Metropolis-Hastings (MH) algorithm** draws from a density that we
+can only evaluate up to a constant. Write $\theta$ for the parameters we
+want to draw and $p(\theta\mid y)$ for this **target density**. The
+target can be a posterior, or a conditional posterior such as
+$p(\beta\mid\sigma^2,y)$ above. We choose a **candidate density**
+$q(\theta^\ast\mid\theta^{(m-1)})$ that we can draw from and which may
+depend on the current value. Start from $\theta^{(0)}$ and repeat for
+$m=1,\ldots,M$:
+
+1. Draw a candidate $\theta^\ast$ from $q(\theta^\ast\mid\theta^{(m-1)})$.
+2. Compute the acceptance probability
+$$\alpha\big(\theta^{(m-1)},\theta^\ast\big)=\min\left(\frac{p(\theta^\ast\mid y)\,q(\theta^{(m-1)}\mid\theta^\ast)}{p(\theta^{(m-1)}\mid y)\,q(\theta^\ast\mid\theta^{(m-1)})},\;1\right).$$
+3. With probability $\alpha$ set $\theta^{(m)}=\theta^\ast$. Otherwise set $\theta^{(m)}=\theta^{(m-1)}$.
+
+The acceptance probability is chosen so that, once a draw comes from the
+target density, the next draw also comes from it. @sec-derivation derives
+it from this requirement.
+
+As for the Gibbs sampler, we discard the first $M_0$ draws as burn-in and
+average over the remaining ones. The algorithm goes back to Metropolis
+et al. (1953) and Hastings (1970).
+
+### Reading the acceptance probability {#sec-idea}
+
+Suppose first that the candidate density is symmetric,
+$q(\theta^\ast\mid\theta^{(m-1)})=q(\theta^{(m-1)}\mid\theta^\ast)$: a move
+from the current value to the candidate is proposed as often as the move
+back. The candidate densities then cancel, and
+
+$$\alpha\big(\theta^{(m-1)},\theta^\ast\big)=\min\left(\frac{p(\theta^\ast\mid y)}{p(\theta^{(m-1)}\mid y)},\;1\right).$$
+
+- **Moves to a higher density.** If the target density is higher at the candidate than at the current value, $p(\theta^\ast\mid y)>p(\theta^{(m-1)}\mid y)$, the ratio is above one and the candidate is always accepted.
+- **Moves to a lower density.** The candidate is accepted with probability equal to the ratio of the two densities. A candidate with half the density of the current value is accepted half of the time. Such moves are not ruled out, because the chain should also visit regions of low density, only less often.
+- **Rejections.** If the candidate is rejected, the chain stays at its current value. The repeated value is a draw of the chain and enters the averages. Staying gives a value more weight, similar to the weights in importance sampling. Dropping the repeated values would give too little weight to the values where the chain stays longest.
+
+In this way the chain takes many draws where the target density is high
+and proportionately fewer where it is low.
+
+If the candidate density is not symmetric, two more points matter.
+
+- **The ratio of the candidate densities corrects for our choice of $q$.** If $q$ proposes the move from $\theta^{(m-1)}$ to $\theta^\ast$ more often than the move back, then $q(\theta^{(m-1)}\mid\theta^\ast)/q(\theta^\ast\mid\theta^{(m-1)})<1$, and the acceptance probability of this move is lowered.
+- **If the candidate density equals the target,** $q(\theta^\ast\mid\theta^{(m-1)})=p(\theta^\ast\mid y)$, the ratio is $p(\theta^\ast\mid y)\,p(\theta^{(m-1)}\mid y)\big/\big[p(\theta^{(m-1)}\mid y)\,p(\theta^\ast\mid y)\big]=1$. Every candidate is accepted, and the draws are direct draws from the target.
+
+The target appears in the numerator and in the denominator of the ratio,
+so its normalising constant cancels. We only need the kernel of the
+target. For a posterior this is $p(y\mid\theta)\,p(\theta)$. As for
+rejection sampling, the computer evaluates the ratio in logarithms: we
+draw $u$ from $U(0,1)$ and accept the candidate if $\log u$ is below the
+logarithm of the ratio.
+
+### The step for the inflation model
+
+In the inflation model the Gibbs sampler lacks a draw of $\beta$ given
+$\sigma^2$. An MH step can take its place. The parameter is
+$\theta=\beta$, and the target is $p(\beta\mid\sigma^2,y)$ with the kernel
+
+$$p^\star(\beta)=\exp\left[-\frac{(y-X\beta)^\top(y-X\beta)}{2\sigma^2}\right]\beta^{c_0-1}(1-\beta)^{e_0-1},\qquad 0<\beta<1.$$
+
+The simplest candidate density for a parameter between 0 and 1 is the
+uniform distribution $U(0,1)$. Its density is one for every $\beta$, so it
+cancels. Given the current value $\beta^{(m-1)}$, one step
+
+1. draws a candidate $\beta^\ast$ from $U(0,1)$;
+2. computes $\alpha=\min\big(p^\star(\beta^\ast)\big/p^\star(\beta^{(m-1)}),\;1\big)$;
+3. sets $\beta^{(m)}=\beta^\ast$ with probability $\alpha$ and $\beta^{(m)}=\beta^{(m-1)}$ otherwise.
+
+The step only evaluates the kernel at two values of $\beta$. It needs no
+constant $K$.
+
+## A first example {#sec-first-example}
+
+Before we show why the algorithm delivers draws from the target, we try
+it on a target that we know. We use a Beta$(3,4)$ target, with kernel $\theta^2(1-\theta)^3$ on $(0,1)$, and the
+candidate density $U(0,1)$. The candidate density is constant, so it
+cancels, and the acceptance probability is
+
+$$\alpha\big(\theta^{(m-1)},\theta^\ast\big)=\min\left(\frac{(\theta^\ast)^2(1-\theta^\ast)^3}{\big(\theta^{(m-1)}\big)^2\big(1-\theta^{(m-1)}\big)^3},\;1\right).$$
+
+We start at $\theta^{(0)}=0.5$. The table shows the first five steps of
+the chain. A candidate is accepted if the uniform draw $u$ is below the
+ratio.
+
+```{python}
+#| label: beta-example
+#| code-fold: true
+rng = np.random.default_rng(SEED)
+theta, kept_beta, accepted_beta, first_steps = 0.5, [], 0, []
+for m in range(5_500):
+    candidate = rng.uniform()
+    # Ratio of the Beta(3, 4) kernels; the U(0, 1) density cancels
+    ratio = candidate**2 * (1 - candidate) ** 3 / (theta**2 * (1 - theta) ** 3)
+    u = rng.uniform()
+    if m < 5:
+        first_steps.append([m + 1, theta, candidate, ratio, u,
+                            "accept" if u < ratio else "reject",
+                            candidate if u < ratio else theta])
+    if u < ratio:
+        theta = candidate
+        accepted_beta += m >= 500
+    if m >= 500:
+        kept_beta.append(theta)
+kept_beta = np.array(kept_beta)
+pd.DataFrame(first_steps, columns=["Step m", "Current value", "Candidate", "Ratio",
+                                   "Uniform draw u", "Decision", "New value"]).set_index("Step m").round(3)
+```
+
+Candidates with a higher density than the current value are always
+accepted (steps 2 and 3). Candidates with a lower density are accepted
+only if the uniform draw is below the ratio. This happens in step 5, but
+not in steps 1 and 4, where the chain repeats its current value.
+
+We discard the first 500 draws and keep the next 5,000.
+
+```{python}
+#| label: fig-beta-example
+#| fig-cap: "Independence chain with a $U(0,1)$ candidate for a Beta$(3,4)$ target: histogram of 5,000 draws and the Beta$(3,4)$ density."
+#| code-fold: true
+grid = np.linspace(0, 1, 401)
+fig, ax = plt.subplots()
+ax.hist(kept_beta, bins=40, density=True, color=BLUE, alpha=0.5)
+ax.plot(grid, stats.beta.pdf(grid, 3, 4), color=BROWN, lw=2)
+ax.annotate("Beta(3,4) density", (0.62, stats.beta.pdf(0.62, 3, 4)), xytext=(0.7, 2.0),
+            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.annotate("MH draws", (0.2, 1.4), xytext=(0.05, 2.2), color=BLUE,
+            arrowprops=dict(arrowstyle="-", color=BLUE))
+ax.set(xlabel=r"$\theta$", ylabel="Density", xlim=(0, 1))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+The histogram follows the density (@fig-beta-example). The chain
+accepts `{python} f"{accepted_beta / 5_000:.0%}"` of the candidates, and
+the mean of the draws is `{python} f"{kept_beta.mean():.4f}"`, against the
+exact mean $3/7=0.4286$.
+
+## Where the acceptance probability comes from {#sec-derivation}
+
+The acceptance probability makes sure that the chain keeps the target:
+once a draw comes from the target density, the next draw also comes from
+it.
+
+**Two values.** Suppose $\theta$ can only take the values $A$ and $B$,
+with target probabilities 0.75 and 0.25. Take 1,000 chains, 750 at $A$
+and 250 at $B$, and let the candidate be the other value with probability
+0.5. If every candidate is accepted, $750\times0.5=375$ chains move from
+$A$ to $B$, and $250\times0.5=125$ from $B$ to $A$. After the step, 500
+chains are at each value, and the target is lost. The split stays 750 to
+250 only if as many chains move from $A$ to $B$ as from $B$ to $A$. We
+therefore accept every move to $A$ and only a share $\alpha$ of the moves
+to $B$:
+
+$$750\times0.5\times\alpha=250\times0.5\times1\quad\Longrightarrow\quad\alpha=\frac{250}{750}=\frac13.$$
+
+This is the ratio of the target probabilities, $0.25/0.75$.
+
+**The balance condition.** We follow the derivation of Chib and Greenberg
+(1995). In general, we require for every pair of values that moves in
+both directions are equally frequent,
+
+$$
+\underbrace{p(\theta\mid y)}_{\text{at }\theta}\;
+\underbrace{q(\theta^\ast\mid\theta)}_{\text{propose }\theta^\ast}\;
+\underbrace{\alpha(\theta,\theta^\ast)}_{\text{accept}}
+=\underbrace{p(\theta^\ast\mid y)}_{\text{at }\theta^\ast}\;
+\underbrace{q(\theta\mid\theta^\ast)}_{\text{propose }\theta}\;
+\underbrace{\alpha(\theta^\ast,\theta)}_{\text{accept}}.
+$$ {#eq-balance}
+
+The left side is the density of being at $\theta$, proposing $\theta^\ast$
+and accepting it. The right side is the same for the move back.
+
+**Choosing $\alpha$.** Suppose that for some pair
+
+$$p(\theta\mid y)\,q(\theta^\ast\mid\theta)>p(\theta^\ast\mid y)\,q(\theta\mid\theta^\ast).$$
+
+Then moves from $\theta$ to $\theta^\ast$ are proposed too often. We accept
+every move back, $\alpha(\theta^\ast,\theta)=1$, and @eq-balance gives
+
+$$\alpha(\theta,\theta^\ast)=\frac{p(\theta^\ast\mid y)\,q(\theta\mid\theta^\ast)}{p(\theta\mid y)\,q(\theta^\ast\mid\theta)}<1.$$
+
+In the opposite case the roles swap and $\alpha(\theta,\theta^\ast)=1$.
+Both cases together give the acceptance probability of the algorithm,
+
+$$\alpha(\theta,\theta^\ast)=\min\left(\frac{p(\theta^\ast\mid y)\,q(\theta\mid\theta^\ast)}{p(\theta\mid y)\,q(\theta^\ast\mid\theta)},\;1\right).$$
+
+A chain whose moves are balanced in this way keeps the target: if
+$\theta^{(m-1)}$ is a draw from the target, so is $\theta^{(m)}$.
+
+Keeping the target is one of two things we need. The chain must also
+reach the target from its starting value. We do not go further into the
+theory of convergence. Standard Metropolis-Hastings algorithms and the
+Gibbs sampler converge in almost all cases (Robert and Casella 2004,
+Chapter 7). The real difficulty is a practical one: convergence can take
+a very long time, or the draws can give the impression of convergence
+while they still miss part of the target. We therefore discard a burn-in
+and check the draws as for the Gibbs sampler.
+
+## Choosing the candidate density {#sec-candidates}
+
+The algorithm leaves the choice of the candidate density to us. Two
+choices are common: a density that ignores the current value, and one
+that moves around it.
+
+### The independence chain {#sec-independence}
+
+The candidate density does not depend on the current value,
+$q(\theta^\ast\mid\theta^{(m-1)})=q(\theta^\ast)$. The acceptance
+probability becomes
+
+$$\alpha=\min\left(\frac{p(\theta^\ast\mid y)/q(\theta^\ast)}{p(\theta^{(m-1)}\mid y)/q(\theta^{(m-1)})},\;1\right),$$
+
+the ratio of the importance weights $w(\theta)=p(\theta\mid y)/q(\theta)$
+of the candidate and of the current value. A candidate
+with a larger weight than the current value is always accepted. The first
+example is an independence chain with $q=U(0,1)$ and weights
+$w(\theta)\propto\theta^2(1-\theta)^3$. The
+independence chain works well if $q$ is close to the posterior, with
+somewhat heavier tails, as for rejection sampling. For the
+independence chain, a higher acceptance rate is always better, and an
+acceptance rate of 100% is optimal: then $q$ equals the
+posterior and the draws are independent.
+
+If the tails of $q$ are thinner than those of the target, values in the
+tails are rarely proposed, and once the chain is there it stays for many
+draws.
+
+### The random walk {#sec-randomwalk}
+
+The random walk proposes a value close to the current one. The candidate
+is the current value plus a random step,
+$\theta^\ast=\theta^{(m-1)}+w$ with $w\sim N(0,\Sigma)$. This candidate
+density is symmetric, $q(\theta^\ast\mid\theta^{(m-1)})=q(\theta^{(m-1)}\mid\theta^\ast)$,
+so it cancels:
+
+$$\alpha=\min\left(\frac{p(\theta^\ast\mid y)}{p(\theta^{(m-1)}\mid y)},\;1\right).$$
+
+Unlike the independence chain, the random walk makes no attempt to
+approximate the target. It proposes steps in random directions, and the
+acceptance step moves the chain towards regions of higher density (Koop
+2003, Section 5.5.2).
+
+## The step size of the random walk {#sec-tuning}
+
+The covariance matrix $\Sigma$ of the step has to be chosen. A toy
+example shows the role of the step size, with a target we could draw from
+directly, the $N(2,5^2)$ distribution. There is one parameter, so $\Sigma$
+is the variance $s^2$ of the step,
+
+$$\theta^\ast=\theta^{(m-1)}+w,\qquad w\sim N(0,s^2).$$
+
+The target has standard deviation 5. The step has standard deviation $s$,
+which we choose. We start at $\theta^{(0)}=50$, far out in the right tail
+of the target, and run the chain for 1,000 iterations with $s=100$, 10
+and 1.
+
+```{python}
+#| label: toy-runs
+#| code-fold: true
+def toy_mcmc(R, mu, sig, s, x0, rng):
+    """Random walk MH for N(mu, sig^2) with a N(0, s^2) step; returns x0 and R draws."""
+    out = np.empty(R + 1)
+    out[0] = x = x0
+    accepted = 0
+    for r in range(1, R + 1):
+        candidate = x + s * rng.standard_normal()
+        # Symmetric candidate density: only the ratio of the target densities is left
+        if rng.uniform() < stats.norm.pdf(candidate, mu, sig) / stats.norm.pdf(x, mu, sig):
+            x = candidate
+            accepted += 1
+        out[r] = x
+    return out, accepted / R
+
+rng = np.random.default_rng(SEED)
+toy = {s: toy_mcmc(1_000, 2, 5, s, 50, rng) for s in (100, 10, 1)}
+```
+
+```{python}
+#| label: fig-toy-100
+#| fig-cap: "Random walk with step standard deviation $s=100$ for the $N(2,5^2)$ target: 1,000 iterations from the start 50."
+#| code-fold: true
+def plot_toy(s):
+    fig, ax = plt.subplots()
+    ax.plot(toy[s][0], color=BLUE, lw=1)
+    ax.axhline(2, color=GREY, ls="--", lw=1)
+    ax.set(xlabel="Iteration", ylabel=r"$\theta$", ylim=(-35, 60))
+    ax.grid(axis="y", alpha=0.3)
+    plt.tight_layout()
+    plt.show()
+
+plot_toy(100)
+```
+
+```{python}
+#| label: fig-toy-10
+#| fig-cap: "Random walk with step standard deviation $s=10$ for the $N(2,5^2)$ target: 1,000 iterations from the start 50."
+#| code-fold: true
+plot_toy(10)
+```
+
+```{python}
+#| label: fig-toy-1
+#| fig-cap: "Random walk with step standard deviation $s=1$ for the $N(2,5^2)$ target: 1,000 iterations from the start 50."
+#| code-fold: true
+plot_toy(1)
+```
+
+```{python}
+#| label: fig-toy-acf
+#| fig-cap: "Autocorrelation of the three chains for the $N(2,5^2)$ target, lags 0 to 30."
+#| code-fold: true
+lags = np.arange(31)
+fig, ax = plt.subplots()
+toy_acf30 = {}
+# Label text positions at the right end, set so that they do not overlap
+label_y = {100: 0.2, 10: -0.08, 1: 0.75}
+for s, colour in [(100, GREY), (10, BLUE), (1, BROWN)]:
+    centred = toy[s][0] - toy[s][0].mean()
+    acf = [1.0] + [centred[:-k] @ centred[k:] / (centred @ centred) for k in lags[1:]]
+    ax.plot(lags, acf, color=colour, lw=1.5)
+    ax.annotate(rf"$s={s}$", (30, acf[-1]), xytext=(31.5, label_y[s]), color=colour,
+                va="center", arrowprops=dict(arrowstyle="-", color=colour))
+    toy_acf30[s] = acf[-1]
+ax.set(xlabel="Lag", ylabel="Autocorrelation", xlim=(0, 36), ylim=(-0.15, 1.0))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+The acceptance rate is the share of the 1,000 candidates that were
+accepted.
+
+```{python}
+#| label: tbl-toy-acceptance
+#| tbl-cap: "Accepted candidates and acceptance rates of the three chains."
+#| code-fold: true
+pd.DataFrame({
+    "Step standard deviation s": list(toy),
+    "Accepted candidates": [round(toy[s][1] * 1_000) for s in toy],
+    "Acceptance rate": [f"{toy[s][1]:.0%}" for s in toy],
+}).set_index("Step standard deviation s")
+```
+
+With $s=100$, few candidates are accepted, and the chain stays at the
+same value for long stretches (@fig-toy-100). With $s=1$, almost all
+candidates are accepted, but each move is small: the chain needs about
+200 iterations to come down from 50 (@fig-toy-1), and its autocorrelation
+is still `{python} f"{toy_acf30[1]:.2f}"` at lag 30 (@fig-toy-acf). With
+$s=10$, the chain reaches the target within about 10 iterations
+(@fig-toy-10), and its autocorrelation is close to zero after 10 lags.
+
+Both small and large steps therefore give strongly dependent draws and a
+large inefficiency factor.
+
+To compare chains, we use the inefficiency factor $1+2\sum_{s}r_s$, where
+$r_s$ is the autocorrelation of the draws at lag $s$. Dividing the number
+of kept draws by it gives the **effective sample size**,
+
+$$\text{ESS}=\frac{M-M_0}{1+2\sum_{s=1}^{\infty}r_s},$$
+
+the number of independent draws that would give an equally precise
+average.
+
+## Metropolis-Hastings within the Gibbs sampler {#sec-gibbs-mh}
+
+The Gibbs sampler is a special case of MH. Take two blocks, $\theta_1$
+and $\theta_2$, and consider the draw of $\theta_1$ given $\theta_2$. As
+candidate density take the conditional posterior of $\theta_1$,
+$q(\theta_1^\ast\mid\theta_1)=p(\theta_1^\ast\mid\theta_2,y)$. The joint
+posterior factors as
+$p(\theta_1,\theta_2\mid y)=p(\theta_1\mid\theta_2,y)\,p(\theta_2\mid y)$,
+so the ratio in $\alpha$ is
+
+$$\frac{p(\theta_1^\ast,\theta_2\mid y)\,p(\theta_1\mid\theta_2,y)}{p(\theta_1,\theta_2\mid y)\,p(\theta_1^\ast\mid\theta_2,y)}
+=\frac{{\color{#527a99}{p(\theta_1^\ast\mid\theta_2,y)}}\,{\color{#777777}{p(\theta_2\mid y)}}\,{\color{#aa8066}{p(\theta_1\mid\theta_2,y)}}}{{\color{#aa8066}{p(\theta_1\mid\theta_2,y)}}\,{\color{#777777}{p(\theta_2\mid y)}}\,{\color{#527a99}{p(\theta_1^\ast\mid\theta_2,y)}}}=1.$$
+
+Every candidate is accepted.
+
+The two methods can also be combined. If $\theta$ has many elements, a
+good candidate density for all of them at once is hard to find. We then
+split $\theta$ into blocks, as in a Gibbs sampler, and draw each block in
+turn. A block with a known conditional posterior is drawn
+directly. A block whose conditional posterior has no known form is drawn
+by one MH step. This is called **Metropolis-within-Gibbs**. In the
+inflation model, each sweep
+
+1. draws $\sigma^{2(m)}$ from $IG(a_1,d_1)$ given $\beta^{(m-1)}$;
+2. proposes $\beta^\ast$ and accepts it with the MH probability for the target $p(\beta\mid\sigma^{2(m)},y)$, otherwise keeps $\beta^{(m-1)}$.
+
+## Application: the persistence of US inflation {#sec-application}
+
+We return to the question of @sec-motivation: how long does a deviation
+of US inflation from its mean last? The data are quarterly averages of
+the monthly consumer price index from the [FRED snapshot](../data/SOURCES.md).
+Inflation is the annualised quarterly change,
+$400\,(\log P_t-\log P_{t-1})$, from 1960 to 2019, demeaned. We end
+before 2020, because the pandemic quarters would dominate the estimate.
+
+**Prior.** For $\beta$ we set $c_0=3$ and $e_0=2$. For $\sigma^2$ we set
+$a_0=0$ and $d_0=0$. The prior is then
+$p(\sigma^2)\propto(\sigma^2)^{-1}$, which is called noninformative, and
+the conditional posterior of $\sigma^2$ has $a_1=n/2$ and
+$d_1=\frac12(y-X\beta)^\top(y-X\beta)$.
+
+**Running the samplers.** Each sweep draws $\sigma^2$ from
+$IG(a_1,d_1)$ and $\beta$ by one MH step (@sec-gibbs-mh). We compare
+three candidate densities for $\beta$. Each sampler starts at
+$\beta^{(0)}=0.5$, discards $M_0=1{,}000$ sweeps as burn-in and keeps the
+next $10{,}000$.
+
+1. **Independence chain with $U(0,1)$.** This is the step of @sec-mh.
+2. **Independence chain with the likelihood as candidate density.** Given $\sigma^2$, the likelihood is proportional to the $N\big(\hat\beta,\sigma^2(X^\top X)^{-1}\big)$ density in $\beta$, and $p(\beta\mid\sigma^2,y)$ is this density times the prior $p(\beta)$ (@sec-motivation). With this density as $q$, the ratio in $\alpha$ is
+$$\frac{p(\beta^\ast\mid\sigma^2,y)\,q(\beta^{(m-1)})}{p(\beta^{(m-1)}\mid\sigma^2,y)\,q(\beta^\ast)}
+=\frac{q(\beta^\ast)\,p(\beta^\ast)\,q(\beta^{(m-1)})}{q(\beta^{(m-1)})\,p(\beta^{(m-1)})\,q(\beta^\ast)}
+=\frac{p(\beta^\ast)}{p(\beta^{(m-1)})}.$$
+Likelihood and candidate density cancel, and only the ratio of the prior densities is left. The candidate density changes with $\sigma^{2(m)}$ from sweep to sweep, but not with $\beta^{(m-1)}$.
+3. **Random walk** with step standard deviation 0.1. Candidates outside $(0,1)$ have prior density zero and are always rejected.
+
+```{python}
+#| label: inflation-data
+#| code-fold: true
+macro = pd.read_parquet(DATA / "fred_macro_monthly.parquet")
+price = macro["cpi"].resample("QS").mean()
+inflation = (400 * np.log(price).diff()).loc["1960":"2019"].dropna()
+demeaned = (inflation - inflation.mean()).to_numpy()
+# AR(1) as a regression: y holds y_2, ..., y_T and X holds y_1, ..., y_{T-1}
+y, X = demeaned[1:], demeaned[:-1]
+n = len(y)
+C0, E0 = 3.0, 2.0
+BURN_IN, KEPT = 1_000, 10_000
+```
+
+```{python}
+#| label: tbl-inflation-samplers
+#| tbl-cap: "Three samplers for the inflation model: 10,000 kept draws of $\\beta$ each."
+#| code-fold: true
+def log_prior(beta):
+    """Log of the Beta prior density; minus infinity outside (0, 1)."""
+    return stats.beta.logpdf(beta, C0, E0) if 0 < beta < 1 else -np.inf
+
+def log_target(beta, sigma2):
+    """Log of p(beta | sigma2, y) up to a constant."""
+    e = y - X * beta
+    return -0.5 * e @ e / sigma2 + log_prior(beta)
+
+def mh_within_gibbs(candidate_density, rng):
+    """Draw of sigma2 from IG(a1, d1), then one MH step for beta.
+
+    candidate_density: "uniform", "likelihood" or "random walk".
+    """
+    beta = 0.5
+    draws, accepted = np.empty(BURN_IN + KEPT), 0
+    beta_hat = X @ y / (X @ X)
+    for m in range(BURN_IN + KEPT):
+        e = y - X * beta
+        # IG(a1, d1) draw as one over a Gamma draw, with a1 = n / 2 and d1 = e'e / 2
+        sigma2 = 1 / rng.gamma(n / 2, 1 / (e @ e / 2))
+        if candidate_density == "uniform":
+            candidate = rng.uniform()
+            log_ratio = log_target(candidate, sigma2) - log_target(beta, sigma2)
+        elif candidate_density == "likelihood":
+            # Likelihood and candidate density cancel; only the prior ratio is left
+            candidate = beta_hat + rng.standard_normal() * np.sqrt(sigma2 / (X @ X))
+            log_ratio = log_prior(candidate) - log_prior(beta)
+        else:
+            candidate = beta + 0.1 * rng.standard_normal()
+            log_ratio = log_target(candidate, sigma2) - log_target(beta, sigma2)
+        if np.log(rng.uniform()) < log_ratio:
+            beta = candidate
+            accepted += m >= BURN_IN
+        draws[m] = beta
+    return draws[BURN_IN:], accepted / KEPT
+
+def inefficiency(x):
+    """Inefficiency factor with lags 1 to L = 20."""
+    x = x - x.mean()
+    return 1 + 2 * sum(x[:-s] @ x[s:] / (x @ x) for s in range(1, 21))
+
+rng = np.random.default_rng(SEED)
+samplers = {"Independence chain, U(0,1)": "uniform",
+            "Independence chain, likelihood": "likelihood",
+            "Random walk, step 0.1": "random walk"}
+runs = {name: mh_within_gibbs(kind, rng) for name, kind in samplers.items()}
+ineff = {name: inefficiency(kept) for name, (kept, rate) in runs.items()}
+pd.DataFrame({
+    "Sampler": list(runs),
+    "Acceptance rate": [f"{rate:.0%}" for kept, rate in runs.values()],
+    "Posterior mean": [f"{kept.mean():.3f}" for kept, rate in runs.values()],
+    "Posterior SD": [f"{kept.std(ddof=1):.3f}" for kept, rate in runs.values()],
+    "Inefficiency factor": [f"{ineff[name]:.1f}" for name in runs],
+    "Effective sample size": [f"{KEPT / ineff[name]:,.0f}" for name in runs],
+}).set_index("Sampler")
+```
+
+```{python}
+#| label: fig-inflation-posterior
+#| fig-cap: "Inflation model: histogram of the 10,000 draws of $\\beta$ from the independence chain with the likelihood as candidate density, the Beta$(3,2)$ prior density, and the likelihood as a function of $\\beta$ at $\\sigma^2=s^2$, scaled to integrate to one."
+#| code-fold: true
+grid = np.linspace(0, 1, 401)
+kept_beta_ar = runs["Independence chain, likelihood"][0]
+fig, ax = plt.subplots()
+ax.hist(kept_beta_ar, bins=40, density=True, color=BLUE, alpha=0.5)
+ax.plot(grid, stats.beta.pdf(grid, C0, E0), color=BROWN, lw=2)
+# Likelihood in beta at the OLS estimate s2: the N(beta_hat, s2 / X'X) density
+beta_hat = X @ y / (X @ X)
+s2 = (y - X * beta_hat) @ (y - X * beta_hat) / (n - 1)
+likelihood = stats.norm.pdf(grid, beta_hat, np.sqrt(s2 / (X @ X)))
+ax.plot(grid, likelihood, color=GREY, lw=2)
+ax.annotate("Likelihood", (0.80, np.interp(0.80, grid, likelihood)), xytext=(0.87, 8.0),
+            color=GREY, arrowprops=dict(arrowstyle="-", color=GREY))
+ax.annotate("Beta(3,2) prior density", (0.4, stats.beta.pdf(0.4, C0, E0)), xytext=(0.12, 4.0),
+            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.annotate("Posterior draws", (0.71, 5.0), xytext=(0.42, 7.5), color=BLUE,
+            arrowprops=dict(arrowstyle="-", color=BLUE))
+ax.set(xlabel=r"$\beta$", ylabel="Density", xlim=(0, 1))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+- **Same posterior.** All three samplers give a posterior mean of about `{python} f"{runs['Independence chain, likelihood'][0].mean():.2f}"` and a posterior standard deviation of about `{python} f"{runs['Independence chain, likelihood'][0].std(ddof=1):.2f}"` (@tbl-inflation-samplers). They differ in how many independent draws their 10,000 dependent draws are worth.
+- **Independence chain with $U(0,1)$.** Only `{python} f"{runs['Independence chain, U(0,1)'][1]:.0%}"` of the candidates are accepted, because $U(0,1)$ proposes many values far from the posterior mean. After a rejection the chain repeats its value, and the inefficiency factor is `{python} f"{ineff['Independence chain, U(0,1)']:.0f}"`.
+- **Independence chain with the likelihood.** `{python} f"{runs['Independence chain, likelihood'][1]:.0%}"` of the candidates are accepted, and the inefficiency factor of `{python} f"{ineff['Independence chain, likelihood']:.1f}"` is close to that of independent draws. The data dominate the Beta prior, so the likelihood is close to the conditional posterior. @fig-inflation-posterior shows this: the likelihood, drawn at the OLS estimate $s^2=(y-X\hat\beta)^\top(y-X\hat\beta)/(n-1)$ of $\sigma^2$, almost coincides with the posterior draws.
+- **Random walk.** `{python} f"{runs['Random walk, step 0.1'][1]:.0%}"` of the candidates are accepted, and the inefficiency factor is `{python} f"{ineff['Random walk, step 0.1']:.0f}"`.
+
+**Answer.** Inserting the model into itself gives
+$y_{t+1}=\beta y_t+\varepsilon_{t+1}$,
+$y_{t+2}=\beta^2y_t+\beta\varepsilon_{t+1}+\varepsilon_{t+2}$, and so on.
+The errors have mean zero, so of a deviation $y_t$ we expect the share
+$\beta^s$ to be present $s$ quarters later. For every draw of $\beta$ we
+compute $\beta^4$, the share after one year. This gives draws from the
+posterior of $\beta^4$. @tbl-inflation-answer uses the draws of the
+independence chain with the likelihood as candidate density.
+
+```{python}
+#| label: tbl-inflation-answer
+#| tbl-cap: "Posterior of the share of a deviation of inflation that is still present after one quarter and after one year."
+#| code-fold: true
+shares = np.column_stack([kept_beta_ar, kept_beta_ar**4])
+pd.DataFrame({"Posterior mean": shares.mean(axis=0),
+              "2.5%": np.percentile(shares, 2.5, axis=0),
+              "97.5%": np.percentile(shares, 97.5, axis=0)},
+             index=["Share after one quarter", "Share after one year"]).round(2)
+```
+
+Of a deviation of inflation from its mean, we expect
+`{python} f"{shares[:, 0].mean():.2f}"` to be present after one quarter and
+`{python} f"{shares[:, 1].mean():.2f}"` after one year. The 95% credible
+interval for the share after one year runs from
+`{python} f"{np.percentile(shares[:, 1], 2.5):.2f}"` to
+`{python} f"{np.percentile(shares[:, 1], 97.5):.2f}"`. If inflation is one
+percentage point above its mean in one quarter, we therefore expect it to
+be `{python} f"{shares[:, 0].mean():.2f}"` points above its mean in the
+next quarter and `{python} f"{shares[:, 1].mean():.2f}"` points one year
+later: most of a deviation is gone after one year, but about a third of
+it is still present.
+
+## Summary {#sec-summary}
+
+- The Gibbs sampler needs a known distribution for every conditional posterior. If one conditional posterior has no known form, as for $\beta$ under the Beta prior, the Gibbs sampler cannot draw from it. We can still evaluate it up to a constant, and Metropolis-Hastings needs no more than that.
+- Metropolis-Hastings draws a candidate $\theta^\ast$ from a candidate density $q$ and accepts it with probability
+
+    $$\alpha\big(\theta^{(m-1)},\theta^\ast\big)=\min\left(\frac{p(\theta^\ast\mid y)\,q(\theta^{(m-1)}\mid\theta^\ast)}{p(\theta^{(m-1)}\mid y)\,q(\theta^\ast\mid\theta^{(m-1)})},\;1\right).$$
+
+    If the candidate is rejected, the chain repeats its current value.
+- This acceptance probability follows from the balance condition: moves between any two values are equally frequent in both directions. A chain with this property keeps the target: if one draw comes from the target, so does the next.
+- The independence chain draws the candidate without regard to the current value. It works well if $q$ is close to the target with somewhat heavier tails, and a higher acceptance rate is then always better.
+- The random walk adds a random step to the current value. With a very small step almost all candidates are accepted, but the chain moves slowly. With a very large step almost all candidates are rejected. Both give strongly dependent draws, so for the random walk a high acceptance rate is not the aim.
+- The Gibbs sampler is a Metropolis-Hastings algorithm with the conditional posterior as candidate density, in which every candidate is accepted. A block without a known conditional posterior gets a Metropolis-Hastings step within the Gibbs sampler.
+
+**Reading**
+
+- Koop (2003), *Bayesian Econometrics*, Section 5.5, on independence chain and random walk chain MH
+- Metropolis, Rosenbluth, Rosenbluth, Teller and Teller (1953), "Equations of State Calculations by Fast Computing Machines", *Journal of Chemical Physics* 21, 1087–1092
+- Hastings (1970), "Monte Carlo Sampling Methods Using Markov Chains and Their Applications", *Biometrika* 57(1), 97–109
+- Robert and Casella (2004), *Monte Carlo Statistical Methods*, 2nd ed., Chapter 7, on the Metropolis-Hastings algorithm and its convergence
+- Chib and Greenberg (1995), "Understanding the Metropolis-Hastings Algorithm", *The American Statistician* 49(4), 327–335

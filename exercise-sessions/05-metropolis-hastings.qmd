@@ -1,0 +1,266 @@
+---
+title: "Exercise Session 5: Metropolis-Hastings"
+subtitle: "Python exercise session"
+---
+
+[Chapter text](../lecture-notes/05-metropolis-hastings.qmd) · [Fixed course schedule](../course-information.qmd#weekly-plan)
+
+[Download student notebook](../downloads/week-05-student.ipynb){download="week-05-student.ipynb"} · [Download solution notebook](../downloads/week-05-solution.ipynb){download="week-05-solution.ipynb"}
+
+Try each problem before revealing the solution.
+
+## Exercise 1. The Metropolis-Hastings chain keeps the target
+
+Consider a Metropolis-Hastings chain with target density
+$p(\theta\mid y)$, candidate density $q(\theta'\mid\theta)$ and acceptance
+probability
+
+$$\alpha(\theta,\theta')=\min\left(\frac{p(\theta'\mid y)\,q(\theta\mid\theta')}{p(\theta\mid y)\,q(\theta'\mid\theta)},\;1\right).$$
+
+Here $\theta$ is the value before a step and $\theta'$ the value after it.
+Write
+
+$$k(\theta,\theta')=q(\theta'\mid\theta)\,\alpha(\theta,\theta')$$
+
+for the density of a move from $\theta$ to another value $\theta'$, and
+
+$$r(\theta)=1-\int k(\theta,\theta')\,d\theta'$$
+
+for the probability that the candidate is rejected and the chain stays at
+$\theta$.
+
+1. Show that $p(\theta\mid y)\,k(\theta,\theta')=p(\theta'\mid y)\,k(\theta',\theta)$ for every pair of values. Start with the case $p(\theta'\mid y)\,q(\theta\mid\theta')\le p(\theta\mid y)\,q(\theta'\mid\theta)$.
+2. Let $\theta^{(m-1)}$ be a draw from the target, and let $A$ be any set of parameter values. Explain why
+$$P\big(\theta^{(m)}\in A\big)=\int_A\int p(\theta\mid y)\,k(\theta,\theta')\,d\theta\,d\theta'
++\int_A p(\theta'\mid y)\,r(\theta')\,d\theta'.$$
+3. Use part 1 to show that $P\big(\theta^{(m)}\in A\big)=\int_A p(\theta'\mid y)\,d\theta'$.
+4. Why does this not show that the chain reaches the target from an arbitrary starting value?
+
+::: {.callout-note collapse="true"}
+## Show the proof
+
+1. In the stated case, $\alpha(\theta,\theta')$ equals the ratio and $\alpha(\theta',\theta)=1$. Therefore
+$$
+\begin{aligned}
+p(\theta\mid y)\,k(\theta,\theta')
+&=p(\theta\mid y)\,q(\theta'\mid\theta)\,\frac{p(\theta'\mid y)\,q(\theta\mid\theta')}{p(\theta\mid y)\,q(\theta'\mid\theta)}\\
+&=p(\theta'\mid y)\,q(\theta\mid\theta')\times1
+=p(\theta'\mid y)\,k(\theta',\theta).
+\end{aligned}
+$$
+In the opposite case, exchange the roles of $\theta$ and $\theta'$.
+
+2. The chain is in $A$ after the step in two ways. It moves from some value $\theta$ to a value $\theta'$ in $A$. The inner integral runs over all values $\theta$ from which the chain can come. Or it is at a value $\theta'$ in $A$ and the candidate is rejected.
+
+3. Using part 1 in the first term,
+$$
+\begin{aligned}
+P\big(\theta^{(m)}\in A\big)
+&=\int_A p(\theta'\mid y)\left(\int k(\theta',\theta)\,d\theta\right)d\theta'
++\int_A p(\theta'\mid y)\,r(\theta')\,d\theta'\\
+&=\int_A p(\theta'\mid y)\big(1-r(\theta')\big)\,d\theta'
++\int_A p(\theta'\mid y)\,r(\theta')\,d\theta'\\
+&=\int_A p(\theta'\mid y)\,d\theta'.
+\end{aligned}
+$$
+The inner integral is the probability of leaving $\theta'$, which is $1-r(\theta')$.
+
+4. The argument assumes that $\theta^{(m-1)}$ already comes from the target. Reaching the target from an arbitrary starting value needs a further condition, for example that the candidate density and the target are positive everywhere.
+:::
+
+## Exercise 2. Why the acceptance ratio is computed in logarithms
+
+Let $y_1,\ldots,y_n$ be independent draws from $N(\theta,1)$. With a flat
+prior for $\theta$ and a symmetric candidate density, the ratio in the
+acceptance probability of a move from $\theta$ to $\theta^\ast$ is the
+ratio of the two likelihoods,
+
+$$\frac{p(y\mid\theta^\ast)}{p(y\mid\theta)},\qquad
+p(y\mid\theta)=\prod_{i=1}^n\frac{1}{\sqrt{2\pi}}\exp\left(-\frac{(y_i-\theta)^2}{2}\right).$$
+
+Simulate $n=2{,}000$ observations with $\theta=1$. The chain is at
+$\theta=1$, and the candidate is $\theta^\ast=0.9$.
+
+1. Compute the two likelihoods as products of the $n$ densities. What does the computer return, and why?
+2. Compute the ratio of the two likelihoods from part 1.
+3. Compute the two log likelihoods as sums of the $n$ log densities, and the logarithm of the ratio as their difference.
+4. The uniform draw is $u=0.5$. Is the candidate accepted?
+
+```{python}
+import numpy as np
+from scipy import stats
+
+SEED = 2026
+rng = np.random.default_rng(SEED)
+y = rng.normal(1.0, 1.0, size=2_000)
+CURRENT, CANDIDATE = 1.0, 0.9
+```
+
+::: {.callout-note collapse="true"}
+## Show the solution
+
+```{python}
+# Parts 1 and 2: products of densities
+lik_current = np.prod(stats.norm.pdf(y, CURRENT, 1.0))
+lik_candidate = np.prod(stats.norm.pdf(y, CANDIDATE, 1.0))
+print("Likelihoods:", lik_current, lik_candidate)
+with np.errstate(invalid="ignore"):
+    print("Ratio:", lik_candidate / lik_current)
+
+# Part 3: sums of log densities
+loglik_current = stats.norm.logpdf(y, CURRENT, 1.0).sum()
+loglik_candidate = stats.norm.logpdf(y, CANDIDATE, 1.0).sum()
+log_ratio = loglik_candidate - loglik_current
+print("Log likelihoods:", loglik_current.round(2), loglik_candidate.round(2))
+print("Log ratio:", log_ratio.round(3), " Ratio:", np.exp(log_ratio).round(4))
+
+# Part 4: accept if log u is below the log ratio
+print("Accepted:", np.log(0.5) < log_ratio)
+```
+
+1. Both likelihoods are returned as zero. Each density is a number below 0.4, and the product of 2,000 such numbers is smaller than the smallest positive number the computer can store.
+2. The ratio is zero divided by zero, which the computer cannot evaluate.
+3. The log likelihoods are sums of 2,000 moderate numbers, about $-2{,}850$ and $-2{,}853$. Their difference, the logarithm of the ratio, is about $-3.16$, so the ratio is about 0.042.
+4. $\log0.5=-0.69$ is not below $-3.16$, so the candidate is rejected and the chain stays at $\theta=1$.
+:::
+
+## Exercise 3. Programming a Metropolis-Hastings sampler
+
+The target is the Beta$(3,4)$ distribution, with density proportional to
+$\theta^2(1-\theta)^3$ for $0<\theta<1$ and mean $3/7$. Start the chain at
+$\theta^{(0)}=0.5$, discard the first 500 draws and keep the next 5,000.
+
+1. Write a program that draws from the target with the candidate density $U(0,1)$. Report the share of accepted candidates and the mean of the kept draws. Plot a histogram of the kept draws together with the Beta$(3,4)$ density.
+2. Replace the candidate density by the Beta$(2,2)$ distribution, with density proportional to $\theta(1-\theta)$. Write down the ratio in the acceptance probability. Which terms no longer cancel?
+3. Run the program with the Beta$(2,2)$ candidate. Compare the share of accepted candidates with part 1 and explain the difference.
+
+```{python}
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy import stats
+
+SEED = 2026
+START, BURN_IN, KEPT = 0.5, 500, 5_000
+```
+
+::: {.callout-note collapse="true"}
+## Show the program
+
+```{python}
+def log_target(theta):
+    """Log of the Beta(3, 4) kernel."""
+    return 2 * np.log(theta) + 3 * np.log(1 - theta)
+
+def mh_sampler(candidate_density, rng):
+    """Independence chain for the Beta(3, 4) target; returns kept draws and acceptance rate."""
+    theta, draws, accepted = START, np.empty(BURN_IN + KEPT), 0
+    for m in range(BURN_IN + KEPT):
+        if candidate_density == "uniform":
+            candidate = rng.uniform()
+            # The U(0, 1) density is 1 at both values and cancels
+            log_ratio = log_target(candidate) - log_target(theta)
+        else:
+            candidate = rng.beta(2, 2)
+            # Beta(2, 2) kernel: theta * (1 - theta); it does not cancel
+            log_q_candidate = np.log(candidate) + np.log(1 - candidate)
+            log_q_theta = np.log(theta) + np.log(1 - theta)
+            log_ratio = (log_target(candidate) + log_q_theta
+                         - log_target(theta) - log_q_candidate)
+        if np.log(rng.uniform()) < log_ratio:
+            theta = candidate
+            accepted += m >= BURN_IN
+        draws[m] = theta
+    return draws[BURN_IN:], accepted / KEPT
+
+rng = np.random.default_rng(SEED)
+results = {name: mh_sampler(name, rng) for name in ("uniform", "beta")}
+for name, (draws, rate) in results.items():
+    print(f"{name:8s} acceptance rate {rate:.2f}, mean {draws.mean():.3f}")
+```
+
+```{python}
+grid = np.linspace(0.001, 0.999, 400)
+fig, ax = plt.subplots(figsize=(9, 5.4))
+ax.hist(results["uniform"][0], bins=40, density=True, color="#527a99", alpha=0.5)
+ax.plot(grid, stats.beta.pdf(grid, 3, 4), color="#aa8066", lw=2)
+ax.annotate("Beta(3,4) density", (0.62, stats.beta.pdf(0.62, 3, 4)), xytext=(0.7, 2.0),
+            color="#aa8066", arrowprops=dict(arrowstyle="-", color="#aa8066"))
+ax.annotate("MH draws", (0.2, 1.4), xytext=(0.05, 2.2), color="#527a99",
+            arrowprops=dict(arrowstyle="-", color="#527a99"))
+ax.set(xlabel=r"$\theta$", ylabel="Density", xlim=(0, 1))
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(axis="y", alpha=0.3)
+plt.show()
+```
+
+1. With the uniform candidate, about 58% of the candidates are accepted. The mean of the draws is close to $3/7=0.429$, and the histogram follows the density.
+
+2. The candidate density does not depend on the current value, so the ratio is
+$$\frac{p(\theta^\ast)\,q(\theta^{(m-1)})}{p(\theta^{(m-1)})\,q(\theta^\ast)}
+=\frac{(\theta^\ast)^2(1-\theta^\ast)^3\;\theta^{(m-1)}\big(1-\theta^{(m-1)}\big)}{\big(\theta^{(m-1)}\big)^2\big(1-\theta^{(m-1)}\big)^3\;\theta^\ast(1-\theta^\ast)}.$$
+The Beta$(2,2)$ density differs between the two values, so the two terms with $q$ no longer cancel.
+
+3. With the Beta$(2,2)$ candidate, about 76% of the candidates are accepted. The Beta$(2,2)$ density is closer to the target than the uniform density: it proposes few values near 0 and 1, where the target density is low.
+:::
+
+## Exercise 4. The step size of a random walk
+
+Keep the Beta$(3,4)$ target, the starting value and the numbers of
+discarded and kept draws of Exercise 3. The candidate is now the current
+value plus a random step,
+$\theta^\ast=\theta^{(m-1)}+w$ with $w\sim N(0,s^2)$.
+
+1. Write down the acceptance probability. What happens to a candidate outside $(0,1)$?
+2. Program the random walk and run it with the step standard deviations $s=0.01$, $0.5$ and $3.5$. Report the share of accepted candidates and the mean of the kept draws for each run.
+3. For each run, compute the inefficiency factor, one plus two times the sum of the autocorrelations of the kept draws at lags 1 to 20, and the effective sample size, the number of kept draws divided by the inefficiency factor.
+4. Which run would you use? Why is the run with the highest share of accepted candidates not the best one?
+
+::: {.callout-note collapse="true"}
+## Show the program
+
+```{python}
+def log_target_rw(theta):
+    """Log of the Beta(3, 4) kernel; minus infinity outside (0, 1)."""
+    if not 0 < theta < 1:
+        return -np.inf
+    return 2 * np.log(theta) + 3 * np.log(1 - theta)
+
+def random_walk(s, rng):
+    """Random walk with step standard deviation s; returns kept draws and acceptance rate."""
+    theta, draws, accepted = START, np.empty(BURN_IN + KEPT), 0
+    for m in range(BURN_IN + KEPT):
+        candidate = theta + s * rng.standard_normal()
+        # The step is symmetric, so the candidate density cancels
+        if np.log(rng.uniform()) < log_target_rw(candidate) - log_target_rw(theta):
+            theta = candidate
+            accepted += m >= BURN_IN
+        draws[m] = theta
+    return draws[BURN_IN:], accepted / KEPT
+
+def inefficiency(x):
+    """One plus two times the sum of the autocorrelations at lags 1 to 20."""
+    x = x - x.mean()
+    return 1 + 2 * sum(x[:-lag] @ x[lag:] / (x @ x) for lag in range(1, 21))
+
+rng = np.random.default_rng(SEED)
+for s in (0.01, 0.5, 3.5):
+    draws, rate = random_walk(s, rng)
+    factor = inefficiency(draws)
+    print(f"s = {s:4.2f}: acceptance rate {rate:.2f}, mean {draws.mean():.3f}, "
+          f"inefficiency factor {factor:4.1f}, effective sample size {KEPT / factor:5.0f}")
+```
+
+1. The step is symmetric, so the candidate density cancels and
+$$\alpha=\min\left(\frac{(\theta^\ast)^2(1-\theta^\ast)^3}{\big(\theta^{(m-1)}\big)^2\big(1-\theta^{(m-1)}\big)^3},\;1\right)\quad\text{for }0<\theta^\ast<1.$$
+Outside $(0,1)$ the target density is zero, so $\alpha=0$ and the candidate is rejected.
+
+2. and 3. The runs give
+
+    | $s$ | Accepted | Mean of the draws | Inefficiency factor | Effective sample size |
+    |:--|--:|--:|--:|--:|
+    | 0.01 | 99% | 0.376 | 38.7 | 129 |
+    | 0.5 | 40% | 0.432 | 4.5 | 1,114 |
+    | 3.5 | 7% | 0.414 | 20.4 | 245 |
+
+4. The run with $s=0.5$: its 5,000 draws are worth about 1,100 independent draws, and its mean is close to $3/7=0.429$. With $s=0.01$ almost every candidate is accepted because it is so close to the current value that the target density hardly changes. The chain then moves so slowly that 5,000 draws do not cover the target, and the mean of the draws is 0.376. With $s=3.5$ most candidates fall outside $(0,1)$ and are rejected, so the chain repeats the same value many times.
+:::

@@ -1,0 +1,452 @@
+## Application: the persistence of US inflation {#sec-application}
+
+We return to the question of @sec-motivation: how long does a deviation
+of US inflation from its mean last? The data are quarterly averages
+of the monthly consumer price index from the [FRED snapshot](../data/SOURCES.md).
+Inflation is the annualised quarterly change,
+$400\,(\log P_t-\log P_{t-1})$, from 1960 to 2019. We end before 2020,
+because the pandemic quarters would dominate the estimate. The model has
+no intercept, so we subtract the sample mean.
+
+**Prior.** As in @sec-motivation, $\beta\sim\text{Beta}(3,2)$. For
+$\sigma^2$ we set $a_0=0$ and $d_0=0$. The prior is then
+$p(\sigma^2)\propto(\sigma^2)^{-1}$, which is called noninformative, and
+the conditional posterior of $\sigma^2$ has $a_1=(T-1)/2$ and
+$d_1=\frac12\sum_{t=2}^T(y_t-\beta y_{t-1})^2$.
+
+**Samplers.** All samplers draw $\sigma^2$ from $IG(a_1,d_1)$ and
+$\beta$ by one MH step, start at $\beta^{(0)}=0.5$, discard 1,000 sweeps
+as burn-in and keep the next 10,000.
+
+1. **Independence chain** with $q=U(0,1)$. The candidate density is constant, so it cancels in $\alpha$.
+2. **Independence chain with the likelihood as candidate density.** This candidate is useful when the likelihood is proportional to a known density but the prior is not conjugate, as here. @sec-motivation showed that, given $\sigma^2$, the likelihood is proportional to the $N\big(\widehat\beta,\,\sigma^2/\sum_{t=2}^Ty_{t-1}^2\big)$ density in $\beta$, and that $p(\beta\mid\sigma^2,y)$ is this density times the prior $p(\beta)$. With this density as $q$, the acceptance ratio is
+$$\frac{p(\beta^\ast\mid\sigma^2,y)\,q(\beta^{(m-1)})}{p(\beta^{(m-1)}\mid\sigma^2,y)\,q(\beta^\ast)}
+=\frac{q(\beta^\ast)\,p(\beta^\ast)\,q(\beta^{(m-1)})}{q(\beta^{(m-1)})\,p(\beta^{(m-1)})\,q(\beta^\ast)}
+=\frac{p(\beta^\ast)}{p(\beta^{(m-1)})}.$$
+So likelihood and candidate density cancel in $\alpha$, and only the prior is left:
+$$\alpha\big(\beta^{(m-1)},\beta^\ast\big)=\min\left(\frac{p(\beta^\ast)}{p(\beta^{(m-1)})},\;1\right).$$
+The candidate density changes with $\sigma^{2(m)}$ from sweep to sweep, but not with $\beta^{(m-1)}$.
+3. **Random walk** with step standard deviations 0.005, 0.1 and 1. The value 0.1 follows the optimal-scaling result: with $p=1$ the step standard deviation is 2.38 times the posterior standard deviation, which is about 0.04 for $\beta$ in the independence chain, so $2.38\times0.04\approx0.1$. The other two values are much smaller and much larger. Candidates outside $(0,1)$ have prior density zero and are always rejected.
+
+```{python}
+#| label: inflation-data
+#| code-fold: true
+macro = pd.read_parquet(DATA / "fred_macro_monthly.parquet")
+price = macro["cpi"].resample("QS").mean()
+inflation = (400 * np.log(price).diff()).loc["1960":"2019"].dropna()
+y = (inflation - inflation.mean()).to_numpy()
+y_lag, y_now = y[:-1], y[1:]
+T = len(y)
+C0, D0 = 3.0, 2.0
+BURN_IN, KEPT = 1_000, 10_000
+```
+
+```{python}
+#| label: mh-samplers
+#| code-fold: true
+def log_target(beta, sigma2):
+    """Log of p(beta | sigma2, y) up to a constant; minus infinity outside (0, 1)."""
+    if not 0 < beta < 1:
+        return -np.inf
+    e = y_now - beta * y_lag
+    return -0.5 * e @ e / sigma2 + stats.beta.logpdf(beta, C0, D0)
+
+def log_prior(beta):
+    """Log of the Beta prior density; minus infinity outside (0, 1)."""
+    return stats.beta.logpdf(beta, C0, D0) if 0 < beta < 1 else -np.inf
+
+def mh_within_gibbs(candidate_density, step, rng):
+    """Gibbs draw of sigma2, then one MH step for beta.
+
+    candidate_density: "uniform", "likelihood" or "random walk" (step standard deviation step).
+    """
+    beta = 0.5
+    draws, accepted = np.empty(BURN_IN + KEPT), 0
+    beta_hat = y_now @ y_lag / (y_lag @ y_lag)
+    for m in range(BURN_IN + KEPT):
+        e = y_now - beta * y_lag
+        # IG((T - 1) / 2, e'e / 2) draw as one over a Gamma draw
+        sigma2 = 1 / rng.gamma((T - 1) / 2, 1 / (e @ e / 2))
+        if candidate_density == "uniform":
+            candidate = rng.uniform()
+            log_ratio = log_target(candidate, sigma2) - log_target(beta, sigma2)
+        elif candidate_density == "likelihood":
+            # Likelihood and candidate density cancel; only the prior ratio is left
+            candidate = beta_hat + rng.standard_normal() * np.sqrt(sigma2 / (y_lag @ y_lag))
+            log_ratio = log_prior(candidate) - log_prior(beta)
+        else:
+            candidate = beta + step * rng.standard_normal()
+            log_ratio = log_target(candidate, sigma2) - log_target(beta, sigma2)
+        if np.log(rng.uniform()) < log_ratio:
+            beta = candidate
+            accepted += m >= BURN_IN
+        draws[m] = beta
+    return draws, accepted / KEPT
+
+def inefficiency(x, L=20):
+    """1 + 2 * sum of the first L empirical autocorrelations."""
+    x = x - x.mean()
+    return 1 + 2 * sum(x[:-s] @ x[s:] / (x @ x) for s in range(1, L + 1))
+
+rng = np.random.default_rng(SEED)
+samplers = {"Independence, U(0,1)": ("uniform", None),
+            "Random walk, 0.005": ("random walk", 0.005),
+            "Random walk, 0.1": ("random walk", 0.1),
+            "Random walk, 1": ("random walk", 1.0),
+            "Independence, likelihood": ("likelihood", None)}
+runs = {name: mh_within_gibbs(kind, step, rng) for name, (kind, step) in samplers.items()}
+order = ["Independence, U(0,1)", "Independence, likelihood",
+         "Random walk, 0.005", "Random walk, 0.1", "Random walk, 1"]
+rows = []
+for name in order:
+    draws, rate = runs[name]
+    kept = draws[BURN_IN:]
+    factor = inefficiency(kept)
+    centred = kept - kept.mean()
+    r20 = centred[:-20] @ centred[20:] / (centred @ centred)
+    rows.append([name, f"{rate:.3f}", f"{kept.mean():.3f}", f"{kept.std(ddof=1):.3f}",
+                 f"{r20:.2f}", f"{factor:.1f}", f"{np.sqrt(kept.var(ddof=1) / KEPT * factor):.4f}"])
+pd.DataFrame(rows, columns=["Sampler", "Acceptance rate", "Posterior mean", "Posterior SD",
+                            "Autocorrelation at lag 20", "Inefficiency (L = 20)", "NSE"]).set_index("Sampler")
+```
+
+```{python}
+#| label: fig-rw-small
+#| fig-cap: "Random walk with step standard deviation 0.005: the first 500 draws of $\\beta$."
+#| code-fold: true
+fig, ax = plt.subplots()
+ax.plot(runs["Random walk, 0.005"][0][:500], color=BLUE, lw=1)
+ax.set(xlabel="Sweep", ylabel=r"$\beta$", ylim=(0.4, 1.0))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: fig-rw-medium
+#| fig-cap: "Random walk with step standard deviation 0.1: the first 500 draws of $\\beta$."
+#| code-fold: true
+fig, ax = plt.subplots()
+ax.plot(runs["Random walk, 0.1"][0][:500], color=BLUE, lw=1)
+ax.set(xlabel="Sweep", ylabel=r"$\beta$", ylim=(0.4, 1.0))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: fig-rw-large
+#| fig-cap: "Random walk with step standard deviation 1: the first 500 draws of $\\beta$."
+#| code-fold: true
+fig, ax = plt.subplots()
+ax.plot(runs["Random walk, 1"][0][:500], color=BLUE, lw=1)
+ax.set(xlabel="Sweep", ylabel=r"$\beta$", ylim=(0.4, 1.0))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: fig-rw-acf
+#| fig-cap: "Autocorrelation of the draws of $\\beta$ for the three random-walk step sizes, lags 0 to 100."
+#| code-fold: true
+lags = np.arange(101)
+fig, ax = plt.subplots()
+# Label position: (lag of the labelled point, text position)
+labels = {"Random walk, 0.005": (BROWN, 60, (70, 0.8)),
+          "Random walk, 0.1": (BLUE, 3, (11, 0.1)),
+          "Random walk, 1": (GREY, 20, (28, 0.4))}
+for name, (colour, lag, text) in labels.items():
+    centred = runs[name][0][BURN_IN:] - runs[name][0][BURN_IN:].mean()
+    acf = [1.0] + [centred[:-s] @ centred[s:] / (centred @ centred) for s in lags[1:]]
+    ax.plot(lags, acf, color=colour, lw=1.5)
+    ax.annotate(f"Step {name.split(', ')[1]}", (lag, acf[lag]), xytext=text, color=colour,
+                arrowprops=dict(arrowstyle="-", color=colour))
+ax.set(xlabel="Lag", ylabel="Autocorrelation", xlim=(0, 100), ylim=(-0.1, 1.0))
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+- **Same posterior.** All five samplers give a posterior mean of about 0.76 and a posterior standard deviation of about 0.04. They differ in how many draws they need.
+- **Independence chain with $U(0,1)$.** Only 13% of the candidates are accepted, because $U(0,1)$ proposes many values far from 0.76. After a rejection the chain repeats its value, and the inefficiency factor is 12.
+- **Independence chain with the likelihood.** 96% of the candidates are accepted, and the inefficiency factor of 1.3 is close to that of independent draws. The data dominate the Beta prior, so the likelihood is close to the conditional posterior. This is the best of the five samplers.
+- **Small steps (0.005).** 96% of the candidates are accepted, but each move is tiny (@fig-rw-small). In the first 500 sweeps the chain does not even reach the centre of the posterior at 0.76. The autocorrelation is still 0.87 at lag 20 and about 0.5 at lag 100 (@fig-rw-acf), so the sum over the first 20 lags misses most of the dependence. Its inefficiency factor and NSE are far too small. It accepts as many candidates as the independence chain with the likelihood, but for a random walk a high acceptance rate means small moves.
+- **Optimal step (0.1).** 45% of the candidates are accepted, the chain moves through the posterior quickly (@fig-rw-medium), and the inefficiency factor of 4 is the smallest of the three random walks.
+- **Large steps (1).** Only 5% of the candidates are accepted, because most candidates lie outside $(0,1)$ or in the tails. The chain stays at the same value for many sweeps (@fig-rw-large). The inefficiency factor is 20, and with an autocorrelation of 0.18 at lag 20 it is also somewhat too small.
+
+**Answer.** Inserting the model into itself gives
+$y_{t+1}=\beta y_t+\varepsilon_{t+1}$,
+$y_{t+2}=\beta^2y_t+\beta\varepsilon_{t+1}+\varepsilon_{t+2}$, and so on.
+The errors have mean zero, so of a deviation $y_t$ we expect the share
+$\beta^s$ to be present $s$ quarters later. For every draw of $\beta$ we
+compute $\beta^4$, the share after one year. This gives draws from the
+posterior of $\beta^4$. The table uses the draws of the independence
+chain with the likelihood as candidate density.
+
+```{python}
+#| label: inflation-answer
+#| code-fold: true
+kept_beta_ar = runs["Independence, likelihood"][0][BURN_IN:]
+shares = np.column_stack([kept_beta_ar, kept_beta_ar**4])
+pd.DataFrame({"Posterior mean": shares.mean(axis=0),
+              "2.5%": np.percentile(shares, 2.5, axis=0),
+              "97.5%": np.percentile(shares, 97.5, axis=0)},
+             index=["Share after one quarter", "Share after one year"]).round(2)
+```
+
+Of a deviation of inflation from its mean, we expect
+`{python} f"{shares[:, 0].mean():.2f}"` to be present after one quarter and
+`{python} f"{shares[:, 1].mean():.2f}"` after one year. The 95% credible
+interval for the share after one year runs from
+`{python} f"{np.percentile(shares[:, 1], 2.5):.2f}"` to
+`{python} f"{np.percentile(shares[:, 1], 97.5):.2f}"`.
+
+
+## Application: labour force participation of married women {#sec-mroz}
+
+How much lower is the probability that a married woman works if her
+children are under 6 rather than older? We use the Mroz (1987) data on 753 married women from the Panel
+Study of Income Dynamics, as Greenberg (2008, Section 8.2.1) does; 428 of
+them were in the labour force in 1975. As Greenberg, we explain
+participation by a constant, a dummy for children under 6, a dummy for
+children aged 6 or more, the woman's age and the husband's hourly wage.
+In the data the two child variables count the children, so we set each
+dummy to one if at least one such child is present.
+
+**Model.** Let $y_i=1$ if woman $i$ is in the labour force and $x_i$ her
+covariates. The logit model (Greenberg 2008, Section 8.2.3) is
+
+$$P_i=P(y_i=1\mid x_i)=\frac{\exp(x_i^\top\beta)}{1+\exp(x_i^\top\beta)}.$$
+
+A change in covariate $k$ changes the probability by
+$\partial P_i/\partial x_{ik}=\beta_kP_i(1-P_i)$. This is largest at
+$P_i=1/2$, where it equals $\beta_k/4$ (Greenberg 2008, Section 8.2.3).
+
+**Likelihood.** Each woman contributes $P_i^{y_i}(1-P_i)^{1-y_i}$. With
+$\log P_i=x_i^\top\beta-\log\big(1+\exp(x_i^\top\beta)\big)$ and
+$\log(1-P_i)=-\log\big(1+\exp(x_i^\top\beta)\big)$, the log likelihood is
+
+$$
+\begin{aligned}
+\log p(y\mid\beta)&=\sum_{i=1}^n\big[y_i\log P_i+(1-y_i)\log(1-P_i)\big]\\
+&=\sum_{i=1}^n\Big[y_i\,x_i^\top\beta-\log\big(1+\exp(x_i^\top\beta)\big)\Big].
+\end{aligned}
+$$
+
+**Prior.** We standardise the
+covariates (subtract the mean, divide by the standard deviation) and use
+the prior $\beta\sim N(b_0,V_0)$ with $b_0=0$ and $V_0=100\,I_p$, here with
+$p=5$. The log posterior is
+
+$$
+\begin{aligned}
+\log p(\beta\mid y)&=\log p(y\mid\beta)-\frac12\beta^\top V_0^{-1}\beta+\text{const}\\
+&=\log p(y\mid\beta)-\frac{\beta^\top\beta}{200}+\text{const}.
+\end{aligned}
+$$
+
+This is not the kernel of a known distribution, so we use MH (Greenberg
+2008, Section 8.2.3).
+
+```{python}
+#| label: mroz-data
+#| code-fold: true
+mroz = pd.read_csv(DATA / "mroz.csv")
+y_lf = mroz["inlf"].to_numpy(float)
+covariates = np.column_stack([mroz["kidslt6"] > 0, mroz["kidsge6"] > 0,
+                              mroz["age"], mroz["huswage"]]).astype(float)
+cov_mean, cov_sd = covariates.mean(axis=0), covariates.std(axis=0, ddof=1)
+X_lf = np.column_stack([np.ones(len(y_lf)), (covariates - cov_mean) / cov_sd])
+P_DIM = X_lf.shape[1]
+
+def log_posterior(beta):
+    """Logit log likelihood plus the N(0, 100 I) log prior, up to a constant."""
+    eta = X_lf @ beta
+    return y_lf @ eta - np.logaddexp(0, eta).sum() - beta @ beta / 200
+```
+
+**Covariance matrix for the step.** Differentiating the log likelihood
+twice gives
+
+$$
+\begin{aligned}
+\frac{\partial\log p(y\mid\beta)}{\partial\beta}&=\sum_{i=1}^n(y_i-P_i)\,x_i,\\
+\frac{\partial^2\log p(y\mid\beta)}{\partial\beta\,\partial\beta^\top}&=-\sum_{i=1}^nP_i(1-P_i)\,x_ix_i^\top=-X^\top HX,
+\end{aligned}
+$$
+
+with $H=\operatorname{diag}\{P_1(1-P_1),\ldots,P_n(1-P_n)\}$. At the maximum
+likelihood estimate $\widehat\beta$, the negative inverse is
+$\widehat\Sigma=(X^\top\widehat HX)^{-1}$. We find
+$\widehat\beta$ by repeating the update
+$\beta\leftarrow\beta+(X^\top HX)^{-1}X^\top(y-P)$ until it no longer
+changes.
+
+```{python}
+#| label: mroz-ml
+#| code-fold: true
+beta_ml = np.zeros(P_DIM)
+for _ in range(25):
+    prob = 1 / (1 + np.exp(-X_lf @ beta_ml))
+    info = X_lf.T @ (X_lf * (prob * (1 - prob))[:, None])
+    beta_ml = beta_ml + np.linalg.solve(info, X_lf.T @ (y_lf - prob))
+prob = 1 / (1 + np.exp(-X_lf @ beta_ml))
+sigma_hat = np.linalg.inv(X_lf.T @ (X_lf * (prob * (1 - prob))[:, None]))
+```
+
+**Samplers.** We compare three samplers. Each starts at $\beta=0$, discards 30,000 iterations as burn-in and
+keeps the next 30,000.
+
+1. **Random walk with a naive step,** $S=10^{-3}I_p$.
+2. **Random walk with the optimal step,** $S=2.38^2\,\widehat\Sigma/p$.
+3. **Metropolis-within-Gibbs.** Each coefficient in turn gets its own random-walk step with variance $10^{-4}$, given the current values of the others.
+
+```{python}
+#| label: mroz-samplers
+#| code-fold: true
+LF_BURN_IN, LF_KEPT = 30_000, 30_000
+
+def random_walk(S, rng):
+    """Random walk MH for beta with N(0, S) steps; returns all iterations and the acceptance rate."""
+    chol = np.linalg.cholesky(S)
+    beta, log_p = np.zeros(P_DIM), log_posterior(np.zeros(P_DIM))
+    draws, accepted = np.empty((LF_BURN_IN + LF_KEPT, P_DIM)), 0
+    for r in range(LF_BURN_IN + LF_KEPT):
+        candidate = beta + chol @ rng.standard_normal(P_DIM)
+        log_p_candidate = log_posterior(candidate)
+        if np.log(rng.uniform()) < log_p_candidate - log_p:
+            beta, log_p = candidate, log_p_candidate
+            accepted += r >= LF_BURN_IN
+        draws[r] = beta
+    return draws, accepted / LF_KEPT
+
+def within_gibbs(step_sd, rng):
+    """One univariate random-walk MH step per coefficient and iteration."""
+    beta, log_p = np.zeros(P_DIM), log_posterior(np.zeros(P_DIM))
+    draws, accepted = np.empty((LF_BURN_IN + LF_KEPT, P_DIM)), 0
+    for r in range(LF_BURN_IN + LF_KEPT):
+        for j in range(P_DIM):
+            candidate = beta.copy()
+            candidate[j] += step_sd * rng.standard_normal()
+            log_p_candidate = log_posterior(candidate)
+            if np.log(rng.uniform()) < log_p_candidate - log_p:
+                beta, log_p = candidate, log_p_candidate
+                accepted += r >= LF_BURN_IN
+        draws[r] = beta
+    return draws, accepted / (LF_KEPT * P_DIM)
+
+def integrated_autocorrelation(x):
+    """1 + 2 * sum of autocorrelations up to the first lag with |autocorrelation| < 0.05."""
+    x = x - x.mean()
+    total = 0.0
+    for s in range(1, len(x)):
+        r_s = x[:-s] @ x[s:] / (x @ x)
+        if abs(r_s) < 0.05:
+            break
+        total += r_s
+    return 1 + 2 * total
+
+rng = np.random.default_rng(SEED)
+lf_runs = {"Random walk, naive step": random_walk(1e-3 * np.eye(P_DIM), rng),
+           "Random walk, optimal step": random_walk(2.38**2 * sigma_hat / P_DIM, rng),
+           "Metropolis-within-Gibbs": within_gibbs(np.sqrt(1e-4), rng)}
+rows, lf_ess = [], {}
+for name, (draws, rate) in lf_runs.items():
+    lf_ess[name] = np.array([LF_KEPT / integrated_autocorrelation(draws[LF_BURN_IN:, j])
+                             for j in range(P_DIM)])
+    rows.append([name, f"{rate:.2f}", f"{lf_ess[name].min():,.0f}", f"{lf_ess[name].mean():,.0f}"])
+pd.DataFrame(rows, columns=["Sampler", "Acceptance rate", "Smallest ESS", "Average ESS"]).set_index("Sampler")
+```
+
+```{python}
+#| label: fig-mroz-naive
+#| fig-cap: "Random walk with the naive step: draws of the coefficient of the dummy for children under 6 (standardised covariate), all 60,000 iterations including the burn-in."
+#| code-fold: true
+def plot_lf_trace(name):
+    fig, ax = plt.subplots()
+    ax.plot(lf_runs[name][0][:, 1], color=BLUE, lw=0.5)
+    ax.axvline(LF_BURN_IN, color=GREY, ls="--", lw=1)
+    ax.set(xlabel="Iteration", ylabel="Coefficient, children under 6", ylim=(-1.1, 0.1))
+    ax.grid(axis="y", alpha=0.3)
+    plt.tight_layout()
+    plt.show()
+
+plot_lf_trace("Random walk, naive step")
+```
+
+```{python}
+#| label: fig-mroz-optimal
+#| fig-cap: "Random walk with the optimal step: draws of the coefficient of the dummy for children under 6 (standardised covariate), all 60,000 iterations including the burn-in."
+#| code-fold: true
+plot_lf_trace("Random walk, optimal step")
+```
+
+```{python}
+#| label: fig-mroz-gibbs
+#| fig-cap: "Metropolis-within-Gibbs: draws of the coefficient of the dummy for children under 6 (standardised covariate), all 60,000 iterations including the burn-in."
+#| code-fold: true
+plot_lf_trace("Metropolis-within-Gibbs")
+```
+
+- **Same posterior, different precision.** The three samplers give similar posterior means. They differ in how many independent draws their 30,000 dependent draws are worth.
+- **Naive step.** `{python} f"{lf_runs['Random walk, naive step'][1]:.0%}"` of the candidates are accepted. The effective sample size lies between `{python} f"{lf_ess['Random walk, naive step'].min():,.0f}"` and `{python} f"{lf_ess['Random walk, naive step'].max():,.0f}"` across the five coefficients (@fig-mroz-naive).
+- **Optimal step.** `{python} f"{lf_runs['Random walk, optimal step'][1]:.0%}"` of the candidates are accepted, close to the optimal 0.234 for $p=5$. The effective sample size lies between `{python} f"{lf_ess['Random walk, optimal step'].min():,.0f}"` and `{python} f"{lf_ess['Random walk, optimal step'].max():,.0f}"`, about `{python} f"{lf_ess['Random walk, optimal step'].mean() / lf_ess['Random walk, naive step'].mean():.1f}"` times the average of the naive step, with the same number of iterations (@fig-mroz-optimal).
+- **Metropolis-within-Gibbs.** `{python} f"{lf_runs['Metropolis-within-Gibbs'][1]:.0%}"` of the candidates are accepted, but each coefficient moves only by small steps, one at a time. The chain wanders slowly (@fig-mroz-gibbs), and the effective sample size lies between `{python} f"{lf_ess['Metropolis-within-Gibbs'].min():,.0f}"` and `{python} f"{lf_ess['Metropolis-within-Gibbs'].max():,.0f}"`.
+
+The table below uses the draws of the random walk with the optimal step,
+transformed back to the original units of the covariates.
+
+```{python}
+#| label: mroz-coefficients
+#| code-fold: true
+kept_lf = lf_runs["Random walk, optimal step"][0][LF_BURN_IN:]
+# Coefficients per unit of the original covariates
+original = kept_lf[:, 1:] / cov_sd
+names = ["Children under 6 (dummy)", "Children 6 or older (dummy)", "Age (years)",
+         "Husband's wage ($ per hour)"]
+pd.DataFrame({"Posterior mean": original.mean(axis=0).round(3),
+              "Posterior SD": original.std(axis=0, ddof=1).round(3),
+              "Largest effect on P, mean/4": (original.mean(axis=0) / 4).round(3),
+              "P(coefficient < 0 | y)": (original < 0).mean(axis=0).round(3)}, index=names)
+```
+
+**Answer.** As Greenberg (2008, Section 8.2.1), we compare two
+40-year-old women whose husbands earn \$7.50 an hour: one has children
+under 6 and no older children, the other has children aged 6 or more and
+no young children. For every draw of $\beta$ we compute both
+participation probabilities and their difference. This gives draws from
+the posterior of each probability and of the difference.
+
+```{python}
+#| label: mroz-profiles
+#| code-fold: true
+x_young = np.r_[1, (np.r_[1, 0, 40, 7.5] - cov_mean) / cov_sd]
+x_older = np.r_[1, (np.r_[0, 1, 40, 7.5] - cov_mean) / cov_sd]
+p_young = 1 / (1 + np.exp(-kept_lf @ x_young))
+p_older = 1 / (1 + np.exp(-kept_lf @ x_older))
+difference = p_older - p_young
+pd.DataFrame({"Posterior mean": [p_young.mean(), p_older.mean(), difference.mean()],
+              "2.5%": np.percentile([p_young, p_older, difference], 2.5, axis=1),
+              "97.5%": np.percentile([p_young, p_older, difference], 97.5, axis=1)},
+             index=["Children under 6", "Children 6 or older", "Difference"]).round(3)
+```
+
+```{python}
+#| label: fig-mroz-difference
+#| fig-cap: "Posterior of the difference in participation probabilities: woman with children 6 or older minus woman with children under 6 (age 40, husband's wage \\$7.50)."
+#| code-fold: true
+fig, ax = plt.subplots()
+ax.hist(difference, bins=60, density=True, color=BLUE, alpha=0.6)
+ax.axvline(difference.mean(), color=BROWN, lw=2)
+ax.annotate("Posterior mean", (difference.mean(), 4.5), xytext=(difference.mean() + 0.06, 5.5),
+            color=BROWN, arrowprops=dict(arrowstyle="-", color=BROWN))
+ax.set(xlabel="Difference in participation probability", ylabel="Density")
+ax.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+- **Coefficients.** All four coefficients are negative with posterior probability above 0.9. Children under 6 have by far the largest effect: at $P_i=1/2$ they lower the participation probability by up to `{python} f"{-original[:, 0].mean() / 4:.2f}"`. For children aged 6 or more the largest effect is `{python} f"{-original[:, 1].mean() / 4:.2f}"`.
+- **Answer.** The woman with children under 6 participates with probability `{python} f"{p_young.mean():.2f}"`, the woman with children aged 6 or more with probability `{python} f"{p_older.mean():.2f}"`. The difference is `{python} f"{difference.mean():.2f}"`, with a 95% credible interval from `{python} f"{np.percentile(difference, 2.5):.2f}"` to `{python} f"{np.percentile(difference, 97.5):.2f}"` (@fig-mroz-difference).
+

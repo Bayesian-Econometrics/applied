@@ -100,7 +100,7 @@ separate and mandatory. Source and updates:
 | 2 | The Linear Regression Model | Normal-Inverse-Gamma conjugate priors, analytical solutions, and marginal posterior distributions | Koop (2003); Box and Tiao (1973) | Matrix update: manual NIG update for CAPM betas using only algebra |
 | 3 | Monte Carlo Integration, Importance and Rejection Sampling | Random sampling for approximating integrals, numerical estimation of expected values, and importance weighting | Koop (2003); Geweke (1989); Robert and Casella (2004) | Vanilla MC: coding an option pricing simulator that incorporates parameter uncertainty |
 | 4 | Gibbs Sampling | MCMC fundamentals, full conditional distributions, and iterative sampling mechanics | Casella and George (1992); Gelfand and Smith (1990) | Programming a Gibbs sampler for multiple regression from scratch |
-| 5 | Metropolis-Hastings and NUTS Sampling | Acceptance-rejection algorithms for non-conjugate models, proposal distributions, and Hamiltonian Monte Carlo | Chib and Greenberg (1995); Hoffman and Gelman (2014) | HMC vs MH: comparing sampling efficiency for a non-conjugate logistic model |
+| 5 | Metropolis-Hastings Sampling | Acceptance probability, candidate densities, random-walk step size, and Metropolis-within-Gibbs | Koop (2003); Chib and Greenberg (1995) | Programming a Metropolis-Hastings sampler and tuning the step size of a random walk |
 
 : {.striped}
 
